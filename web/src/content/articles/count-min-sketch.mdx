@@ -1,0 +1,295 @@
+---
+topic: Data_Structures/Hashing/Count_Min_Sketch
+title: Count-Min Sketch
+lead: A Count-Min Sketch estimates how many times each item occurs in a stream, in a fixed table of depth rows of width counters however many distinct items there are. Every row hashes an item to one counter, and the estimate is the smallest of its counters, which can be too high but never too low.
+level: Intermediate
+updated: 2026-11-28
+facts:
+  - label: add / estimate
+    value: O(depth)
+    hint: one hash and one counter per row
+  - label: Space
+    value: width x depth counters
+    hint: 272 x 5 for epsilon = delta = 1%, whatever the number of items
+  - label: Underestimates
+    value: Never
+  - label: Overestimate
+    value: at most epsilon * N
+    hint: with probability at least 1 - delta; N is the total of all counts
+    tone: warn
+properties:
+  - { label: Exact counts, value: false }
+  - { label: Never underestimates, value: true }
+  - { label: Mergeable, value: true }
+  - { label: Takes counts back, value: false }
+  - { label: Same counters in Python, C++ and Go, value: true }
+prerequisites:
+  - Data_Structures/Hashing/Bloom_Filter
+  - Data_Structures/Hashing/Hash_Table
+related:
+  - Data_Structures/Hashing/Hash_Set
+  - Algorithms/Randomized_Algorithms/Reservoir_Sampling
+  - Data_Structures/Advanced_Structures/LFU_Cache
+---
+
+## How a Count-Min Sketch works
+
+A hash map of counters gives exact counts, but it needs one entry per distinct item. When a stream has millions of distinct items (words, IP addresses, cache keys), a **Count-Min Sketch** keeps a fixed table instead: `depth` rows of `width` counters, all 0, and one hash function per row.
+
+- **add(item, count):** in every row, hash the item to a column and add `count` to that counter.
+- **estimate(item):** hash the item the same way and return the **smallest** of its `depth` counters.
+
+A counter holds the item's own count plus the counts of every other item that the row's hash sent to the same column. So every counter is at least the item's true count, and so is the smallest one: the sketch **never underestimates**. Taking the minimum keeps only the row whose counter has the least extra count from other items.
+
+Here is a sketch with `width = 8` and `depth = 3` (seed 0) after `add(cat, 3)`, `add(ant, 2)`, `add(emu, 1)` and `add(yak, 1)`, with the columns the code computes. The three counters of `ant` are marked:
+
+<GridDiagram
+  corner="row \ column"
+  colLabels={[0, 1, 2, 3, 4, 5, 6, 7]}
+  rowLabels={['row 0', 'row 1', 'row 2']}
+  rows={[
+    [0, 1, 0, 3, 0, 0, 0, 3],
+    [0, 1, 0, 0, 0, 3, 0, 3],
+    [0, 0, 0, 3, 0, 0, 1, 3],
+  ]}
+  tones={['...p....', '.......p', '.......p']}
+  legend={{ p: "a counter of ant (columns 3, 7, 7)" }}
+  caption="ant was added with a count of 2, but each of its counters holds 3: emu shares its column in rows 0 and 1, and yak in row 2. estimate(ant) = min(3, 3, 3) = 3, one too high."
+/>
+
+<Callout title="One-sided error">
+An estimate is an upper bound: the true count can be anything from 0 up to it. An item that was never added can get a positive estimate too: `ape` hashes to column 7 in all three rows and is estimated at 3.
+</Callout>
+
+## See it in action
+
+Run **Overestimate** in both tabs. The plain tab adds to every counter of an item, so `ant` comes out 3 and the never-added `ape` 3. The conservative tab runs the same script with `add_conservative`, which raises a counter only as far as the item's new estimate: `ant` comes out exactly 2, and `ape` 2.
+
+<ArticleViz ids={['count-min-sketch', 'count-min-conservative']} />
+
+## Worked example
+
+The stream above, step by step, with both updates. Columns are listed for rows 0, 1 and 2.
+
+<DataTable
+  columns={['Step', 'Columns', 'Plain: counters after', 'Conservative: minimum, then counters after']}
+  rows={[
+    ['`add(cat, 3)`', '7, 5, 3', '3, 3, 3', 'min 0, target 3: 3, 3, 3'],
+    ['`add(ant, 2)`', '3, 7, 7', '2, 2, 2', 'min 0, target 2: 2, 2, 2'],
+    ['`add(emu, 1)`', '3, 7, 6', '3, 3, 1', 'min(2, 2, 0) = 0, target 1: 2, 2, 1 (rows 0 and 1 keep 2)'],
+    ['`add(yak, 1)`', '1, 1, 7', '1, 1, 3', 'min(0, 0, 2) = 0, target 1: 1, 1, 2 (row 2 keeps 2)'],
+    ['`estimate(ant)`', '3, 7, 7', 'min(3, 3, 3) = 3, one too high', 'min(2, 2, 2) = 2, exact'],
+    ['`estimate(ape)`', '7, 7, 7', 'min(3, 3, 3) = 3, never added', 'min(3, 2, 2) = 2'],
+    ['`estimate(fox)`', '4, 4, 4', '0', '0'],
+  ]}
+/>
+
+The conservative table ends with `ant`'s counters at 2:
+
+<GridDiagram
+  corner="row \ column"
+  colLabels={[0, 1, 2, 3, 4, 5, 6, 7]}
+  rowLabels={['row 0', 'row 1', 'row 2']}
+  rows={[
+    [0, 1, 0, 2, 0, 0, 0, 3],
+    [0, 1, 0, 0, 0, 3, 0, 2],
+    [0, 0, 0, 3, 0, 0, 1, 2],
+  ]}
+  tones={['...f....', '.......f', '.......f']}
+  legend={{ f: "a counter of ant: exact" }}
+  caption="With conservative update, emu found ant's counters at 2 in rows 0 and 1, already above its target of 1, and left them alone. yak did the same in row 2."
+/>
+
+For this tiny sketch `epsilon = e / 8 = 0.34` and `delta = e^-3 = 0.05`, so the bound promises an error of at most `0.34 * 7 = 2.38` with probability 0.95. `ape`'s error of 3 is one of the misses `delta` allows; a table of 24 counters makes them easy to find.
+
+## The hash
+
+The Python, C++ and Go versions hash the same bytes the same way, so they hold the same counters: the C++ and Go tests check 58 cases computed by the Python code.
+
+<Steps>
+  <Step title="Turn the item into bytes">
+    A string is hashed as its UTF-8 bytes: `cat` is `63 61 74`. An integer is hashed as the 8 bytes of its signed 64-bit two's complement, least significant byte first: 42 is `2a 00 00 00 00 00 00 00`. So the number 1 and the string "1" are different items.
+  </Step>
+  <Step title="FNV-1a with the row's seed">
+    Start at the FNV offset basis XOR the row's seed, `h = 0xcbf29ce484222325 ^ seed`, and for each byte `b` set `h = (h ^ b) * 0x100000001b3 mod 2^64`. The seed of row r is the r-th output of SplitMix64 started at the sketch's seed (for seed 0, row 0 gets `0xe220a8397b1dcdaf`).
+  </Step>
+  <Step title="Mix every bit">
+    Apply SplitMix64's finalizer: two rounds of `z = (z ^ (z >> s)) * constant` and a final `z ^ (z >> 31)`. Every input bit then moves every output bit.
+  </Step>
+  <Step title="Take the column">
+    The column is the mixed value modulo `width`. For `cat` in row 0: FNV-1a gives `0x627cbef725e5ebfe`, mixing gives `0xb626a97e8b46a9af`, and modulo 8 that is 7.
+  </Step>
+</Steps>
+
+The mixing step matters. In FNV-1a alone each low bit depends only on the bits at or below it, so with a power-of-two width the rows are tied together. Measured on 2,000 seeded items at width 8, a pair of items that shared a column in row 0 shared one in row 1 45% of the time instead of 12.5%; with the mixing step, the pairs collided in both rows with probability 0.0157 against 1/64 = 0.0156.
+
+The bits come out uniform at both ends: HyperLogLog, which counts distinct items, reuses this hash and reads its top bits and their leading zeros. Chi-squared tests over 20 seeds and three kinds of 50,000 distinct inputs (strings, the integers from 0, random bytes):
+
+<DataTable
+  columns={['Bits tested', { label: 'Cells', kind: 'mono' }, { label: 'Mean statistic (expected)', kind: 'mono' }, { label: 'Largest of 60', kind: 'mono' }, { label: '99.9% point', kind: 'mono' }]}
+  rows={[
+    ['top 8 bits', '256', '253.9 (255)', '314.8', '330.5'],
+    ['top 4 bits', '16', '13.7 (15)', '26.0', '37.8'],
+    ['leading zeros, against 2^-(k+1)', '11', '9.3 (10)', '21.3', '29.8'],
+    ['the column at width 272', '272', '273.2 (271)', '329.3', '348.7'],
+    ['the column at width 8', '8', '6.0 (7)', '13.2', '24.5'],
+  ]}
+/>
+
+## Choosing width and depth
+
+For an error of at most `epsilon * N` with probability at least `1 - delta`:
+
+<Equation label="Width" expr="width = ceil(e / epsilon)" result="272 for epsilon = 1%" />
+
+<Equation label="Depth" expr="depth = ceil(ln(1 / delta))" result="5 for delta = 1%" />
+
+Why it works: in one row the other items' counts spread over `width` columns, so the expected excess on an item's counter is at most `N / width`, which is at most `epsilon * N / e`. By Markov's inequality that row's excess passes `epsilon * N` with probability at most `1 / e`, and all `depth` independent rows pass it with probability at most `e^-depth`, which is at most `delta`. The width buys accuracy; the depth buys confidence, and costs one more hash per operation.
+
+Measured with the Python code: 100 trials per row, each a stream of 10,000 updates over 1,000 possible items (uniform, or Zipf-like with item i drawn with probability proportional to `1 / (i + 1)^1.1`), every item of the stream queried plus as many never-added ones. A query fails when its error is above `epsilon * N`.
+
+<DataTable
+  columns={['epsilon, delta', { label: 'width x depth', kind: 'mono' }, 'Stream', 'Failed, plain', 'Failed, conservative']}
+  rows={[
+    ['1%, 1%', '272 x 5', 'uniform', '0 of 199,990', '0'],
+    ['1%, 1%', '272 x 5', 'Zipf', '0 of 167,464', '0'],
+    ['5%, 10%', '55 x 3', 'Zipf', '54 of 167,464 (0.032%)', '33 (0.020%)'],
+    ['10%, 25%', '28 x 2', 'Zipf', '624 of 167,464 (0.37%)', '226 (0.13%)'],
+    ['20%, 50%', '14 x 1', 'Zipf', '11,816 of 167,464 (7.1%)', '11,816 (7.1%)'],
+  ]}
+/>
+
+Every rate is far below `delta`, because Markov's inequality is loose; the uniform streams never failed at these sizes. The proof assumes hash functions drawn from a pairwise independent family, and the code uses one fixed hash with a seed per row, so these trials are the evidence that it behaves like one. Sizes are checked: `epsilon` and `delta` must be strictly between 0 and 1, and a table of more than 2^30 counters is refused.
+
+## Pseudocode
+
+```text
+CountMinSketch(width, depth, seed):        # ValueError if width < 1, depth < 1 or width * depth > 2^30
+    row_seeds = first depth outputs of SplitMix64(seed)
+    table = depth rows of width zeros; total = 0
+
+columns(item):
+    data = utf8(item) if a string, else the 8 bytes of a 64-bit integer
+    return [mix64(fnv1a64(data, s)) % width for s in row_seeds]
+
+add(item, count):                          # ValueError for count < 0
+    for row, col in enumerate(columns(item)): table[row][col] += count
+    total += count
+
+add_conservative(item, count):
+    cols = columns(item)                   # hashed once, used twice
+    target = min(table[row][col] for row, col in enumerate(cols)) + count
+    for row, col in enumerate(cols):
+        if table[row][col] < target: table[row][col] = target
+    total += count
+
+estimate(item):
+    return min(table[row][col] for row, col in enumerate(columns(item)))
+
+merge(other):                              # same width, depth and seed, else ValueError
+    for each cell: table[row][col] += other.table[row][col]
+    total += other.total
+```
+
+## Implementation
+
+The three versions share the hash, the row seeds, the column rule and the sizing, so they give the same columns, counters and estimates. Python takes `str`, `bytes` or `int` items and its counters never overflow. C++ and Go take byte strings (an integer goes through `intKey` or `IntKey`) and keep the counters in unsigned 64-bit integers: an add or a merge that would push the total past 2^64 - 1 throws `std::overflow_error` or returns `ErrOverflow`, and changes nothing. One check is enough, because no counter can exceed the total. C++ and Go take the count unsigned, so a negative count cannot be passed; Python raises `ValueError` for one.
+
+<TopicCode topic="Data_Structures/Hashing/Count_Min_Sketch" />
+
+## Complexity analysis
+
+<DataTable
+  columns={['Operation', { label: 'Time', kind: 'mono' }, 'Why']}
+  rows={[
+    ['`add`, `add_conservative`, `estimate`', 'O(depth)', 'one hash and one counter per row, independent of N and of the width; hashing reads every byte of the item'],
+    ['`merge`', 'O(width * depth)', 'one addition per counter, no hashing'],
+    ['construction', 'O(width * depth)', 'the zeroed table'],
+    ['space', 'O((1 / epsilon) * ln(1 / delta))', '`width * depth` counters, whatever the number of distinct items'],
+  ]}
+/>
+
+Counted with the Python code: `add`, `add_conservative` and `estimate` call the hash exactly `depth` times at every size tested, and `merge` calls it never. A 272 x 5 sketch took about 9.2 microseconds per `add` after 10^3, 10^4 and 10^5 updates alike, and the time grew with the depth: 2.6, 4.4, 7.9 and 14.8 microseconds for depth 1, 2, 4 and 8.
+
+## Variants and comparisons
+
+**Conservative update** writes less. It reads the item's minimum `m`, then sets each of its counters to `max(counter, m + count)`. The item's estimate still rises by exactly `count`, and two facts hold, both tested on seeded streams: it never underestimates, and after every update each of its counters is at most the plain update's. With one row the two updates are the same. It cannot take counts back.
+
+**Merging** adds two tables cell by cell. Both must have the same width, depth and seed, or the same column would mean different items. For plain updates the result equals the sketch of the two streams one after the other. Two conservative sketches merge into a valid upper bound, but not into the conservative sketch of the whole stream, which is usually smaller.
+
+<DataTable
+  columns={['Structure', 'Memory', 'Answers', 'Error']}
+  highlight={1}
+  rows={[
+    ['Hash map of counters', 'one entry per distinct item', 'exact counts, and the items', 'none'],
+    ['Count-Min Sketch', '`width * depth` counters', 'the count of any item', 'never low; at most `epsilon * N` high with probability `1 - delta`'],
+    ['Count Sketch', 'O((1 / epsilon^2) * ln(1 / delta)) counters', 'the median of signed counters', 'both ways, scaled by the square root of the sum of squared counts; allows deletions'],
+    ['Misra-Gries, k counters', 'k items and counters', 'the frequent items', 'never high; at most `N / (k + 1)` low'],
+    ['Bloom filter', 'bits', 'was it added?', 'false positives'],
+  ]}
+/>
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'Fixed memory, chosen from the error you accept, not from the number of distinct items.',
+    'O(depth) add and query, with one hash per row.',
+    'Never underestimates, so a small estimate is a safe "rare".',
+    'Sketches with the same size and seed merge by adding their tables.',
+  ]}
+  cons={[
+    'Estimates are upper bounds; the error grows with the whole stream, N.',
+    'Rare items get large relative errors.',
+    'Cannot list the items it counted.',
+    'No negative counts; the conservative variant does not merge exactly.',
+  ]}
+/>
+
+## Applications
+
+- **Heavy hitters:** with a small heap of the items whose estimates are largest, find the most frequent words, URLs or flows in one pass.
+- **Network monitoring:** per-flow packet counts at line rate in fixed memory.
+- **Caches:** TinyLFU admission keeps approximate use counts in a sketch like this one.
+- **Distributed counting:** each machine sketches its share, and the sketches merge.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Reading the estimate as exact.** It is an upper bound.
+- **A hash without a mixing step.** With FNV-1a alone and a power-of-two width, the rows collide together; see the hash section above.
+- **Merging sketches with different seeds or sizes.** The columns then mean different items; the code refuses it.
+- **Negative counts.** Once counts can go down, the minimum is no longer an upper bound.
+- **Expecting a good relative error for rare items.** The bound is `epsilon * N` for every item.
+- **Fixed-width counters.** A 64-bit total can wrap; C++ and Go report it instead of wrapping.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why the minimum, and not the average?">
+    Every counter of an item is its true count plus noise from colliding items, and the noise is never negative. The smallest counter has the least noise. The average mixes in the noisiest rows; the Count Sketch uses a median instead, with signed counters whose noise cancels.
+  </FaqItem>
+  <FaqItem question="Why one hash per row?">
+    The bound multiplies the rows' failure probabilities, which needs the rows to collide independently. With the same hash in every row, two items that collide once collide everywhere and the depth buys nothing.
+  </FaqItem>
+  <FaqItem question="How is this different from a Bloom filter?">
+    A Bloom filter keeps bits and answers "was it added?". The sketch keeps counters in separate rows and answers "how many times?". Both err in one direction only.
+  </FaqItem>
+  <FaqItem question="When is conservative update not allowed?">
+    When counts can go down, and when you need the merge of two sketches to equal the sketch of the whole stream: only the plain update gives that.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+No judge accepts an approximate count, so these practise the exact counting a sketch replaces and the small-memory summaries it is compared with.
+
+<PracticeProblems
+  problems={[
+    { name: 'Majority Element', site: 'LeetCode 169', url: 'https://leetcode.com/problems/majority-element/', idea: 'One counter and one candidate find the item above n/2 in one pass: a summary in O(1) memory that never overestimates.' },
+    { name: 'Frequency Tracker', site: 'LeetCode 2671', url: 'https://leetcode.com/problems/frequency-tracker/', idea: 'The exact counting a sketch approximates: add and delete occurrences, and keep a count of counts to answer whether any number occurs exactly f times.' },
+    { name: 'Top K Frequent Elements', site: 'LeetCode 347', url: 'https://leetcode.com/problems/top-k-frequent-elements/', idea: 'The heavy hitters question, answered exactly with a table of counts and a heap of size k.' },
+    { name: 'Majority Element II', site: 'LeetCode 229', url: 'https://leetcode.com/problems/majority-element-ii/', idea: 'Two counters (Misra-Gries with k = 2) keep every item above n/3 in O(1) memory; a second pass checks them.' },
+  ]}
+/>

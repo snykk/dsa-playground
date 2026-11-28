@@ -1,4 +1,4 @@
-/** Visualization registry: Hashing (hash tables, collision handling, Bloom filter, LRU / LFU caches). */
+/** Visualization registry: Hashing (hash tables, collision handling, Bloom filter, Count-Min Sketch, LRU / LFU caches). */
 import type { AnyVizSpec } from '../core/types';
 import type { VizInfo } from '../catalog';
 
@@ -49,6 +49,20 @@ export const entries: VizInfo[] = [
     topics: [`${H}/Bloom_Filter`, H],
   },
   {
+    id: 'count-min-sketch',
+    title: 'Count-Min Sketch',
+    group: 'Hashing',
+    blurb: 'depth rows of counters: an add raises one counter per row, a query takes the minimum, which collisions can only push up.',
+    topics: [`${H}/Count_Min_Sketch`, H],
+  },
+  {
+    id: 'count-min-conservative',
+    title: 'Count-Min Sketch, conservative update',
+    group: 'Hashing',
+    blurb: "Raise each of the item's counters only up to the new minimum, so shared counters grow less and estimates stay closer.",
+    topics: [`${H}/Count_Min_Sketch`],
+  },
+  {
     id: 'lru-cache',
     title: 'LRU Cache',
     group: 'Hashing',
@@ -71,6 +85,8 @@ export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'quadratic-probing': () => import('../specs/hashing').then((m) => m.quadraticProbingSpec),
   'hash-set': () => import('../specs/hashing').then((m) => m.hashSetSpec),
   'bloom-filter': () => import('../specs/hashing').then((m) => m.bloomFilterSpec),
+  'count-min-sketch': () => import('../specs/countMinSketch').then((m) => m.countMinSketchSpec),
+  'count-min-conservative': () => import('../specs/countMinSketch').then((m) => m.countMinConservativeSpec),
   'lru-cache': () => import('../specs/cache').then((m) => m.lruCacheSpec),
   'lfu-cache': () => import('../specs/cache').then((m) => m.lfuCacheSpec),
 };
