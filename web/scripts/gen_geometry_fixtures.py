@@ -1,10 +1,11 @@
 """Generate golden geometry fixtures from the repository's Python implementations.
 
-The web visualizer re-implements the five topics of Algorithms/Computational_Geometry in
+The web visualizer re-implements the six topics of Algorithms/Computational_Geometry in
 TypeScript: the point, line and circle toolkit (web/src/viz/algorithms/pointLineCircle.ts),
-segment and line intersection (lineIntersection.ts), Graham's scan and Jarvis march
-(convexHull.ts), rotating calipers (rotatingCalipers.ts) and the closest pair of points
-(closestPair.ts). These fixtures pin each port to its Python reference:
+segment and line intersection (lineIntersection.ts), polygon area and point in polygon
+(polygon.ts), Graham's scan and Jarvis march (convexHull.ts), rotating calipers
+(rotatingCalipers.ts) and the closest pair of points (closestPair.ts). These fixtures pin each
+port to its Python reference:
 
 - point, line and circle: the result of every function on fixed and random integer input,
   including the ValueError of a negative radius (angles are rounded to 12 decimals, because
@@ -18,7 +19,13 @@ segment and line intersection (lineIntersection.ts), Graham's scan and Jarvis ma
 - rotating calipers: the cleaned polygon, every cross product the diameter and the width
   loops compute after cleaning (so the far pointer's moves count), every distance the
   diameter measures, and the results;
-- closest pair: every distance the recursion computes, in order, and the result.
+- closest pair: every distance the recursion computes, in order, and the result;
+- polygon: every shoelace term polygon_area2 adds (its _shoelace_term wrapped), the total and
+  the orientation; for each query point, every edge point_in_polygon examines with what
+  _edge_crossing returned and the cross product it computed, if any (both wrapped), then the
+  answers of point_in_polygon, winding_number (or "ValueError") and point_in_polygon_nonzero.
+  This section draws its random input from its own generator, so the other sections stay as
+  they were.
 
 Every coordinate is an integer, so the arithmetic is exact or correctly rounded (a product,
 a square root, a quotient) and does not depend on the platform.
@@ -33,6 +40,7 @@ fails if it changed, which means the two implementations drifted.
 
 import builtins
 import json
+import math
 import random
 import sys
 from pathlib import Path
@@ -42,6 +50,7 @@ GEO = ROOT / "Algorithms" / "Computational_Geometry"
 for folder in (
     "Basic_Geometry/Point_Line_Circle/Python",
     "Basic_Geometry/Line_Intersection/Python",
+    "Basic_Geometry/Polygon_Area_and_Point_in_Polygon/Python",
     "Advanced_Geometry/Convex_Hull/Python",
     "Advanced_Geometry/Rotating_Calipers/Python",
     "Advanced_Geometry/Closest_Pair_of_Points/Python",
@@ -52,6 +61,7 @@ import closest_pair as cp  # noqa: E402
 import convex_hull as ch  # noqa: E402
 import line_intersection as li  # noqa: E402
 import point_line_circle as plc  # noqa: E402
+import polygon_area_and_point_in_polygon as pg  # noqa: E402
 import rotating_calipers as rc  # noqa: E402
 
 OUT = ROOT / "web" / "src" / "viz" / "algorithms" / "__fixtures__" / "geometry.json"
@@ -479,6 +489,98 @@ def closest_cases(count):
     return cases
 
 
+# ---------- polygon area and point in polygon ----------
+
+POLYGON_RNG = random.Random(20261128)
+
+
+class PolygonRecorder:
+    """Wraps the module-level helpers polygon_area2 and the point tests look up, and records
+    what they return."""
+
+    def __enter__(self):
+        self.terms, self.edges, self.crosses = [], [], []
+        self.term_real, self.edge_real, self.cross_real = pg._shoelace_term, pg._edge_crossing, pg.cross_product
+
+        def term(a, b):
+            value = self.term_real(a, b)
+            self.terms.append(value)
+            return value
+
+        def edge(p, a, b):
+            before = len(self.crosses)
+            value = self.edge_real(p, a, b)
+            computed = self.crosses[before:]
+            self.edges.append(["on" if value is None else value, computed[0] if computed else None])
+            return value
+
+        def cross(o, a, b):
+            value = self.cross_real(o, a, b)
+            self.crosses.append(value)
+            return value
+
+        pg._shoelace_term, pg._edge_crossing, pg.cross_product = term, edge, cross
+        return self
+
+    def __exit__(self, *exc):
+        pg._shoelace_term, pg._edge_crossing, pg.cross_product = self.term_real, self.edge_real, self.cross_real
+
+
+def polygon_case(polygon, queries):
+    with PolygonRecorder() as rec:
+        area2 = pg.polygon_area2(polygon)
+        terms = rec.terms
+    points = []
+    for q in queries:
+        with PolygonRecorder() as rec:
+            even_odd = pg.point_in_polygon(q, polygon)
+            edges = rec.edges
+        try:
+            winding = pg.winding_number(q, polygon)
+        except ValueError:
+            winding = "ValueError"
+        points.append({"p": q, "edges": edges, "evenOdd": even_odd.value, "winding": winding, "nonzero": pg.point_in_polygon_nonzero(q, polygon).value})
+    return {"polygon": polygon, "terms": terms, "area2": area2, "orientation": pg.polygon_orientation(polygon), "points": points}
+
+
+POLYGON_FIXED = [
+    ([[0, 0], [4, 0], [4, 4], [0, 4]], [[2, 2], [4, 1], [5, 2], [-1, 0], [-1, 4], [0, 0]]),
+    ([[0, 4], [4, 4], [4, 0], [0, 0]], [[2, 2], [3, 4], [2, 5]]),
+    ([[0, 0], [3, 1], [1, 2]], [[1, 1], [3, 1], [2, 1], [-1, 1]]),
+    ([[2, 0], [4, 2], [2, 4], [0, 2]], [[1, 2], [-1, 2], [-1, 0], [-1, 4], [3, 3]]),
+    ([[0, 0], [4, 0], [4, 2], [2, 2], [2, 4], [0, 4]], [[1, 2], [-1, 2], [3, 2], [5, 2], [3, 3]]),
+    ([[0, 5], [-3, -4], [5, 1], [-5, 1], [3, -4]], [[0, 0], [0, 4], [0, 1], [-1, -1], [0, 6]]),
+    ([[3, -4], [-5, 1], [5, 1], [-3, -4], [0, 5]], [[0, 0], [0, 4]]),
+    ([[0, 0], [4, 4], [4, 0], [0, 4]], [[1, 2], [3, 2], [2, 2], [2, 1]]),
+    ([[3, 3]], [[3, 3], [0, 0]]),
+    ([[0, 0], [4, 2]], [[2, 1], [1, 1], [6, 3]]),
+    ([[0, 0], [2, 0], [4, 0]], [[3, 0], [5, 0], [1, 1]]),
+    ([[0, 0], [4, 0], [4, 0], [4, 4], [0, 4], [0, 0]], [[2, 2], [4, 0], [-1, 0]]),
+    ([[0, 0], [2, 0], [4, 0], [4, 4], [0, 4]], [[2, 0], [2, 2], [-1, 0]]),
+    ([[0, 0], [4, 0], [4, 2], [6, 2], [4, 2], [4, 4], [0, 4]], [[5, 2], [7, 2], [3, 2]]),
+    ([[10, 10], [14, 10], [12, 13]], [[12, 11], [12, 10], [9, 10]]),
+]
+
+
+def polygon_cases(count):
+    cases = [polygon_case(poly, queries) for poly, queries in POLYGON_FIXED]
+    rng = POLYGON_RNG
+    while len(cases) < len(POLYGON_FIXED) + count:
+        n = rng.randint(1, 10)
+        poly = [[rng.randint(-6, 6), rng.randint(-6, 6)] for _ in range(n)]
+        if rng.random() < 0.4 and n >= 3:
+            # Distinct points by angle around their mean: usually simple.
+            uniq = sorted({tuple(p) for p in poly})
+            cx = sum(p[0] for p in uniq) / len(uniq)
+            cy = sum(p[1] for p in uniq) / len(uniq)
+            poly = [list(p) for p in sorted(uniq, key=lambda p: (math.atan2(p[1] - cy, p[0] - cx), (p[0] - cx) ** 2 + (p[1] - cy) ** 2))]
+        queries = [list(poly[rng.randrange(len(poly))])]
+        while len(queries) < 4:
+            queries.append([rng.randint(-7, 7), rng.randint(-7, 7)])
+        cases.append(polygon_case(poly, queries))
+    return cases
+
+
 def main():
     sections = {
         "pointLineCircle": plc_cases(200),
@@ -487,10 +589,11 @@ def main():
         "jarvis": hull_cases(jarvis_case, 80),
         "calipers": calipers_cases(60),
         "closestPair": closest_cases(80),
+        "polygon": polygon_cases(60),
     }
     header = {
         "generator": "web/scripts/gen_geometry_fixtures.py",
-        "reference": "Algorithms/Computational_Geometry (point_line_circle.py, line_intersection.py, convex_hull.py, rotating_calipers.py, closest_pair.py)",
+        "reference": "Algorithms/Computational_Geometry (point_line_circle.py, line_intersection.py, polygon_area_and_point_in_polygon.py, convex_hull.py, rotating_calipers.py, closest_pair.py)",
     }
     parts = []
     for key, cases in sections.items():

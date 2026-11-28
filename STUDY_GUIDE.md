@@ -318,6 +318,7 @@ Convex hull first; rotating calipers takes a hull as input; closest pair is inde
 
 - [Point, Line and Circle](Algorithms/Computational_Geometry/Basic_Geometry/Point_Line_Circle/) (Beginner)
 - [Line Intersection](Algorithms/Computational_Geometry/Basic_Geometry/Line_Intersection/) (Intermediate)
+- [Polygon Area and Point in Polygon](Algorithms/Computational_Geometry/Basic_Geometry/Polygon_Area_and_Point_in_Polygon/) (Intermediate)
 - [Convex Hull](Algorithms/Computational_Geometry/Advanced_Geometry/Convex_Hull/) (Intermediate)
 - [Rotating Calipers](Algorithms/Computational_Geometry/Advanced_Geometry/Rotating_Calipers/) (Advanced)
 - [Closest Pair of Points](Algorithms/Computational_Geometry/Advanced_Geometry/Closest_Pair_of_Points/) (Advanced)
