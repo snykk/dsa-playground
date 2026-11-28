@@ -1,0 +1,17 @@
+/* HammingGroups organism: the codeword by position and one row per parity group, in a sideways scroller. */
+.hg-view {
+  min-width: 0;
+}
+.hg-scroll {
+  overflow-x: auto;
+  padding: 10px 8px 4px 0; /* room for the status glyph above a cell and the outline of the named column */
+}
+/* The grid grows with its widest row, so the scroller's ResizeObserver (useScrollStop) sees every change. */
+.hg-scroll > .cells {
+  width: max-content;
+}
+.hg-note {
+  margin-left: 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}

@@ -4,6 +4,13 @@ import type { VizInfo } from '../catalog';
 
 export const entries: VizInfo[] = [
   {
+    id: 'hamming-code',
+    title: 'Hamming Code',
+    group: 'Coding Theory',
+    blurb: 'Fill each parity bit from its group, flip a bit, and watch the failing groups add up to the position of the error; SECDED tells one flip from two.',
+    topics: ['Algorithms/Coding_Theory/Hamming_Code', 'Algorithms/Coding_Theory'],
+  },
+  {
     id: 'reed-solomon',
     title: 'Reed-Solomon Decoding',
     group: 'Coding Theory',
@@ -20,6 +27,7 @@ export const entries: VizInfo[] = [
 ];
 
 export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
+  'hamming-code': () => import('../specs/hammingCode').then((m) => m.hammingCode),
   'reed-solomon': () => import('../specs/codingTheory').then((m) => m.reedSolomon),
   'galois-field': () => import('../specs/galoisField').then((m) => m.galoisField),
 };

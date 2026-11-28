@@ -1,0 +1,264 @@
+---
+topic: Algorithms/Coding_Theory/Hamming_Code
+title: Hamming Code
+lead: A Hamming code adds r parity bits to 2^r - r - 1 data bits and corrects any one flipped bit. Each parity bit checks the positions whose index has one bit set, so the checks that fail spell the position of the error in binary. SECDED adds one overall parity bit and also detects two flips.
+level: Intermediate
+updated: 2026-11-28
+facts:
+  - label: Hamming(7, 4)
+    value: 4 data + 3 parity bits
+    hint: r = 3; the general code is (2^r - 1, 2^r - r - 1)
+  - label: Corrects
+    value: 1 bit per block
+    hint: minimum distance 3; SECDED has 4
+  - label: Encode, decode
+    value: O(n)
+    hint: one pass over the word
+  - label: Two flips, plain code
+    value: wrong data
+    hint: decoded as one flip at a third position
+    tone: warn
+properties:
+  - { label: Corrects one flipped bit, value: true }
+  - { label: Detects two flipped bits (plain code), value: false }
+  - { label: Detects two flipped bits (SECDED), value: true }
+  - { label: Same results in Python, C++ and Go, value: true }
+prerequisites:
+  - Problem_Patterns/Bit_Manipulation
+related:
+  - Algorithms/Coding_Theory/Galois_Field
+  - Algorithms/Coding_Theory/Reed_Solomon
+---
+
+## How it works
+
+A single parity bit makes the number of 1s in a word even. One flipped bit makes it odd, so the error is noticed, but the parity bit cannot say where it is. A Hamming code uses `r` parity bits whose groups overlap, so that every position belongs to a different set of groups.
+
+<Steps>
+  <Step title="Number the positions from 1">
+    A codeword has `n = 2^r - 1` positions. The parity bits sit at the powers of two `1, 2, 4, ...`, and the `k = n - r` data bits fill the other positions in increasing order: for Hamming(7, 4) the data goes to 3, 5, 6 and 7.
+  </Step>
+  <Step title="Give each parity bit a group">
+    Parity bit `2^j` covers every position whose index has bit `j` set, itself included, and makes that group hold an even number of 1s. Position 5 is `101` in binary, so it belongs to the groups of parity bits 1 and 4.
+  </Step>
+  <Step title="Read the failing checks as a number">
+    A flip at position `p` breaks exactly the groups of the bits set in `p`. The positions of the failing parity bits add up to `p`: that number is the **syndrome**, and the decoder flips that bit back.
+  </Step>
+  <Step title="Get every check in one pass">
+    The syndrome is also the XOR of the positions that hold a 1. It is 0 for a codeword, because every group is even, and a flip at `p` XORs `p` into it. So one pass over the word gives all `r` checks at once.
+  </Step>
+</Steps>
+
+<Equation label="Syndrome" expr="s = XOR of the positions p with word[p] = 1" result="0 for a codeword; p after one flip at p" />
+
+<Callout title="Why n = 2^r - 1">
+`r` checks have `2^r` outcomes. One says "no error" and the other `2^r - 1` name a position, so a block can have exactly that many positions. The code is perfect: the `2^k` codewords and the `n` words one flip away from each make `2^k (n + 1) = 2^n`, every word there is. Any word therefore decodes to exactly one codeword, which is also why two flips always decode to the wrong one.
+</Callout>
+
+### SECDED: one more parity bit
+
+The extended code puts an **overall parity bit** at position 0 that makes the whole `n + 1`-bit word even. One flip makes the overall parity odd, two flips leave it even. The decoder reads the syndrome and the overall parity together:
+
+<DataTable
+  columns={['Syndrome', 'Overall parity', 'What SECDED decides']}
+  rows={[
+    ['0', 'even', 'no error'],
+    ['any `s`', 'odd', 'one flip at position `s`, corrected (`s = 0` is the overall bit itself)'],
+    ['`s != 0`', 'even', 'two flips: a double error, reported, and no data returned'],
+  ]}
+/>
+
+Plain Hamming has no overall bit. It calls syndrome 0 "no error" and corrects position `s` for any other syndrome, which is right after one flip and wrong after two.
+
+## See it in action
+
+Run **README trace**: the encoder places `1011`, XORs the positions holding a 1 and fills each parity bit from its group. Then the channel flips position 5, groups 1 and 4 light up as their checks fail, and 1 + 4 = 5 is the bit the decoder puts right. **Two flips fool plain Hamming** flips positions 2 and 6: only group 4 fails, so the decoder flips position 4 as well and reads the wrong data. **SECDED catches two** sends the same flips through the extended code, whose overall parity stays even and refuses to guess.
+
+<ArticleViz ids={['hamming-code']} />
+
+## Worked example
+
+Encode `1011` with Hamming(7, 4). The data goes to positions 3, 5, 6 and 7, the parity bits start at 0, and the positions holding a 1 are 3, 6 and 7: `3 XOR 6 XOR 7 = 2`, which is `010` in binary. So parity bit 1 = 0, parity bit 2 = 1 and parity bit 4 = 0.
+
+<ArrayDiagram
+  legend={{ l: 'a parity bit (positions 1, 2, 4)', p: 'the bit the channel flips' }}
+  rows={[
+    { label: 'data placed', values: [0, 0, 1, 0, 0, 1, 1], tones: 'll.l...', note: 'Positions 1 to 7. The XOR of the positions holding a 1 is `3 XOR 6 XOR 7 = 2`.' },
+    { label: 'codeword', values: [0, 1, 1, 0, 0, 1, 1], tones: 'll.l...', note: 'Parity bit `2^j` = bit `j` of 2. Every group now holds an even number of 1s; SECDED puts 0 in front, because the word holds four 1s.' },
+    { label: 'received', values: [0, 1, 1, 0, 1, 1, 1], tones: 'll.lp..', note: 'Position 5 flipped. The 1s are now at 2, 3, 5, 6 and 7, and `2 XOR 3 XOR 5 XOR 6 XOR 7 = 5`.' },
+  ]}
+/>
+
+The same syndrome, group by group, on the received word `0110111`:
+
+<GridDiagram
+  corner="group / position"
+  colLabels={[1, 2, 3, 4, 5, 6, 7]}
+  rowLabels={['group 1', 'group 2', 'group 4']}
+  rows={[
+    [0, '', 1, '', 1, '', 1],
+    ['', 1, 1, '', '', 1, 1],
+    ['', '', '', 0, 1, 1, 1],
+  ]}
+  tones={['l.l.p.l', '.ll..ll', '...lpll']}
+  legend={{ l: 'a position in the group', p: 'the flipped position' }}
+  caption="Group 1 holds three 1s and fails; group 2 holds four and passes; group 4 holds three and fails. 1 + 4 = 5: the decoder flips position 5 back and reads the data 1011 at positions 3, 5, 6 and 7."
+/>
+
+Now flip positions 2 and 6 instead:
+
+<DataTable
+  columns={['Code', 'Syndrome', 'Overall parity', 'Result']}
+  rows={[
+    ['plain Hamming(7, 4)', '`2 XOR 6 = 4`', 'no overall bit', '`corrected` at position 4, data `1001`: wrong, `1011` was sent'],
+    ['SECDED (8, 4), codeword `00110011`', '4', 'even', '`double error`, no data'],
+    ['SECDED, one flip at position 0', '0', 'odd', '`corrected` at position 0, data `1011`'],
+  ]}
+/>
+
+## Pseudocode
+
+```text
+encode(data):                       # k bits
+    word = [0] * length             # n bits, or n + 1 for SECDED
+    put data[i] at data_positions[i]
+    syndrome, ones = scan(word)     # XOR of the positions holding a 1, and their count
+    for j in 0 .. r-1:
+        word[2^j] = bit j of syndrome
+    if extended:
+        word[0] = (ones + popcount(syndrome)) mod 2
+    return word
+
+decode(word):
+    syndrome, parity = scan(word)
+    overall = parity if extended else 0
+    if extended and syndrome != 0 and overall == 0:
+        return DOUBLE_ERROR, no data
+    if syndrome == 0 and overall == 0:
+        status = NO_ERROR
+    else:
+        status = CORRECTED; flip the bit at position syndrome
+    return status, the bits at data_positions
+```
+
+## Implementation
+
+The three languages share one bit convention: positions 1 to n, parity bits at the powers of two, data in increasing order of position, and for SECDED the overall bit at position 0, so a plain word holds position `i + 1` at index `i` and an extended word holds position `i`. Each language has the same operations:
+
+- **`HammingCode(r, extended)`** (`HammingCode(int r, bool extended)` in C++, `NewHammingCode(r, extended)` in Go), for `r` from 2 to 12: codewords of 3 to 4095 bits.
+- **`encode`** (`Encode`): the codeword of `k` data bits.
+- **`syndrome`** (`Syndrome`): the XOR of the positions 1 to n holding a 1.
+- **`decode`** (`Decode`): the status (`no error`, `corrected`, `double error`), the corrected position, the data, the syndrome and the overall parity. When there is no position or no data, Python returns `None`; C++ and Go return -1 for the position, and an empty `std::optional` or a nil slice for the data.
+
+**Errors.** An `r` outside 2 to 12 raises `ValueError` in Python (`TypeError` if it is not an int), throws `std::invalid_argument` in C++ and returns an error wrapping `ErrR` in Go. Data or a word of the wrong length, empty data included, and a value other than 0 or 1 raise `ValueError`, throw `std::invalid_argument`, or wrap `ErrLength` and `ErrNotBit`. The length is checked before the bits, and the messages read the same in the three languages: `data has 3 bits, but Hamming(7, 4) takes 4`. In C++, `r` is checked before `1 << r` is computed, because a shift by 64 or by a negative count is undefined behaviour.
+
+**The same answers.** The C++ and Go tests pin 44 cases computed by the Python code, codewords and decode results for `r` from 2 to 5. All three check every single and double flip on every codeword of Hamming(7, 4) and of the extended (8, 4) code, every single flip for each `r` from 2 to 12, and the minimum distance by brute force: 3, and 4 for SECDED.
+
+<TopicCode topic="Algorithms/Coding_Theory/Hamming_Code" />
+
+## Complexity analysis
+
+<ComplexityTable
+  rows={[
+    { case: 'encode', time: 'O(n)', space: 'O(n)', when: 'One pass for the syndrome of the data, then r parity bits.' },
+    { case: 'syndrome', time: 'O(n)', space: 'O(1)', when: 'The XOR of the positions holding a 1; Python lists those positions first, O(n) extra.' },
+    { case: 'decode', time: 'O(n)', space: 'O(n)', when: 'One pass, then at most one flipped bit and the k data bits.' },
+  ]}
+/>
+
+The Python tests count the passes: `encode` and `decode` read the word once each, for every `r` from 2 to 12. Checking the `r` groups one by one would read about `r * n / 2` bits instead. On the machine the numbers were measured on, Python decodes 63 bits in about 7.5 microseconds and 4095 bits in about 350: the time per bit stays near 90 nanoseconds.
+
+The rate `k / n` is the share of the codeword that is data. It grows towards 1, because the parity costs only `r` bits:
+
+<DataTable
+  columns={['r', 'Code', { label: 'Rate', kind: 'mono' }, 'SECDED', { label: 'Rate', kind: 'mono' }]}
+  rows={[
+    ['2', '(3, 1)', '0.333', '(4, 1)', '0.25'],
+    ['3', '(7, 4)', '0.571', '(8, 4)', '0.5'],
+    ['4', '(15, 11)', '0.733', '(16, 11)', '0.688'],
+    ['5', '(31, 26)', '0.839', '(32, 26)', '0.813'],
+    ['7', '(127, 120)', '0.945', '(128, 120)', '0.938'],
+    ['12', '(4095, 4083)', '0.997', '(4096, 4083)', '0.997'],
+  ]}
+/>
+
+## Variants and comparisons
+
+<DataTable
+  columns={['Code', 'Rate', 'Minimum distance', 'Corrects', 'Detects']}
+  highlight={2}
+  rows={[
+    ['one parity bit over 7 data bits', '7/8', '2', 'nothing', 'any odd number of flips'],
+    ['triple repetition (Hamming with r = 2)', '1/3', '3', '1 bit', ''],
+    ['Hamming(7, 4)', '4/7', '3', '1 bit', '2 flips, if it never corrects'],
+    ['SECDED (8, 4)', '1/2', '4', '1 bit', '2 flips'],
+    ['Reed-Solomon over bytes', 'k/n', 'n - k + 1 bytes', '(n - k)/2 bytes', 'more byte errors, usually'],
+  ]}
+/>
+
+A code with minimum distance `d` corrects `t` flips and still detects `s` more when `t + s < d`. Distance 3 buys "correct one" or "detect two", and distance 4 buys both. A Cyclic Redundancy Check, the next topic of this category, corrects nothing but detects bursts of neighbouring flips that would defeat a Hamming code.
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'Only `r` parity bits for `2^r - r - 1` data bits: the rate approaches 1 as blocks grow.',
+    'Decoding is one XOR pass and one flipped bit; in hardware, a few XOR trees.',
+    'A perfect code: no check pattern is wasted.',
+    'SECDED adds a single bit to turn a silent miscorrection of two flips into an error report.',
+  ]}
+  cons={[
+    'One flip per block at most; two flips make plain Hamming return wrong data with the status `corrected`.',
+    'Three flips fool SECDED too: they leave the parity odd and are miscorrected.',
+    'Bursts of neighbouring flips defeat it unless several codewords are interleaved.',
+    'Longer blocks raise the rate but also the chance of a second flip in the same block.',
+  ]}
+/>
+
+## Applications
+
+- **ECC memory.** SECDED protects each memory word: one flipped bit is corrected on the fly, two are reported. A 64-bit word needs `r = 7`, the smallest `r` whose `k` reaches 64, so 64 data bits, 7 parity bits and the overall bit make the (72, 64) layout. That is a shortened code; this implementation fills all `k` data positions.
+- **Caches and registers**, where errors are rare, independent and must be fixed in a cycle.
+- **Teaching and puzzles.** The coin-on-a-chessboard puzzle and many "find the poisoned bottle" problems are syndromes in disguise: XOR the positions, read the answer.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Counting positions from 0.** The syndrome trick needs positions 1 to n. In a plain word, index `i` holds position `i + 1`.
+- **Mixing conventions.** Parity bits at the end, or a systematic `[data | parity]` layout, give the same code with the bits in another order: an encoder and a decoder that disagree on the order corrupt good data.
+- **Trusting plain Hamming with two flips.** It reports a correction at the XOR of the two positions and returns wrong data, every time.
+- **Treating SECDED as a 3-error detector.** Three flips are miscorrected, and four flips that form a codeword go unseen: 14 of the 70 four-flip patterns of the (8, 4) code.
+- **Forgetting position 0 in SECDED.** Syndrome 0 with odd parity means the overall bit itself flipped; the data is fine.
+- **Shifting by an unchecked `r`.** `1 << 64` is undefined behaviour in C++; check the range first.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why are the parity bits at the powers of two?">
+    A power of two has a single bit set, so the parity bit at `2^j` belongs to its own group and to no other. Setting it fixes the parity of group `j` without touching the other checks, and every data position, which has at least two bits set, is covered by at least two groups.
+  </FaqItem>
+  <FaqItem question="Why does XOR of the positions give the syndrome?">
+    Bit `j` of the XOR is the parity of how many positions holding a 1 have bit `j` set, which is exactly the parity of group `j`. So the XOR packs all `r` group checks into one number.
+  </FaqItem>
+  <FaqItem question="What does plain Hamming do with two flipped bits?">
+    The syndrome becomes `p XOR q`, which names a third position. The decoder flips that bit too, lands on a different codeword, and returns its data, which is always wrong. That is the reason for SECDED.
+  </FaqItem>
+  <FaqItem question="Can a Hamming code correct two errors?">
+    No. With minimum distance 3, two flips can bring a word closer to another codeword than to the one sent. Correcting more needs a larger distance: BCH codes on bits, or Reed-Solomon on bytes.
+  </FaqItem>
+  <FaqItem question="Which values of r does this code support?">
+    From 2 to 12: Hamming(3, 1), the triple repetition code, up to Hamming(4095, 4083). Below 2 there are no data bits; the upper bound keeps every single-bit error of every supported `r` inside the tests.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+<PracticeProblems
+  problems={[
+    { name: 'Hamming Distance', site: 'LeetCode 461', url: 'https://leetcode.com/problems/hamming-distance/', idea: 'The distance between two words is the popcount of their XOR, the measure behind minimum distance 3 and 4.' },
+    { name: 'Hamming Distance', site: 'CSES 2136', url: 'https://cses.fi/problemset/task/2136', idea: 'The minimum distance of a set of bit strings, the number that says how many flips a code can correct.' },
+    { name: 'Bad Juice', site: 'AtCoder abc337_e', url: 'https://atcoder.jp/contests/abc337/tasks/abc337_e', idea: 'Friend j tastes the bottles whose index has bit j set, so the sick friends spell the bad bottle in binary, like a syndrome.' },
+    { name: 'Codes', site: 'Kattis codes', url: 'https://open.kattis.com/problems/codes', idea: 'The minimum distance of a binary linear code from its generator matrix: the lightest nonzero codeword. The first sample, a 7 by 4 matrix, has distance 3.' },
+  ]}
+/>

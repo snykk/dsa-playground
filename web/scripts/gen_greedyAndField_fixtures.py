@@ -1,6 +1,6 @@
-"""Generate golden fixtures for Huffman coding, job scheduling and GF(2^8) from the repository's Python code.
+"""Generate golden fixtures for Huffman coding, job scheduling, GF(2^8) and the Hamming code from the repository's Python code.
 
-The web visualizer re-implements three topics in TypeScript:
+The web visualizer re-implements four topics in TypeScript:
 
 - web/src/viz/algorithms/huffmanCoding.ts ports build_huffman_tree, build_codes, huffman_encode and
   calculate_compression_ratio (Algorithms/Greedy/Huffman_Coding/Python/huffman_coding.py), including
@@ -8,7 +8,9 @@ The web visualizer re-implements three topics in TypeScript:
 - web/src/viz/algorithms/jobScheduling.ts ports the three rules of
   Algorithms/Greedy/Job_Scheduling/Python/job_scheduling.py;
 - web/src/viz/algorithms/galoisField.ts ports GF256 and _slow_multiply of
-  Algorithms/Coding_Theory/Galois_Field/Python/galois_field.py.
+  Algorithms/Coding_Theory/Galois_Field/Python/galois_field.py;
+- web/src/viz/algorithms/hammingCode.ts ports HammingCode.encode and decode of
+  Algorithms/Coding_Theory/Hamming_Code/Python/hamming_code.py.
 
 These fixtures pin each port to its reference:
 
@@ -18,7 +20,11 @@ These fixtures pin each port to its reference:
 - deadline / edf / smith: the return value of each rule (ZeroDivisionError for a processing time
   of 0 in Smith's rule), with many tied profits, deadlines and ratios;
 - field: the exp and log tables, _slow_multiply on random pairs and the result (or the exception)
-  of every add / sub / mul / div / inv / pow of random scripts.
+  of every add / sub / mul / div / inv / pow of random scripts;
+- hamming: for r = 2, 3 and 4, plain and SECDED, the codeword of each data word and the decode
+  result (status, position, data, syndrome, overall) after zero to three flips, every case for
+  r = 2 and random ones above (its own seed, so the other sections do not move), plus the
+  ValueError message for data of the wrong length or with a value that is not a bit.
 
 Run from anywhere:
 
@@ -29,6 +35,7 @@ fails if it changed, which means the two implementations drifted.
 """
 
 import heapq
+import itertools
 import json
 import random
 import sys
@@ -39,11 +46,13 @@ for folder in (
     ROOT / "Algorithms" / "Greedy" / "Huffman_Coding" / "Python",
     ROOT / "Algorithms" / "Greedy" / "Job_Scheduling" / "Python",
     ROOT / "Algorithms" / "Coding_Theory" / "Galois_Field" / "Python",
+    ROOT / "Algorithms" / "Coding_Theory" / "Hamming_Code" / "Python",
 ):
     sys.path.insert(0, str(folder))
 
 import huffman_coding  # noqa: E402
 from galois_field import GF, _slow_multiply  # noqa: E402
+from hamming_code import HammingCode  # noqa: E402
 from job_scheduling import (  # noqa: E402
     job_scheduling_deadline,
     job_scheduling_earliest_deadline,
@@ -239,6 +248,70 @@ def field_section(rng):
     return {"exp": list(GF.exp_table), "log": list(GF.log_table), "slow": slow, "ops": ops}
 
 
+# ---------- Hamming code ----------
+
+
+def hamming_case(r, extended, data, flips):
+    code = HammingCode(r, extended)
+    codeword = code.encode([int(c) for c in data])
+    received = list(codeword)
+    first = 0 if extended else 1
+    for p in flips:
+        received[p - first] ^= 1
+    res = code.decode(received)
+    return {
+        "r": r,
+        "extended": extended,
+        "data": data,
+        "flips": flips,
+        "codeword": "".join(map(str, codeword)),
+        "status": res.status.value,
+        "position": -1 if res.position is None else res.position,
+        "decoded": None if res.data is None else "".join(map(str, res.data)),
+        "syndrome": res.syndrome,
+        "overall": res.overall,
+    }
+
+
+def hamming_section():
+    rng = random.Random(20261128)
+    cases = []
+    for r, extended, data, flips in [
+        (3, False, "1011", [5]),
+        (3, False, "1011", [2, 6]),
+        (3, True, "1011", [2, 6]),
+        (3, True, "1011", [0]),
+        (4, False, "10110011100", [11]),
+        (3, False, "1011", []),
+        (3, False, "1011", [3, 5, 6]),
+        (3, True, "1011", [1, 2, 3]),
+    ]:
+        cases.append(hamming_case(r, extended, data, flips))
+    # r = 2: every data word and every set of up to three flips.
+    for extended in (False, True):
+        positions = range(0 if extended else 1, 4)
+        for data in ("0", "1"):
+            for size in range(4):
+                for flips in itertools.combinations(positions, size):
+                    cases.append(hamming_case(2, extended, data, list(flips)))
+    while len(cases) < 300:
+        r = rng.choice([3, 3, 4])
+        extended = rng.random() < 0.5
+        k = 2**r - r - 1
+        data = "".join(rng.choice("01") for _ in range(k))
+        first = 0 if extended else 1
+        flips = sorted(rng.sample(range(first, 2**r), rng.choice([0, 1, 1, 2, 2, 3])))
+        if not any((c["r"], c["extended"], c["data"], c["flips"]) == (r, extended, data, flips) for c in cases):
+            cases.append(hamming_case(r, extended, data, flips))
+    errors = []
+    for r, extended, data in [(3, False, [1, 0, 1]), (3, True, [1, 0, 1, 1, 0]), (4, False, [1] * 4), (2, False, [1, 1]), (3, False, [1, 0, 2, 1]), (4, True, [0] * 10 + [3])]:
+        try:
+            HammingCode(r, extended).encode(data)
+        except ValueError as exc:
+            errors.append({"r": r, "extended": extended, "data": "".join(map(str, data)), "error": str(exc)})
+    return cases, errors
+
+
 def main():
     rng = random.Random(20261115)
     sections = {
@@ -248,9 +321,10 @@ def main():
         "smith": smith_cases(rng, 100),
     }
     field = field_section(rng)
+    hamming, hamming_errors = hamming_section()
     header = {
         "generator": "web/scripts/gen_greedyAndField_fixtures.py",
-        "reference": "Algorithms/Greedy (huffman_coding.py, job_scheduling.py) and Algorithms/Coding_Theory/Galois_Field (galois_field.py)",
+        "reference": "Algorithms/Greedy (huffman_coding.py, job_scheduling.py) and Algorithms/Coding_Theory (galois_field.py, hamming_code.py)",
     }
     parts = []
     for key, cases in sections.items():
@@ -258,11 +332,13 @@ def main():
         parts.append(json.dumps(key) + ": [\n" + ",\n".join(lines) + "\n]")
     field_lines = [json.dumps(k) + ":" + json.dumps(v, separators=(",", ":")) for k, v in field.items()]
     parts.append('"field": {\n' + ",\n".join(field_lines) + "\n}")
+    for key, cases in (("hamming", hamming), ("hammingErrors", hamming_errors)):
+        parts.append(json.dumps(key) + ": [\n" + ",\n".join(json.dumps(c, separators=(",", ":")) for c in cases) + "\n]")
     body = json.dumps(header)[:-1] + ",\n" + ",\n".join(parts) + "\n}\n"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(body, encoding="ascii")
     counts = ", ".join(f"{len(c)} {k}" for k, c in sections.items())
-    print(f"wrote {counts} cases and the field tables to {OUT.relative_to(ROOT)}")
+    print(f"wrote {counts} cases, the field tables and {len(hamming)} Hamming cases to {OUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
