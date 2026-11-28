@@ -1,0 +1,265 @@
+---
+topic: Data_Structures/Non_Linear/Trees/Persistent_Segment_Tree
+title: Persistent Segment Tree
+lead: A persistent segment tree keeps every version of an array. A point update copies only the h + 1 nodes on one root-to-leaf path and points the copies at the old children, so every earlier version still answers range sums. One version per prefix gives the k-th smallest value of any range.
+level: Advanced
+updated: 2026-11-28
+facts:
+  - label: Update
+    value: O(log n)
+    hint: exactly h + 1 new nodes, h = log2(size)
+  - label: Query any version
+    value: O(log n)
+    hint: at most 4h - 1 calls
+  - label: K-th smallest of a[l..r]
+    value: O(log n)
+    hint: after an O(n log n) build
+  - label: Nodes
+    value: 1 + B + u(h + 1)
+    hint: B from the build, u updates
+    tone: warn
+properties:
+  - { label: Old versions stay queryable, value: true }
+  - { label: Writes an existing node, value: false }
+  - { label: Online k-th smallest in a range, value: true }
+  - { label: Range update, value: false }
+prerequisites:
+  - Data_Structures/Non_Linear/Trees/Segment_Tree
+  - Problem_Patterns/Coordinate_Compression
+related:
+  - Data_Structures/Non_Linear/Trees/Segment_Tree_Lazy_Propagation
+  - Data_Structures/Non_Linear/Trees/Fenwick_Tree
+  - Algorithms/Randomized_Algorithms/Randomized_Quickselect
+  - Algorithms/Advanced_Algorithms/Specialized_Techniques/Mos_Algorithm
+  - Data_Structures/Linear/String/Rope
+---
+
+## How it works
+
+Keeping the old versions of an array by copying it costs O(n) per update. A segment tree needs much less: a point update only changes the nodes whose block contains the index, one per level, `h + 1` in all, where `h = log2(size)` and `size` is n rounded up to a power of two. Every other node of the new tree equals a node of the old one. So the update **copies only those `h + 1` nodes**, and each copy points to its new child on the path and to the old child off it. Nothing that exists is written, so the old root still describes the old array. This is **path copying**.
+
+A version is just a root. `update(version, index, value)` may start from any version, not only the newest, and returns the number of the version it makes.
+
+<Steps>
+  <Step title="Store the children">
+    One block now has several copies, so a node cannot sit at a fixed position `2i`. Three parallel lists hold the nodes: `left[i]` and `right[i]` are the children of node `i`, and `total[i]` is the sum of the positions under it. `roots[v]` is the root of version `v`.
+  </Step>
+  <Step title="Share node 0">
+    Node 0 is the **shared empty node**: its children are itself and its total is 0, so it stands for a block of zeros of any length. A block that holds only zeros, including the padding past n, points to node 0 instead of getting a node.
+  </Step>
+  <Step title="Copy the path">
+    The update recurses from `roots[version]` down to the leaf of `index`, makes the new leaf `(0, 0, value)`, and on the way back up makes one node per level that keeps the old child off the path. The new root is appended to `roots`.
+  </Step>
+</Steps>
+
+`PersistentSegmentTree([1, 3, 5, 7])` builds version 0 with 7 nodes, children before their parent. `update(0, 2, 10)` copies the path 7, 6, 4 into nodes 10, 9, 8, and `update(0, 0, 4)` copies the path 7, 3, 1 of the same version 0 into nodes 13, 12, 11. Every list ends like this, the same in Python, C++ and Go:
+
+<DataTable
+  columns={[{ label: 'Node', kind: 'mono' }, { label: 'left', kind: 'mono' }, { label: 'right', kind: 'mono' }, { label: 'total', kind: 'mono' }, 'Made by']}
+  rows={[
+    ['0', '0', '0', '0', 'the shared empty node'],
+    ['1, 2, 4, 5', '0', '0', '1, 3, 5, 7', 'the build: the four leaves'],
+    ['3', '1', '2', '4', 'the build: positions 0..1'],
+    ['6', '4', '5', '12', 'the build: positions 2..3'],
+    ['7', '3', '6', '16', 'the build: root of version 0'],
+    ['8', '0', '0', '10', '`update(0, 2, 10)`: the new leaf'],
+    ['9', '8', '5', '17', '`update(0, 2, 10)`: keeps node 5'],
+    ['10', '3', '9', '21', '`update(0, 2, 10)`: root of version 1, keeps node 3'],
+    ['11', '0', '0', '4', '`update(0, 0, 4)`: the new leaf'],
+    ['12', '11', '2', '7', '`update(0, 0, 4)`: keeps node 2'],
+    ['13', '12', '6', '19', '`update(0, 0, 4)`: root of version 2, keeps node 6'],
+  ]}
+  caption="roots = [7, 10, 13]. Version 1 is [1, 3, 10, 7] and version 2 is [4, 3, 5, 7]; version 0 is still [1, 3, 5, 7], and the three sum to 16, 21 and 19."
+/>
+
+<Callout title="The k-th smallest of a range">
+Sort the distinct values and count ranks. Version `i` of a tree over the ranks counts how many of `a[0..i-1]` have each rank: version 0 is root 0, and version `i + 1` adds 1 at the rank of `a[i]`. Version `r + 1` minus version `l`, block by block, counts exactly `a[l..r]`. Walk both versions down together: if the left halves differ by `c` and `k <= c`, the answer is in the left half; otherwise subtract `c` from `k` and go right.
+</Callout>
+
+## See it in action
+
+Two tabs follow the Python code. **Persistent Segment Tree** builds version 0 children first, then copies one path per update and shows the source version and the new one side by side: each node is drawn in full once, and a dashed block with only its number is a node shared with a panel to its left; `#0` is the empty node. Run **Two updates of version 0 (README)** and watch version 1 point at node 3 and node 5 of version 0. **K-th Smallest in a Range** builds one version per prefix, then walks version `l`, version `r + 1` and their difference together.
+
+<ArticleViz ids={['persistent-segment-tree', 'persistent-kth-smallest']} />
+
+## Worked example
+
+`update(0, 2, 10)` on the tree of `[1, 3, 5, 7]`. The recursion goes down the path first and makes the copies on the way back up:
+
+<DataTable
+  columns={['Old node', 'Block', 'Path goes', 'New node', 'Children', 'total']}
+  rows={[
+    ['4', '2..2', 'the leaf', '8', '0, 0', '10'],
+    ['6', '2..3', 'left (2 <= mid 2)', '9', '8 (copy), 5 (kept)', '10 + 7 = 17'],
+    ['7', '0..3', 'right (2 > mid 1)', '10', '3 (kept), 9 (copy)', '4 + 17 = 21'],
+  ]}
+  caption="Three new nodes, one per level. Version 0 still has root 7 and sums to 16; version 1 has root 10 and sums to 21."
+/>
+
+`RangeKthSmallest([3, 1, 4, 1, 5, 9, 2, 6])` sorts the distinct values into `[1, 2, 3, 4, 5, 6, 9]`, 7 ranks, so `size = 8`, `h = 3`, and each of the 8 prefixes adds 4 nodes: `1 + 8 x 4 = 33` nodes, with roots `0, 4, 8, ..., 32`. `kth_smallest(2, 6, 3)` asks for the 3rd smallest of `a[2..6] = [4, 1, 5, 9, 2]`, which sorted is `[1, 2, 4, 5, 9]`:
+
+<DataTable
+  columns={['Ranks', 'Left half', 'Version 7 - version 2', 'k', 'Goes']}
+  rows={[
+    ['0..7', '0..3, values 1 to 4', '5 - 2 = 3', '3 <= 3', 'left'],
+    ['0..3', '0..1, values 1 and 2', '3 - 1 = 2', '3 > 2', 'right, k = 1'],
+    ['2..3', '2, value 3', '1 - 1 = 0', '1 > 0', 'right, k = 1'],
+    ['3', '', '', '', 'rank 3: values[3] = 4'],
+  ]}
+  caption="Version 7 counts a[0..6] and version 2 counts a[0..1]. On the third level both versions hold the same node for rank 2 (the 3 at a[0]), so the difference there is 0."
+/>
+
+## Pseudocode
+
+```text
+PersistentSegmentTree(values):
+    left = [0]; right = [0]; total = [0]          # node 0: the shared empty node
+    roots = [build(0, size - 1)]                  # version 0
+
+build(lo, hi):                                    # children first
+    if lo >= n: return 0                          # padding is zeros
+    if lo == hi: return new_node(0, 0, values[lo]) if values[lo] != 0 else 0
+    l = build(lo, mid); r = build(mid + 1, hi)
+    if l == 0 and r == 0: return 0
+    return new_node(l, r, total[l] + total[r])
+
+update(version, index, value):                    # IndexError for a bad version or index
+    roots.append(copy_path(roots[version], 0, size - 1))
+    return len(roots) - 1
+
+copy_path(node, lo, hi):                          # height + 1 new nodes
+    if lo == hi: return new_node(0, 0, value)
+    if index <= mid:
+        child = copy_path(left[node], lo, mid)
+        return new_node(child, right[node], total[child] + total[right[node]])
+    child = copy_path(right[node], mid + 1, hi)
+    return new_node(left[node], child, total[left[node]] + total[child])
+
+range_sum(node, lo, hi):                          # query(version, l, r) starts at roots[version]
+    if node == 0 or hi < l or r < lo: return 0
+    if l <= lo and hi <= r: return total[node]
+    return range_sum(left[node], lo, mid) + range_sum(right[node], mid + 1, hi)
+
+kth_smallest(l, r, k):                            # IndexError, or ValueError for a bad k
+    newer = roots[r + 1]; older = roots[l]; lo = 0; hi = size - 1
+    while lo < hi:
+        count = total[left[newer]] - total[left[older]]
+        if k <= count: newer = left[newer]; older = left[older]; hi = mid
+        else: k -= count; newer = right[newer]; older = right[older]; lo = mid + 1
+    return values[lo]
+```
+
+## Implementation
+
+Every language provides the same operations with the same results:
+
+- **`PersistentSegmentTree(values)`** (`NewPersistentSegmentTree` in Go) builds version 0. **`update`** assigns and **`add`** adds a delta; both return the new version's number. **`query`** sums a range of any version, **`get`** reads one value, and **`to_list`** (`toVector`, `Values`) the whole array.
+- **`RangeKthSmallest(arr)`** (`NewRangeKthSmallest`) builds the prefix versions over the sorted distinct values, and **`kth_smallest`** (`kthSmallest`, `KthSmallest`) answers a query, `k = 1` being the minimum and duplicates counting.
+- The node lists are exposed for reading: `left`, `right`, `total` and `roots` in Python, `left()`, `right()`, `total()` and `roots()` in C++, the slices `Left`, `Right`, `Total` and `Roots` in Go.
+
+**Errors.** A version outside `0..versions-1`, an index outside `0..n-1` and `left > right` raise `IndexError` in Python, throw `std::out_of_range` in C++, and return an error wrapping `ErrVersion` or `ErrIndex` in Go. A `k` outside `1..right-left+1` raises `ValueError`, throws `std::invalid_argument`, or wraps `ErrRank`. Every error comes before any node is made.
+
+**64-bit limits.** Python's integers have no limit. C++ (`long long`) and Go (`int64`) check every addition and report a sum that does not fit, with `std::overflow_error` or an error wrapping `ErrOverflow`, instead of wrapping around. Every block total can fit while a range sum does not: in `[-2^62, 2^62, 2^62, -2^62]` every block sums to 0 or `+-2^62`, but positions 1..2 add up to 2<sup>63</sup>, so the query checks its own additions too. An update that overflows halfway drops the nodes it made, and the tree stays as it was.
+
+**The same nodes.** All three make the same nodes in the same order, so the C++ and Go tests pin the node lists and roots of 5 scripts, the results and node counts of 12 random scripts and 23 k-th queries on 7 arrays, all computed by the Python code. Every language checks each version against a brute-force copy of the array after every update, the k-th smallest against a sorted slice, and exactly `h + 1` new nodes per update.
+
+<TopicCode topic="Data_Structures/Non_Linear/Trees/Persistent_Segment_Tree" />
+
+## Complexity analysis
+
+<ComplexityTable
+  rows={[
+    { case: 'Build', time: 'O(n)', space: 'B nodes', when: 'One node per block holding a nonzero value: at most n + n/2 + ... + 1, rounded up, which is at most 2n + h - 1.' },
+    { case: 'update, add', time: 'O(log n)', space: 'h + 1 nodes', when: 'Exactly one copy per level, even when the value does not change.' },
+    { case: 'query', time: 'O(log n)', space: 'O(log n) stack', when: 'At most 4h - 1 calls: two partly covered blocks per level ask their children.' },
+    { case: 'get', time: 'O(log n)', space: 'O(1)', when: 'h steps down; a plain segment tree reads a leaf in O(1).' },
+    { case: 'RangeKthSmallest(arr)', time: 'O(n log n)', space: 'n(h + 1) nodes', when: 'A sort, then one path per prefix.' },
+    { case: 'kth_smallest', time: 'O(log n)', space: 'O(1)', when: '2h totals read, no node made.' },
+  ]}
+/>
+
+Counted with the Python code: every update and add made exactly `h + 1` nodes and every build `B` nodes, for sizes up to 100. Over every range of arrays of 1 to 33 values a query made at most `4h - 1` calls, and exactly that many for some range when n is a power of two. Every k-th walk read exactly `2h` totals. `RangeKthSmallest` on 10<sup>5</sup> random values took 1.6 seconds in Python and made 1,800,001 nodes (`1 + 10^5 x 18`); a query took about 9 microseconds.
+
+## Variants and comparisons
+
+<DataTable
+  columns={['Approach', { label: 'Update', kind: 'mono' }, { label: 'Query', kind: 'mono' }, 'Old versions', 'Notes']}
+  highlight={1}
+  rows={[
+    ['Copy the array per version', 'O(n)', 'O(n) sum', 'yes', 'O(n) memory per version'],
+    ['Persistent segment tree', 'O(log n)', 'O(log n)', 'yes, every one', 'this code; about n log n nodes for the k-th build'],
+    ['Plain segment tree', 'O(log n)', 'O(log n)', 'no', 'the newest version only, in 2 * size cells'],
+    ['Offline sweep with a Fenwick tree', 'O(log n)', 'O(log n)', 'in a chosen order', 'needs every query in advance'],
+    ['Merge sort tree', 'static', 'O(log^2 n) count', 'static array', 'a k-th query needs a binary search on top'],
+    ['Wavelet Tree', 'static', 'O(log sigma) k-th', 'static array', 'not in this repository yet; sigma = distinct values'],
+  ]}
+/>
+
+Persistence works for any tree whose nodes are reached only through their parent: a persistent treap or a persistent array (a segment tree read only at the leaves) copy paths the same way. Range updates need the lazy tags copied too, which this code does not do.
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'Every version stays queryable at O(log n) extra nodes per update.',
+    'Old nodes are never written, so versions can be shared without copying.',
+    'The k-th smallest of any range, online; the same walk gives the count or the sum of the values up to x.',
+    'A version can branch from any older version, not only the newest.',
+  ]}
+  cons={[
+    'Memory grows with every update: n(h + 1) nodes for the k-th build is 18 times n at 10^5 distinct values.',
+    'A read costs O(log n), where a plain segment tree reads a leaf in O(1).',
+    'Explicit child pointers instead of index arithmetic, and more code.',
+    'No range updates on old versions without copying lazy tags as well.',
+  ]}
+/>
+
+## Applications
+
+- **Undo and branching history**: each edit makes a version, and any old one can be read or edited again.
+- **Queries about the past**: the array as it was at time `t` is version `t`.
+- **Online range order statistics**: the k-th smallest, or the number or sum of values up to `x` in `a[l..r]`, when each query depends on the previous answer and cannot be sorted offline.
+- **Counting by value on a prefix difference**: the majority element of a range by walking version `r + 1` minus version `l`, or the distinct values of a range with versions that mark where each value last occurred.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Writing to an existing node.** It changes every version that shares it. Copy, never write.
+- **Children at `2i` and `2i + 1`.** Several copies of one block coexist, so children must be stored.
+- **No shared empty node.** Without node 0 the k-th build must first make a full tree of zeros, `2 * size - 1` nodes, for version 0.
+- **Too small a node pool.** It needs `1 + B + u(h + 1)` nodes: about `n log2(n)` for the k-th build, not `4n`.
+- **Off by one between versions and prefixes.** Version `i` holds `a[0..i-1]`, so `a[l..r]` is version `r + 1` minus version `l`.
+- **Walking values instead of ranks.** Compress first, then map the answer back with `values[rank]`.
+- **Overflow in C++ and Go.** Block totals can fit while a range sum does not.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why exactly h + 1 new nodes per update?">
+    The tree is padded to a power of two, so every leaf is at depth `h`, and the path from the root to it has `h + 1` nodes. The update copies each of them once and nothing else. It does not even check whether the value changed.
+  </FaqItem>
+  <FaqItem question="Why does node 0 point to itself?">
+    So that it is a block of zeros of every length at once. A walk that reaches node 0 can keep going down and still reads zeros, and version 0 of the k-th build costs no node at all.
+  </FaqItem>
+  <FaqItem question="How does subtracting two versions give a range?">
+    Version `r + 1` counts the values of `a[0..r]` in every block, and version `l` those of `a[0..l-1]`. Their difference, block by block, counts the values of `a[l..r]`. Where both versions hold the same node, no value of the range fell into that block.
+  </FaqItem>
+  <FaqItem question="When is an offline method better?">
+    When all queries are known in advance and no version must survive: sorting the queries and sweeping with a Fenwick tree, or Mo's algorithm, answers them in less memory.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+From a direct use of versions to walks that steer by counts.
+
+<PracticeProblems
+  problems={[
+    { name: 'Range Queries and Copies', site: 'CSES 1737', url: 'https://cses.fi/problemset/task/1737', idea: 'Set a value, sum a range, or copy an array: a copy is one more root and a set is one path copy.' },
+    { name: 'K-th Number', site: 'SPOJ MKTHNUM', url: 'https://www.spoj.com/problems/MKTHNUM/', idea: 'The k-th smallest of a[i..j] for many queries: exactly the prefix versions and the two-version walk.' },
+    { name: 'Online Majority Element In Subarray', site: 'LeetCode 1157', url: 'https://leetcode.com/problems/online-majority-element-in-subarray/', idea: 'Walk versions right + 1 and left towards the child whose count still reaches the threshold.' },
+    { name: 'Smaller Sum', site: 'AtCoder ABC339 G', url: 'https://atcoder.jp/contests/abc339/tasks/abc339_g', idea: 'The sum of the values up to X in a[L..R], online: prefix versions over the ranks that keep sums as well as counts.' },
+    { name: 'Destiny', site: 'Codeforces 840D', url: 'https://codeforces.com/problemset/problem/840/D', idea: 'The smallest value that occurs more than (r - l + 1) / k times: descend into every child that can still have enough.' },
+  ]}
+/>

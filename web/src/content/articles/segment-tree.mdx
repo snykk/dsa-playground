@@ -24,6 +24,7 @@ prerequisites:
   - Data_Structures/Non_Linear/Trees/Binary_Tree
 related:
   - Data_Structures/Non_Linear/Trees/Segment_Tree_Lazy_Propagation
+  - Data_Structures/Non_Linear/Trees/Persistent_Segment_Tree
   - Data_Structures/Non_Linear/Trees/Fenwick_Tree
   - Data_Structures/Non_Linear/Trees/Sparse_Table
 ---
@@ -134,7 +135,8 @@ The classic recursive layout allocates `4n` cells to be safe for any `n`. Paddin
     ['Other combine functions', 'min, max, gcd, XOR: change the combine and the identity (the repository is sum-only)'],
     ['Recursive top-down', 'node `[lo, hi]` splits at the middle; works for any n without padding'],
     ['Lazy propagation', 'range updates in O(log n) (see Segment Tree (Lazy Propagation))'],
-    ['Persistent / 2D / dynamic', 'older versions, grids, or sparse coordinate ranges'],
+    ['Persistent', 'every update copies one root-to-leaf path, so older versions stay queryable (see Persistent Segment Tree)'],
+    ['2D / dynamic', 'grids, or sparse coordinate ranges'],
   ]}
 />
 

@@ -1,10 +1,10 @@
 """Generate golden range-query fixtures from the repository's Python implementations.
 
-The web visualizer re-implements five topics of Data_Structures/Non_Linear/Trees in
+The web visualizer re-implements six topics of Data_Structures/Non_Linear/Trees in
 TypeScript: the bottom-up segment tree (web/src/viz/algorithms/segmentTree.ts), the lazy
 segment tree (segmentTreeLazy.ts), the Fenwick tree (fenwickTree.ts), the sparse table
-(sparseTable.ts) and the K-D tree (kdTree.ts). These fixtures pin each port to its Python
-reference:
+(sparseTable.ts), the K-D tree (kdTree.ts) and the persistent segment tree
+(persistentSegmentTree.ts). These fixtures pin each port to its Python reference:
 
 - segment tree: the whole tree array after the build and after every operation, every
   result or IndexError, and the tree positions a query adds (its canonical nodes);
@@ -17,7 +17,14 @@ reference:
   wrong kind, every query result or IndexError;
 - K-D tree: the tree shape (point, axis, children) after the build and after every
   operation, every result, and the points a nearest search measures or a range search
-  visits, in order (so the pruning counts).
+  visits, in order (so the pruning counts);
+- persistent segment tree: the nodes the build makes, as (left, right, total), and the nodes
+  each operation makes, in order, with every result or IndexError and the (node, lo, hi) of
+  every _range_sum call a query makes (its _range_sum replaced by a recording wrapper);
+- persistent k-th smallest: the sorted distinct values, every node and root of the prefix
+  versions, and for each kth_smallest the answer, IndexError or ValueError and the indices of
+  total it read, in order (two per level of the walk). The two persistent sections draw their
+  inputs from their own random generator, so the other sections stay as they were.
 
 Points of the K-D tree carry an id (their position in the input, inserts after the build),
 so equal coordinates stay distinguishable. Every value is an integer, so the file does not
@@ -38,10 +45,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TREES = ROOT / "Data_Structures" / "Non_Linear" / "Trees"
-for folder in ("Segment_Tree", "Segment_Tree_Lazy_Propagation", "Fenwick_Tree", "Sparse_Table", "K_D_Tree"):
+for folder in ("Segment_Tree", "Segment_Tree_Lazy_Propagation", "Fenwick_Tree", "Sparse_Table", "K_D_Tree", "Persistent_Segment_Tree"):
     sys.path.insert(0, str(TREES / folder / "Python"))
 
 import kd_tree  # noqa: E402
+import persistent_segment_tree as pst_module  # noqa: E402
 from fenwick_tree import FenwickTree  # noqa: E402
 from segment_tree import SegmentTree  # noqa: E402
 from segment_tree_lazy import LazySegmentTree  # noqa: E402
@@ -432,6 +440,138 @@ def kd_cases(count):
     return cases
 
 
+# ---------- persistent segment tree (path copying) and the k-th smallest ----------
+
+PERSISTENT_RNG = random.Random(20261128)
+
+
+def node_triples(tree, start):
+    return [[tree.left[i], tree.right[i], tree.total[i]] for i in range(start, tree.node_count)]
+
+
+def persistent_case(arr, ops):
+    tree = pst_module.PersistentSegmentTree(arr)
+    build = {"nodes": node_triples(tree, 1), "root": tree.roots[0]}
+    real_sum = pst_module._range_sum
+    steps = []
+    for op in ops:
+        calls = []
+
+        def recorded(t, node, lo, hi, left, right):
+            calls.append([node, lo, hi])
+            return real_sum(t, node, lo, hi, left, right)
+
+        first = tree.node_count
+        pst_module._range_sum = recorded
+        try:
+            if op[0] == "update":
+                result, error = run(lambda: tree.update(op[1], op[2], op[3]))
+            elif op[0] == "add":
+                result, error = run(lambda: tree.add(op[1], op[2], op[3]))
+            elif op[0] == "query":
+                result, error = run(lambda: tree.query(op[1], op[2], op[3]))
+            else:
+                result, error = run(lambda: tree.get(op[1], op[2]))
+        finally:
+            pst_module._range_sum = real_sum
+        step = outcome(result, error)
+        step["made"] = node_triples(tree, first)
+        if op[0] == "query" and not error:
+            step["calls"] = calls
+        steps.append(step)
+    return {"arr": arr, "size": tree.size, "build": build, "ops": ops, "steps": steps, "roots": tree.roots}
+
+
+def persistent_ops(n, count):
+    ops, versions = [], 1
+    rng = PERSISTENT_RNG
+    for _ in range(count):
+        r = rng.random()
+        version = rng.randrange(versions) if rng.random() < 0.93 else rng.choice([-1, versions])
+        index = rng.randrange(n) if rng.random() < 0.9 else rng.choice([-1, n])
+        if r < 0.3:
+            ops.append(["update", version, index, rng.randint(-20, 40)])
+        elif r < 0.45:
+            ops.append(["add", version, index, rng.randint(-9, 9)])
+        elif r < 0.85:
+            lo = rng.randrange(n)
+            hi = rng.randrange(lo, n) if rng.random() < 0.9 else lo - 1
+            ops.append(["query", version, lo, hi])
+        else:
+            ops.append(["get", version, index])
+        if ops[-1][0] in ("update", "add") and 0 <= version < versions and 0 <= index < n:
+            versions += 1
+    return ops
+
+
+def persistent_cases(count):
+    fixed = [
+        ([1, 3, 5, 7], [["update", 0, 2, 10], ["update", 0, 0, 4], ["query", 1, 0, 3], ["query", 2, 1, 2], ["get", 1, 2], ["query", 0, 0, 3]]),
+        ([0, 5, 0, 0, 2], [["update", 0, 4, 0], ["add", 1, 0, 3], ["update", 0, 1, 5], ["query", 2, 0, 4], ["get", 3, 4], ["query", 0, 2, 3]]),
+        ([5], [["update", 0, 0, 10], ["add", 1, 0, -3], ["get", 2, 0], ["query", 0, 0, 0]]),
+        ([], [["query", 0, 0, 0], ["update", 0, 0, 1], ["get", 0, 0]]),
+        ([0, 0, 0, 0, 0, 0], [["query", 0, 0, 5], ["update", 0, 3, 7], ["query", 1, 2, 5], ["get", 0, 3]]),
+        ([1, 3, 5, 7, 9, 11], [["get", -1, 0], ["query", 0, -1, 2], ["query", 0, 3, 2], ["update", 1, 0, 1], ["add", 0, 6, 1], ["query", 0, 1, 4]]),
+        ([4, -4, 0, 9, -1, 2, 8, 3], [["add", 0, 3, -9], ["update", 1, 5, 7], ["query", 2, 0, 7], ["query", 0, 1, 6], ["update", 0, 7, 0]]),
+    ]
+    cases = [persistent_case(arr, ops) for arr, ops in fixed]
+    while len(cases) < count:
+        n = PERSISTENT_RNG.randint(1, 8)
+        arr = [PERSISTENT_RNG.choice([0, PERSISTENT_RNG.randint(-20, 40)]) for _ in range(n)]
+        cases.append(persistent_case(arr, persistent_ops(n, PERSISTENT_RNG.randint(1, 8))))
+    return cases
+
+
+def persistent_kth_case(arr, queries):
+    kth = pst_module.RangeKthSmallest(arr)
+    tree = kth.tree
+    out = []
+    for q in queries:
+        total = LoggedList(tree.total)
+        tree.total = total
+        total.start()
+        try:
+            result, error = run(lambda: kth.kth_smallest(*q))
+        finally:
+            total.stop()
+            tree.total = list(total)
+        step = outcome(result, error)
+        step["q"] = q
+        if not error:
+            step["reads"] = total.reads
+        out.append(step)
+    return {"arr": arr, "values": kth.values, "nodes": node_triples(tree, 1), "roots": tree.roots, "queries": out}
+
+
+def persistent_kth_cases(count):
+    fixed = [
+        ([3, 1, 4, 1, 5, 9, 2, 6], [[2, 6, 3], [1, 3, 2], [0, 7, 1], [0, 7, 8], [5, 5, 1]]),
+        ([7, 7, 7, 7], [[0, 3, 2], [1, 2, 1], [0, 3, 5]]),
+        ([42], [[0, 0, 1], [0, 0, 0], [0, 1, 1]]),
+        ([], [[0, 0, 1]]),
+        ([5, 2, 8, 2], [[1, 3, 4], [3, 2, 1], [-1, 2, 1], [1, 3, 3], [0, 3, 2]]),
+        ([-5, 30, -5, 12, 30, 0, -1, 12, 7, 30], [[0, 9, 5], [2, 7, 3], [4, 4, 1], [1, 8, 8]]),
+    ]
+    cases = [persistent_kth_case(arr, qs) for arr, qs in fixed]
+    rng = PERSISTENT_RNG
+    while len(cases) < count:
+        n = rng.randint(1, 10)
+        spread = rng.choice([2, 4, 20])
+        arr = [rng.randint(-spread, spread) for _ in range(n)]
+        queries = []
+        for _ in range(rng.randint(1, 5)):
+            lo = rng.randrange(n)
+            hi = rng.randrange(lo, n)
+            k = rng.randint(1, hi - lo + 1)
+            if rng.random() < 0.1:
+                k = rng.choice([0, hi - lo + 2])
+            if rng.random() < 0.06:
+                lo, hi = hi + 1, hi
+            queries.append([lo, hi, k])
+        cases.append(persistent_kth_case(arr, queries))
+    return cases
+
+
 def main():
     sections = {
         "segmentTree": segment_cases(60),
@@ -439,10 +579,12 @@ def main():
         "fenwick": fenwick_cases(60),
         "sparseTable": sparse_cases(60),
         "kdTree": kd_cases(80),
+        "persistentSegmentTree": persistent_cases(50),
+        "persistentKth": persistent_kth_cases(50),
     }
     header = {
         "generator": "web/scripts/gen_rangeQueries_fixtures.py",
-        "reference": "Data_Structures/Non_Linear/Trees (segment_tree.py, segment_tree_lazy.py, fenwick_tree.py, sparse_table.py, kd_tree.py)",
+        "reference": "Data_Structures/Non_Linear/Trees (segment_tree.py, segment_tree_lazy.py, fenwick_tree.py, sparse_table.py, kd_tree.py, persistent_segment_tree.py)",
     }
     parts = []
     for key, cases in sections.items():
