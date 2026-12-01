@@ -1,4 +1,5 @@
 import type { Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -122,6 +123,7 @@ function pillWidth(text: string): number {
  * they move, and lazy tags travel as pills from a node to its children.
  */
 export function SegmentTreeView({ state }: { state: SegmentTreeState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { blocks, markers = [], flyers = [], colLabels = [], valueRows = [], rowLabels = [], band, note, strips } = state;
   const g = segGeometry(state);
 
@@ -147,7 +149,7 @@ export function SegmentTreeView({ state }: { state: SegmentTreeState }) {
   const at = (key: string): Pt => pos.get(key) ?? target.get(key)!;
 
   return (
-    <div className="seg-wrap">
+    <div className="seg-wrap" ref={scrollRef}>
       <svg
         className="seg-view"
         viewBox={`0 0 ${g.width} ${g.height}`}

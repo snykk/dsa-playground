@@ -1,5 +1,6 @@
 import type { Frame, Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -138,6 +139,7 @@ function describe(state: HeapState): string {
  * top corner of the tree. Tree nodes are NodeGlyph atoms.
  */
 export function HeapView({ state }: { state: HeapState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { slots, floating = [], edgeRoles = {}, markers = [], note, strips } = state;
   const ext = union(extentOf(state), state.extent);
   const g = heapGeometry(ext);
@@ -163,7 +165,7 @@ export function HeapView({ state }: { state: HeapState }) {
   const missing = [...new Set(markers.map((m) => m.index).filter((i) => i >= slots.length))];
 
   return (
-    <div className="heap-wrap">
+    <div className="heap-wrap" ref={scrollRef}>
       <svg
         className="heap-view"
         viewBox={`0 0 ${g.width} ${g.height}`}

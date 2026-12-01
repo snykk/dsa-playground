@@ -1,4 +1,5 @@
 import type { Frame, Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import type { StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
@@ -88,6 +89,7 @@ function labelled(positions: number[], gap: number): boolean[] {
  * distinct y). When an axis switches to ranks, the points glide onto the grid.
  */
 export function CompressionPlane({ state }: { state: CompressionPlaneState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { xAxis, yAxis } = state;
   const px = (v: number) => LEFT + place(xAxis, v, PW);
   const py = (v: number) => TOP + PH - place(yAxis, v, PH);
@@ -102,7 +104,7 @@ export function CompressionPlane({ state }: { state: CompressionPlaneState }) {
   const yShow = labelled([...yTicks].reverse(), 16).reverse();
 
   return (
-    <div className="cplane-wrap">
+    <div className="cplane-wrap" ref={scrollRef}>
       <svg className="cplane" viewBox={`0 0 ${W} ${H}`} style={{ width: W, maxWidth: '100%', minWidth: Math.min(W, 420) }} role="img" aria-label={state.label}>
         <rect className="cplane-box" x={LEFT} y={TOP} width={PW} height={PH} rx={4} />
         {xAxis.values.map((v, k) => (

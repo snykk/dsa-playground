@@ -104,7 +104,7 @@ src/
       atoms/           Cell, Token, Swatch, IconButton, NodeGlyph
       molecules/       CellRow, Strip, Legend, AlgorithmTabs, InputPanel, TransportControls, Panels, ShortcutsDialog
       organisms/       Player
-      hooks/           usePlayback, useTween, useReducedMotion
+      hooks/           usePlayback, useTween, useReducedMotion, useScrollStop
       roles.css        role -> color mapping;  symbols.ts  UI symbols as code points
       keys.ts          the keyboard shortcuts (handlers and the shortcut list read it)
       share.ts         step links and copying them;  scroll.ts  the tab row's scroll geometry
@@ -170,6 +170,7 @@ The visualizations re-implement algorithms in TypeScript, so they are pinned to 
 - **ASCII-only sources** (repository rule): use `SYM` from `src/viz/ui/symbols.ts` (or `String.fromCodePoint`) for UI symbols; otherwise write them as escapes in strings (`'\u221e'`), as entities in markup (`&#x2197;`) and as CSS escapes in stylesheets (`'\2713'`).
 - **Colors are role tokens** (`--viz-compare`, `--viz-active`, `--viz-done`, ...) defined once in `src/styles/tokens.css` for light and dark. The three categorical roles were checked for color-vision-deficiency separation in both themes; status colors (match / mismatch) always come with a ✓ / ✕ glyph, and every visualization has a legend, so color never carries meaning alone.
 - **Text keeps 4.5:1 in both themes**: text on a role fill uses `--viz-ink-on-fill` and text in a role's colour uses `--role-text`, both set per role in `src/viz/ui/roles.css`; page text in the accent colour uses `--accent-text`. Measure a new colour pair in both themes before using it. Code blocks use Shiki's github themes with their two faint token colours replaced ([`src/lib/codeColors.ts`](src/lib/codeColors.ts)).
+- **A wide picture scrolls inside its own box**, and while that box hides part of it, the box takes a tab stop so a keyboard can scroll it: a renderer gives the box its ref from `useScrollStop` ([`src/viz/ui/hooks/useScrollStop.ts`](src/viz/ui/hooks/useScrollStop.ts)), and [`scrollBoxes.test.ts`](src/viz/renderers/scrollBoxes.test.ts) fails for a renderer stylesheet's scrolling box that is not wired to it. Article tables and diagrams get the same rule from the page ([`src/viz/ui/scrollStop.ts`](src/viz/ui/scrollStop.ts)).
 - **No external requests**: the fonts and the search index are served with the site; no CDN scripts, no analytics.
 
 ---

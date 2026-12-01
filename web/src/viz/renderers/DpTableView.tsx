@@ -1,4 +1,5 @@
 import type { Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
@@ -199,9 +200,10 @@ function Table({ box }: { box: TableBox }) {
  * SVG, so a large table scales down with the stage instead of overflowing it.
  */
 export function DpTableView({ state }: { state: DpTableState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const g = dpTableGeometry(state);
   return (
-    <div className="dt-wrap">
+    <div className="dt-wrap" ref={scrollRef}>
       <svg className="dt-view" viewBox={`0 0 ${g.width} ${g.height}`} style={{ width: g.width, maxWidth: '100%' }} role="img" aria-label={state.label}>
         {g.chips.map((cb, k) => {
           let x = PAD + cb.labelW;

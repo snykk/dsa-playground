@@ -1,4 +1,5 @@
 import type { Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -59,6 +60,7 @@ export function mosGeometry(state: Pick<MosViewState, 'cells' | 'queries'>) {
  * the same columns, one lane each, which glide into their sorted order.
  */
 export function MosView({ state }: { state: MosViewState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { cells, blockSize, window: win, queries, note, strips } = state;
   const n = cells.length;
   const g = mosGeometry(state);
@@ -78,7 +80,7 @@ export function MosView({ state }: { state: MosViewState }) {
   const short = blockSize * CW < 64;
 
   return (
-    <div className="mo-wrap">
+    <div className="mo-wrap" ref={scrollRef}>
       <svg className="mo-view" viewBox={`0 0 ${g.width} ${g.height}`} style={{ width: g.width, maxWidth: '100%', minWidth: Math.min(g.width, 560) }} role="img" aria-label={state.label}>
         {band && (
           <g className="mo-band">

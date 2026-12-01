@@ -1,5 +1,6 @@
 import type { Frame, Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -235,6 +236,7 @@ function ColorGlyph({ p, label, color, role }: { p: Pt; label: string; color: 'r
  * colours, edge roles, a row of cells under the columns and strips under the picture.
  */
 export function TreeView({ state }: { state: TreeState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const byId = new Map(state.nodes.map((n) => [n.id, n]));
   const lay = layoutTree(state);
   const g = state.extent ? geometry(union(extentOf(state), state.extent), state.badgeLabel !== undefined) : legacyGeometry(lay);
@@ -358,7 +360,7 @@ export function TreeView({ state }: { state: TreeState }) {
   if (!state.strips?.length) return svg;
   return (
     <div className="tree-wrap">
-      <div className="tree-scroll">{svg}</div>
+      <div className="tree-scroll" ref={scrollRef}>{svg}</div>
       <Strips strips={state.strips} />
     </div>
   );

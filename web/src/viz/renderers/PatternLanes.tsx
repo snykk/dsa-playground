@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { Frame, Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import type { StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
@@ -171,6 +172,7 @@ function layout(state: PatternLanesState): { boxes: LaneBox[]; height: number } 
  * glides; arrows show which cells a value came from; markers name the pointers of a search.
  */
 export function PatternLanes({ state }: { state: PatternLanesState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const uid = useId().replace(/:/g, '');
   const cw = state.cellWidth ?? 40;
   const step = cw + GAP;
@@ -194,7 +196,7 @@ export function PatternLanes({ state }: { state: PatternLanesState }) {
   });
 
   return (
-    <div className="lanes-wrap">
+    <div className="lanes-wrap" ref={scrollRef}>
       <svg
         className="pattern-lanes"
         viewBox={`0 0 ${width} ${height}`}

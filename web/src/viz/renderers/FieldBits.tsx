@@ -1,4 +1,5 @@
 import type { Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strip } from '../ui/molecules/Strip';
 import '../ui/molecules/Strip.css';
 import '../ui/roles.css';
@@ -89,6 +90,7 @@ function arcPath(a: RingArc, r: number): string {
  * walks, div walks back, inv completes the turn, pow repeats the walk.
  */
 export function FieldBits({ state }: { state: FieldState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { ring } = state;
   const seen = new Map<number, number>();
   const marks = ring.marks.map((m) => {
@@ -101,7 +103,7 @@ export function FieldBits({ state }: { state: FieldState }) {
 
   return (
     <div className="fb-wrap">
-      <div className="fb-scroll">
+      <div className="fb-scroll" ref={scrollRef}>
         <svg className="field-bits" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} style={{ width: WIDTH, maxWidth: '100%', minWidth: 480 }} role="img" aria-label={describe}>
           {Array.from({ length: 9 }, (_, k) => 8 - k).map((p) => (
             <text key={`h${p}`} className="fb-head" x={bitX(p) + BW / 2} y={10}>

@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import type { Frame, Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
-import { syncScrollStop } from '../ui/scrollStop';
 import { SYM } from '../ui/symbols';
 import '../ui/roles.css';
 import './FibonacciHeapView.css';
@@ -157,19 +157,9 @@ function describe(state: FibHeapState): string {
  */
 export function FibonacciHeapView({ state }: { state: FibHeapState }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const wrapRef = useRef<HTMLDivElement>(null);
-
   // On a phone the picture is wider than the stage and scrolls sideways; while it hides
-  // content, the box takes a tab stop so a keyboard can scroll it (see scrollStop).
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap || typeof ResizeObserver !== 'function') return undefined;
-    const observer = new ResizeObserver(() => syncScrollStop(wrap));
-    observer.observe(wrap);
-    if (wrap.firstElementChild) observer.observe(wrap.firstElementChild);
-    syncScrollStop(wrap);
-    return () => observer.disconnect();
-  }, []);
+  // content, the box takes a tab stop so a keyboard can scroll it (see useScrollStop).
+  const wrapRef = useScrollStop<HTMLDivElement>();
   const { roots, floating = [], pointers = [], table, note, strips } = state;
   const ext = union(extentOf(state), state.extent);
   const g = fibGeometry(ext);

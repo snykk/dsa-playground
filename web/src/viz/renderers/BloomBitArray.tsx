@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import type { Role } from '../core/types';
 import { Cell } from '../ui/atoms/Cell';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { CellGap, CellGrid, CellRow } from '../ui/molecules/CellRow';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import './BloomBitArray.css';
@@ -25,10 +26,11 @@ const PER_ROW = 8;
  * and the bits an operation sets or checks.
  */
 export function BloomBitArray({ state }: { state: BloomState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { label, bits, strips } = state;
   const starts = Array.from({ length: Math.ceil(bits.length / PER_ROW) }, (_, r) => r * PER_ROW);
   return (
-    <div className="bloom-bits">
+    <div className="bloom-bits" ref={scrollRef}>
       <CellGrid label={label}>
         {starts.map((start) => {
           const chunk = bits.slice(start, start + PER_ROW);

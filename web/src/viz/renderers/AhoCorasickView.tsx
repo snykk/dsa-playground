@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Frame, Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -147,6 +148,7 @@ function describe(state: AcState): string {
  * keep their id, so they glide when the trie grows.
  */
 export function AhoCorasickView({ state }: { state: AcState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const uid = useId().replace(/:/g, '');
   const layout = layoutAho(state.nodes);
   const ext = state.extent ?? extentOf(state);
@@ -169,7 +171,7 @@ export function AhoCorasickView({ state }: { state: AcState }) {
   const textLeft = PAD + (text ? text.label.length * CHAR_W + 12 : 0);
 
   return (
-    <div className="ac-wrap">
+    <div className="ac-wrap" ref={scrollRef}>
       <svg
         className="ac-view"
         viewBox={`0 0 ${width} ${height}`}

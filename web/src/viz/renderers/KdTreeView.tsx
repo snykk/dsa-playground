@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Frame, Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -109,6 +110,7 @@ export function stabilizeKd<S extends KdTreeState>(frames: Array<Frame<S>>): Arr
  * axis). Tree nodes glide when an insert reshapes the layout; the circle and the region tween.
  */
 export function KdTreeView({ state }: { state: KdTreeState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { bounds, points, splits, region, pruned = [], query, circle, box, gap, nodes, root, note, strips } = state;
   const ext = state.extent ?? extentOf(state);
   const lo = -0.5;
@@ -150,7 +152,7 @@ export function KdTreeView({ state }: { state: KdTreeState }) {
   const uid = useId().replace(/:/g, '');
 
   return (
-    <div className="kd-wrap">
+    <div className="kd-wrap" ref={scrollRef}>
       <div className="kd-panels">
         <svg className="kd-plane" viewBox={`0 0 ${pw} ${ph}`} style={{ width: pw, maxWidth: '100%' }} role="img" aria-label={`Plane: ${state.label}`}>
           <defs>

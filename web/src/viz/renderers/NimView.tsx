@@ -1,4 +1,5 @@
 import type { NimState } from '../algorithms/gameTheory';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
 import './NimView.css';
@@ -18,6 +19,7 @@ const HEAD = 22;
  * XOR becomes 0.
  */
 export function NimView({ state }: { state: NimState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const maxPile = Math.max(8, state.maxPile ?? 0, ...state.rows.map((r) => r.size + r.removed));
   const stonesW = maxPile * STONE + 10;
   const sizeX = PAD + LABEL_W + stonesW;
@@ -29,7 +31,7 @@ export function NimView({ state }: { state: NimState }) {
   const glyph = state.status === 'good' ? SYM.check : state.status === 'bad' ? SYM.cross : '';
   const describe = `${state.rows.map((r) => `${r.label}: ${r.size}`).join(', ')}; ${state.xor.label} ${state.xor.value}`;
   return (
-    <div className="nim-scroll">
+    <div className="nim-scroll" ref={scrollRef}>
       <svg className="nim-view" viewBox={`0 0 ${width} ${height}`} style={{ width, maxWidth: '100%', minWidth: 440 }} role="img" aria-label={describe}>
         {Array.from({ length: state.width }, (_, i) => (
           <text key={`h${i}`} className="nim-head" x={bitsX + i * BIT + BIT / 2} y={10}>

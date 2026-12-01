@@ -1,5 +1,6 @@
 import type { Role } from '../core/types';
 import { Cell } from '../ui/atoms/Cell';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import './GridMap.css';
@@ -23,10 +24,11 @@ export interface GridMapState {
 
 /** Organism: a 2D map (walls, start, goal, search frontier, path) assembled from Cell atoms. */
 export function GridMap({ state }: { state: GridMapState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const label = `Map with ${state.rows} rows and ${state.cols} columns`;
   return (
     <div>
-      <div className="gridmap-wrap">
+      <div className="gridmap-wrap" ref={scrollRef}>
         <div className="gridmap" role="img" aria-label={label} style={{ gridTemplateColumns: `repeat(${state.cols}, auto)` }}>
           {state.cells.map((c, i) => (
             <Cell

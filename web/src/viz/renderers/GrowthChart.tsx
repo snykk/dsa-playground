@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
 import './GrowthChart.css';
@@ -111,6 +112,7 @@ const glyph = (role: Role) => (role === 'good' ? SYM.check : role === 'bad' ? SY
 export function GrowthChart({ state }: { state: GrowthState }) {
   const clip = `growth-clip-${useId().replace(/:/g, '')}`;
   const [boxRef, boxWidth] = useBoxWidth();
+  useScrollStop(boxRef);
   const { W, PL, PR, PW, PADX } = geometry(Math.max(MIN_W, Math.min(MAX_W, boxWidth ?? MAX_W)));
   const [x0, x1] = state.x;
   const [d0, d1] = state.decades;

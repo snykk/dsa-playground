@@ -1,6 +1,7 @@
 import type { Frame, Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
 import { Token } from '../ui/atoms/Token';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strip } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -140,6 +141,7 @@ const glyphOf = (role: Role | undefined) => (role === 'good' ? ` ${SYM.check}` :
  * and a merge lowers two trees under their new root.
  */
 export function HuffmanForest({ state }: { state: HuffmanState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const lay = layout(state);
   const ext = state.extent ?? extentOf(state);
   const width = Math.max(ext.width, lay.right) + PAD;
@@ -187,7 +189,7 @@ export function HuffmanForest({ state }: { state: HuffmanState }) {
 
   return (
     <div className="hf-wrap">
-      <div className="hf-scroll">
+      <div className="hf-scroll" ref={scrollRef}>
         <svg className="huffman-forest" viewBox={`0 0 ${width} ${height}`} style={{ width, maxWidth: '100%', minWidth: Math.min(width, 480) }} role="img" aria-label={summary}>
           <text className="hf-row-label" x={X0 - 8} y={CELL_TOP + CELL_H / 2}>
             heap

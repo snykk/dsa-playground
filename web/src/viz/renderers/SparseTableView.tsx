@@ -1,5 +1,6 @@
 import type { Role } from '../core/types';
 import { Cell } from '../ui/atoms/Cell';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { CellGap, CellGrid, CellRow, IndexRow } from '../ui/molecules/CellRow';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import './SparseTableView.css';
@@ -40,10 +41,11 @@ export interface SparseTableState {
  * CellRow molecules.
  */
 export function SparseTableView({ state }: { state: SparseTableState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { arr, rows, windows, windowLabels, levels, note, strips } = state;
   return (
     <div>
-      <div className="sparse-view">
+      <div className="sparse-view" ref={scrollRef}>
         <CellGrid label={state.label}>
           <IndexRow count={arr.length} label="i" />
           <CellRow label={state.arrLabel ?? 'a'}>

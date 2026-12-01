@@ -1,4 +1,5 @@
 import type { MatrixPanel, StrassenState } from '../algorithms/strassen';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strip } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
@@ -101,6 +102,7 @@ function describe(state: StrassenState): string {
  * glides back down into its slot.
  */
 export function StrassenView({ state }: { state: StrassenState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const g = geometry(state);
   const items: Array<{ panel: MatrixPanel; x: number; y: number }> = [];
   state.call.forEach((p, s) => p && items.push({ panel: p, ...g.at(0, s) }));
@@ -126,7 +128,7 @@ export function StrassenView({ state }: { state: StrassenState }) {
   const factorSize = Math.max(...state.factors.map((p) => (p ? p.cells.length : 0)), 0);
   const pending = state.factors.length > 0 && !state.factors[2] && state.factors[0];
   return (
-    <div className="sv-wrap">
+    <div className="sv-wrap" ref={scrollRef}>
       <svg
         className="strassen-view"
         viewBox={`0 0 ${g.width} ${g.height}`}

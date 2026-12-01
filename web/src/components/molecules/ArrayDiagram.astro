@@ -115,9 +115,12 @@ const { rows, legend, caption } = Astro.props;
     color: var(--text);
     font-weight: 650;
   }
+  /* As wide as its whole value: a narrower cell would wrap or cut off a value such as "5, 9, 13"
+     or "empty" at its fixed height. A row too wide for a phone scrolls sideways instead. */
   .cell {
     display: grid;
     place-items: center;
+    width: max-content;
     min-width: 38px;
     height: 38px;
     padding: 0 6px;
