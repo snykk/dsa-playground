@@ -3,8 +3,8 @@
 The web visualizer re-implements the hashing topics in TypeScript: separate chaining
 (web/src/viz/algorithms/hashTable.ts: HashTable, HashSet, HashTableChaining), linear and
 quadratic probing (openAddressing.ts), the Bloom filter with its own MD5 (bloomFilter.ts,
-md5.ts), the Count-Min Sketch with its FNV-1a and SplitMix64 hash (countMinSketch.ts) and the
-LRU / LFU caches (cache.ts). These fixtures pin each port to its reference
+md5.ts), the Count-Min Sketch with its FNV-1a and SplitMix64 hash (countMinSketch.ts),
+HyperLogLog (hyperLogLog.ts) and the LRU / LFU caches (cache.ts). These fixtures pin each port to its reference
 in Data_Structures/Hashing and Data_Structures/Advanced_Structures:
 
 - chaining: the result of every operation and the bucket contents after it, so the hash
@@ -18,6 +18,12 @@ in Data_Structures/Hashing and Data_Structures/Advanced_Structures:
   updates the columns of every operation, the counters and the total after it and every
   estimate. This section draws from its own random generator (CMS_RNG), so the sections
   above keep their values.
+- HyperLogLog: for every add the hash, the register index and rank and whether the register
+  rose, the raw estimate, the registers at 0 and the estimate after it, and the final
+  registers. Its own generator (HLL_RNG) leaves every section above as it was. The estimates
+  are full doubles: linear counting goes through math.log, and for every p the visualizer
+  allows (4 to 6) and every count of empty registers, Python's math.log gives the same double
+  on macOS and on Linux (glibc), so the file regenerates identically on both.
 
 Run from anywhere:
 
@@ -41,6 +47,7 @@ for folder in (
     "Hashing/Collision_Handling/Python",
     "Hashing/Bloom_Filter/Python",
     "Hashing/Count_Min_Sketch/Python",
+    "Hashing/HyperLogLog/Python",
     "Advanced_Structures/LRU_Cache/Python",
     "Advanced_Structures/LFU_Cache/Python",
 ):
@@ -51,6 +58,7 @@ from collision_handling import HashTableChaining, HashTableOpenAddressing, HashT
 from count_min_sketch import CountMinSketch, fnv1a64, hash64, row_seeds  # noqa: E402
 from hash_set import HashSet  # noqa: E402
 from hash_table import HashTable  # noqa: E402
+import hyperloglog  # noqa: E402
 from lfu_cache import LFUCache  # noqa: E402
 from lru_cache import LRUCache  # noqa: E402
 
@@ -390,6 +398,50 @@ def cms_cases(count):
     return cases
 
 
+# ---------- HyperLogLog ----------
+
+HLL_RNG = random.Random(20261129)
+HLL_WORDS = ["cat", "dog", "owl", "fox", "bee", "ant", "emu", "yak", "ape", "elk", "a", "p", "x", "z9", "item-1", "_"]
+HLL_FIXED = [
+    (4, 0, ["cat", "dog", "owl", "ant", "emu", "pig", "rat", "cat", "eel", "dog"]),
+    (4, 0, ["ant", "bee", "ant", "ant", "bee", "owl", "bee", "ant"]),
+    (4, 0, [f"x{i}" for i in range(1, 61)]),
+    (6, 0, [f"u{i}" for i in range(1, 101)]),
+    (4, 326, [f"w{i}" for i in range(42)]),
+    (5, 2**64 - 1, ["cat", "cat", "cat"]),
+    (6, 7, [f"k{i}" for i in range(20)] + [f"k{i}" for i in range(20)]),
+    (4, 9, [f"y{i}" for i in range(100)]),
+    (5, 0, [f"z{i}" for i in range(100)]),
+]
+
+
+def hll_case(p, seed, items):
+    sketch = hyperloglog.HyperLogLog(p, seed)
+    steps = []
+    for item in items:
+        h = hyperloglog.hash64(item.encode("utf-8"), seed)
+        index, rank = hyperloglog.split_hash(h, p)
+        rose = sketch.add(item)
+        raw = sketch.raw_estimate()
+        zeros = sketch.zero_registers()
+        steps.append({"hash": f"{h:016x}", "index": index, "rank": rank, "rose": rose, "raw": raw, "zeros": zeros, "estimate": sketch.estimate()})
+    return {"p": p, "seed": str(seed), "items": items, "steps": steps, "registers": sketch.registers}
+
+
+def hll_cases(count):
+    """Scripts the visualizer accepts: p from 4 to 6, at most 100 items of up to 8 characters."""
+    cases = [hll_case(p, seed, items) for p, seed, items in HLL_FIXED]
+    while len(cases) < count:
+        p = HLL_RNG.randint(4, 6)
+        seed = HLL_RNG.choice([0, HLL_RNG.randint(1, 99), HLL_RNG.getrandbits(64)])
+        items = [HLL_RNG.choice(HLL_WORDS) for _ in range(HLL_RNG.randint(0, 12))]
+        start = HLL_RNG.randint(0, 999)
+        items += [f"r{i}" for i in range(start, start + HLL_RNG.randint(1, 48))]
+        HLL_RNG.shuffle(items)
+        cases.append(hll_case(p, seed, items))
+    return cases
+
+
 # ---------- caches ----------
 
 
@@ -484,10 +536,11 @@ def main():
         "countMinHash": cms_hash_cases(),
         "countMinSeeds": cms_seed_cases(),
         "countMin": cms_cases(60),
+        "hyperLogLog": hll_cases(30),
     }
     header = {
         "generator": "web/scripts/gen_hashing_fixtures.py",
-        "reference": "Data_Structures/Hashing (hash_table.py, hash_set.py, collision_handling.py, bloom_filter.py, count_min_sketch.py); Data_Structures/Advanced_Structures (lru_cache.py, lfu_cache.py)",
+        "reference": "Data_Structures/Hashing (hash_table.py, hash_set.py, collision_handling.py, bloom_filter.py, count_min_sketch.py, hyperloglog.py); Data_Structures/Advanced_Structures (lru_cache.py, lfu_cache.py)",
     }
     parts = []
     for key, cases in sections.items():

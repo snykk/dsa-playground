@@ -1,4 +1,4 @@
-/** Visualization registry: Hashing (hash tables, collision handling, Bloom filter, Count-Min Sketch, LRU / LFU caches). */
+/** Visualization registry: Hashing (hash tables, collision handling, Bloom filter, Count-Min Sketch, HyperLogLog, LRU / LFU caches). */
 import type { AnyVizSpec } from '../core/types';
 import type { VizInfo } from '../catalog';
 
@@ -63,6 +63,13 @@ export const entries: VizInfo[] = [
     topics: [`${H}/Count_Min_Sketch`],
   },
   {
+    id: 'hyperloglog',
+    title: 'HyperLogLog',
+    group: 'Hashing',
+    blurb: 'The top bits of a hash pick a register, which keeps the longest run of leading zeros seen; a harmonic mean turns the registers into a distinct count.',
+    topics: [`${H}/HyperLogLog`, H],
+  },
+  {
     id: 'lru-cache',
     title: 'LRU Cache',
     group: 'Hashing',
@@ -87,6 +94,7 @@ export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'bloom-filter': () => import('../specs/hashing').then((m) => m.bloomFilterSpec),
   'count-min-sketch': () => import('../specs/countMinSketch').then((m) => m.countMinSketchSpec),
   'count-min-conservative': () => import('../specs/countMinSketch').then((m) => m.countMinConservativeSpec),
+  hyperloglog: () => import('../specs/hyperLogLog').then((m) => m.hyperLogLogSpec),
   'lru-cache': () => import('../specs/cache').then((m) => m.lruCacheSpec),
   'lfu-cache': () => import('../specs/cache').then((m) => m.lfuCacheSpec),
 };

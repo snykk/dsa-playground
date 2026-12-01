@@ -2,7 +2,7 @@
 
 A Count-Min Sketch estimates how many times each item occurs in a stream, using a fixed table of `depth` rows of `width` counters however many distinct items there are. An update adds to one counter in every row, and a query takes the smallest of the item's counters. The estimate is never below the true count, and with `width = ceil(e / epsilon)` and `depth = ceil(ln(1 / delta))` it is at most `epsilon * N` too high (N is the total of all counts) with probability at least `1 - delta`. Update and query cost O(depth).
 
-The [Bloom Filter](../Bloom_Filter/) answers "was it added?" with bits; this sketch answers "how many times?" with counters. The sibling topic HyperLogLog, which counts distinct items, reuses the hash defined here.
+The [Bloom Filter](../Bloom_Filter/) answers "was it added?" with bits; this sketch answers "how many times?" with counters. The sibling topic [HyperLogLog](../HyperLogLog/), which counts distinct items, reuses the hash defined here.
 
 ## Intuition
 
@@ -199,6 +199,7 @@ No judge accepts an approximate count, so these practise the exact counting a sk
 ## Related
 
 - [Bloom Filter](../Bloom_Filter/): bits and k hashes for membership; read first.
+- [HyperLogLog](../HyperLogLog/): counts distinct items instead of occurrences, with the same hash.
 - [Hash Table](../Hash_Table/): the exact counter table that the sketch approximates.
 - [Hash Set](../Hash_Set/): exact membership.
 - [Reservoir Sampling](../../../Algorithms/Randomized_Algorithms/Reservoir_Sampling/): another one-pass summary of a stream.

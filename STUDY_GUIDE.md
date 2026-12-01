@@ -83,6 +83,7 @@ Binary search is the one to master.
 - [Hash Set](Data_Structures/Hashing/Hash_Set/) (Beginner)
 - [Bloom Filter](Data_Structures/Hashing/Bloom_Filter/) (Intermediate)
 - [Count-Min Sketch](Data_Structures/Hashing/Count_Min_Sketch/) (Intermediate)
+- [HyperLogLog](Data_Structures/Hashing/HyperLogLog/) (Advanced)
 
 ### Trees
 

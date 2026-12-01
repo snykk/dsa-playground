@@ -1,7 +1,7 @@
 ---
 category: Data_Structures/Hashing
 title: Hashing
-lead: "Hashing turns a key into an array index, so lookups, inserts and deletes take O(1) on average. The five topics are the key-value map, the rules for two keys that land in one slot, the set that keeps only keys, the Bloom filter that trades exactness for memory, and the Count-Min Sketch that estimates counts the same way."
+lead: "Hashing turns a key into an array index, so lookups, inserts and deletes take O(1) on average. The six topics are the key-value map, the rules for two keys that land in one slot, the set that keeps only keys, and three summaries that trade exactness for memory: the Bloom filter (membership), the Count-Min Sketch (counts) and HyperLogLog (distinct counts)."
 updated: 2026-11-28
 facts:
   - label: put, get, remove
@@ -28,6 +28,8 @@ contents:
     note: A bit array and k hashes. Tiny and fast, but it can say maybe for an item never added, and it cannot delete.
   - folder: Count_Min_Sketch
     note: "Counters instead of bits: depth rows of width counters estimate how often each item came, never too low. Conservative update and merging."
+  - folder: HyperLogLog
+    note: "How many distinct items: 2^p registers keep the longest run of leading zeros in the hashes routed to them, and a harmonic mean turns them into a count within about 1.04 / sqrt(m). Linear counting at small counts, and merging."
 prerequisites:
   - Data_Structures/Linear/Array
   - Data_Structures/Linear/Linked_List/Singly
@@ -41,13 +43,14 @@ related:
 
 A hash function maps a key to a number, and the number modulo the array size gives a slot. Looking up a key then costs one hash and one array access, however many keys are stored. The catch is that different keys can map to the same slot, which is called a collision, and every structure here needs a rule for it.
 
-The five topics split the work:
+The six topics split the work:
 
 - **Hash table:** the key-value map, using chaining and resizing.
 - **Collision handling:** the two families of rules, chaining and open addressing, compared on their own.
 - **Hash set:** the same table with only keys, for uniqueness and membership.
 - **Bloom filter:** a membership test that stores bits instead of items.
 - **Count-Min Sketch:** frequency estimates that store counters instead of items.
+- **HyperLogLog:** a distinct count that stores small registers instead of items.
 
 ## At a glance
 
@@ -59,6 +62,7 @@ The five topics split the work:
     ['Hash set', 'distinct keys', 'is the key present', 'chaining; resizes when the load exceeds 0.75', 'O(1) average'],
     ['Bloom filter', 'bits only, no items', 'maybe present, or definitely absent', 'ignored: different items may set the same bits', 'O(k)'],
     ['Count-Min Sketch', 'counters only, no items', 'an estimate of the count, never too low', 'ignored: colliding items add to the same counter, and the minimum over the rows limits the damage', 'O(depth)'],
+    ['HyperLogLog', 'small registers only, no items', 'an estimate of the number of distinct items', 'ignored: items that share a register keep only the largest rank', 'O(1) add, O(m) estimate'],
   ]}
 />
 
@@ -68,7 +72,7 @@ The Hash_Table topic also has the map helpers: `get_or_default(key, default)` re
 
 Each tab runs one structure, in reading order. The three collision tabs share their script, so paste `put 1 a, put 17 b, put 33 c, put 2 d, remove 17, get 33`, the keys of the next section in Python's default of 16 slots, and switch tabs to watch each rule place them.
 
-<ArticleViz ids={['hash-table', 'separate-chaining', 'linear-probing', 'quadratic-probing', 'hash-set', 'bloom-filter', 'count-min-sketch']} />
+<ArticleViz ids={['hash-table', 'separate-chaining', 'linear-probing', 'quadratic-probing', 'hash-set', 'bloom-filter', 'count-min-sketch', 'hyperloglog']} />
 
 ## One set of keys, three collision rules
 
@@ -96,6 +100,7 @@ Linear probing tries the next slot each time, so `33` lands in slot 3 and then `
     ['Hash set', 'O(1) add, contains, remove', 'O(n)', 'O(n)', 'same table, keys only'],
     ['Bloom filter', 'O(k) add, contains', 'O(k)', 'about 9.6 bits per item at 1% false positives', 'for 1000 items at 1% the code uses 9586 bits and 7 hashes'],
     ['Count-Min Sketch', 'O(depth) add, estimate', 'O(depth)', 'width x depth counters', 'whatever the number of items; 272 x 5 for an error of at most 1% of the total with probability 99%'],
+    ['HyperLogLog', 'O(1) add, O(m) estimate', 'O(1) add, O(m) estimate', 'm one-byte registers', 'whatever the number of items; 16,384 registers for a standard error of 0.81%'],
   ]}
 />
 
@@ -109,6 +114,7 @@ Linear probing tries the next slot each time, so `33` lands in slot 3 and then `
     ['See how collisions change behaviour', 'Collision handling', 'chaining and probing side by side, with deletes and a full table'],
     ['Membership over a huge set, where memory matters and an occasional false yes is fine', 'Bloom filter', 'a few bits per item and no false negatives'],
     ['How often each item occurs in a stream with too many distinct items to count each one', 'Count-Min Sketch', 'fixed memory; the estimate is never low and at most epsilon * N high with probability 1 - delta'],
+    ['How many distinct items a stream holds, when a set of them would not fit', 'HyperLogLog', 'fixed memory, duplicates change nothing, and sketches merge; standard error about 1.04 / sqrt(m)'],
     ['Keys must come back in sorted order', 'a tree or a sorted list', 'a hash table does not keep keys in order'],
   ]}
 />
@@ -120,6 +126,7 @@ Linear probing tries the next slot each time, so `33` lands in slot 3 and then `
 - **Two-sum style problems.** Store what you have seen and test the complement in O(1).
 - **Pre-filters.** A Bloom filter checks first, and the slow lookup runs only on a maybe.
 - **Frequencies in a stream.** A Count-Min Sketch estimates how often each item came, in memory that does not grow with the number of items.
+- **Distinct counts.** A HyperLogLog estimates how many different users, addresses or queries a stream held, and sketches of several days or servers merge.
 
 ## Common mistakes
 
@@ -130,13 +137,14 @@ Linear probing tries the next slot each time, so `33` lands in slot 3 and then `
 - **Expecting ordered keys.** Neither the table nor the set sorts or keeps insertion order.
 - **Treating a Bloom filter yes as certain.** It means maybe present. Only a no is exact, and an item cannot be deleted.
 - **Treating a Count-Min Sketch estimate as exact.** It is an upper bound, and its error is relative to the whole stream, so rare items get large relative errors.
+- **Using a HyperLogLog's raw estimate at small counts.** An almost empty sketch reports about 0.72 * m; linear counting takes over until the raw estimate passes 2.5 * m.
 </Callout>
 
 ## Frequently asked questions
 
 <Faq>
   <FaqItem question="In what order should I read these?">
-    Start with the hash table. Collision handling then explains the rule it uses in more depth, the hash set is the same table with only keys, and the Bloom filter and the Count-Min Sketch come last because they give up exactness.
+    Start with the hash table. Collision handling then explains the rule it uses in more depth, the hash set is the same table with only keys, and the Bloom filter, the Count-Min Sketch and HyperLogLog come last because they give up exactness.
   </FaqItem>
   <FaqItem question="What is the difference between a hash table and a hash set?">
     A table stores a value for each key, and a set stores only the keys. Use a table when you need to attach data to a key and a set when you only ask whether a key is present.
