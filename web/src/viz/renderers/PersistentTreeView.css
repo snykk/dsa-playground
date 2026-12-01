@@ -1,0 +1,33 @@
+/* PersistentTreeView organism: versions side by side, drawn with SegmentTreeView's blocks
+ * (SegmentTreeView.css), plus panel titles and the dashed outline of a shared node. */
+.pst-scroll {
+  overflow-x: auto;
+}
+
+.seg-view.pst-view .pst-title {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.seg-view.pst-view .pst-sub {
+  fill: var(--text-2);
+  font-size: 11px;
+}
+.seg-view.pst-view .pst-head.strong .pst-title {
+  fill: var(--role-text);
+}
+
+/* A node drawn in full in an earlier panel, or node 0: a dashed outline on the stage colour,
+ * so any text in it is ordinary ink on the background. */
+.seg-view .seg-block.pst-dashed rect {
+  fill: var(--viz-surface);
+  stroke: var(--role);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.seg-view .seg-block.pst-dashed.role-idle rect {
+  stroke: var(--viz-neutral);
+}
+.seg-view .seg-block.pst-dashed .seg-value {
+  fill: var(--text);
+}

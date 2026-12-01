@@ -1,8 +1,8 @@
 ---
 category: Data_Structures/Non_Linear/Trees
 title: Trees
-lead: Seventeen trees share one idea. They arrange data in a hierarchy so that one comparison or lookup discards a large part of it. By purpose they are ordered search trees and balanced variants, multiway trees for disks, range-query structures, string trees and a few specialists.
-updated: 2026-11-13
+lead: Nineteen trees share one idea. They arrange data in a hierarchy so that one comparison or lookup discards a large part of it. By purpose they are ordered search trees and balanced variants, multiway trees for disks, range-query structures, string trees and a few specialists.
+updated: 2026-11-28
 facts:
   - label: Balanced search
     value: O(log n)
@@ -21,7 +21,7 @@ facts:
     value: O(L)
     hint: trie, L = word length
   - label: Topics
-    value: "17"
+    value: "19"
     hint: six groups by purpose
 contents:
   - folder: Binary_Tree
@@ -46,6 +46,10 @@ contents:
     note: Block sums in a complete tree. Range sum and point assignment in O(log n), built bottom-up.
   - folder: Segment_Tree_Lazy_Propagation
     note: Adds pending tags so that a range add also costs O(log n) instead of touching every element.
+  - folder: Persistent_Segment_Tree
+    note: An update copies one root-to-leaf path, so every earlier version stays queryable. Also the k-th smallest of any range.
+  - folder: Wavelet_Tree
+    note: Sorts a static array one bit at a time and keeps the bits with prefix counts. The k-th smallest and value-range counts of any range in O(log sigma).
   - folder: Sparse_Table
     note: Windows of power-of-two length. O(1) range min or max, but static and O(n log n) in space.
   - folder: Interval_Tree
@@ -86,7 +90,7 @@ The cost of a search tree is its height `h`, and a tree does not control its own
     ['The shape', 'Binary Tree', 'what a binary hierarchy is and how to walk it'],
     ['Search trees and balanced variants', 'Binary Search Tree, AVL Tree, Red-Black Tree, Splay Tree, Treap', 'ordered keys: search, insert, delete, in-order traversal'],
     ['Multiway trees for disks', 'B-Tree, B+ Tree', 'ordered keys when each node is a disk page'],
-    ['Range-query structures', 'Fenwick Tree, Segment Tree, Segment Tree (Lazy Propagation), Sparse Table', 'a sum, minimum or maximum over a range of an array'],
+    ['Range-query structures', 'Fenwick Tree, Segment Tree, Segment Tree (Lazy Propagation), Persistent Segment Tree, Wavelet Tree, Sparse Table', 'a sum, minimum, maximum, k-th smallest or count of values over a range of an array, now or in an earlier version'],
     ['String trees', 'Trie, Suffix Tree', 'prefixes and substrings'],
     ['Others', 'Interval Tree, Cartesian Tree, K-D Tree', 'overlapping intervals, range minimum through a tree, points in space'],
   ]}
@@ -110,6 +114,8 @@ The sparse table sits in this folder although it is not really a tree; it is a t
     ['Fenwick Tree', 'prefix sums in one array of n + 1 cells', 'needs an operation you can undo, such as sum', 'implicit'],
     ['Segment Tree', 'sum of every power-of-two block, padded to a power of two', 'point assignment, range sum', 'complete tree'],
     ['Segment Tree (Lazy)', 'a pending tag on each node', 'range add and range sum', 'built on a fixed shape'],
+    ['Persistent Segment Tree', 'an update copies the path it changes', 'every version queryable; the k-th smallest of a range', 'complete tree per version'],
+    ['Wavelet Tree', 'the array sorted one bit per level, with prefix counts of the bits', 'the k-th smallest and value-range counts of a static array in O(log sigma)', 'ceil(log2 sigma) levels'],
     ['Sparse Table', 'minimum or maximum of every power-of-two window', 'two overlapping windows answer any query', 'not a tree'],
     ['Interval Tree', 'BST by left end plus the largest right end below', 'overlap queries prune subtrees', 'no'],
     ['Cartesian Tree', 'min-heap by value, original order in-order', 'range minimum is the LCA of the two ends', 'no'],
@@ -183,6 +189,8 @@ Range structures, specialists and string trees:
     ['Fenwick Tree', 'O(n log n)', 'O(log n)', 'O(log n)', 'n + 1 cells'],
     ['Segment Tree', 'O(n)', 'O(log n)', 'O(log n)', '2 * size'],
     ['Segment Tree (Lazy)', 'O(n)', 'O(log n)', 'O(log n) range add', 'two arrays of 4n'],
+    ['Persistent Segment Tree', 'O(n)', 'O(log n) on any version', 'O(log n), h + 1 new nodes', '1 + B + u(h + 1) nodes'],
+    ['Wavelet Tree', 'O(n log sigma) after a sort', 'O(log sigma) k-th and counts', 'not supported', 'ceil(log2 sigma) rows of n bits and n + 1 counts'],
     ['Sparse Table', 'O(n log n)', 'O(1)', 'not supported', 'O(n log n)'],
     ['Interval Tree', 'O(h) per insert', 'O(h + k) typical, O(n) worst', 'delete supported', 'one extra number per node'],
     ['Cartesian Tree', 'O(n)', 'range minimum O(h)', 'none', 'O(n)'],
@@ -192,7 +200,7 @@ Range structures, specialists and string trees:
   ]}
 />
 
-Here `size` is the next power of two that is at least n, `k` is the number of results, `L` is a word length and `m` is a pattern length. The K-D tree build is O(n log n) in the cost model and O(n log^2 n) in Python and Go, which sort at every level. Its nearest-neighbour bound is for low dimensions; the worst case is O(n). The suffix tree is built suffix by suffix here; Ukkonen's algorithm builds it in O(n). The Fenwick build runs n updates; an O(n) build exists.
+Here `size` is the next power of two that is at least n, `B` the nodes of a persistent build and `u` its updates, `sigma` the number of distinct values, `k` is the number of results, `L` is a word length and `m` is a pattern length. The K-D tree build is O(n log n) in the cost model and O(n log^2 n) in Python and Go, which sort at every level. Its nearest-neighbour bound is for low dimensions; the worst case is O(n). The suffix tree is built suffix by suffix here; Ukkonen's algorithm builds it in O(n). The Fenwick build runs n updates; an O(n) build exists.
 
 ## Choosing a tree
 
@@ -208,6 +216,8 @@ Here `size` is the next power of two that is at least n, `k` is the number of re
     ['A database-style range scan', 'B+ Tree', 'one descent, then a walk along the linked leaves'],
     ['Prefix sums with point updates', 'Fenwick Tree', 'the shortest code and n + 1 cells'],
     ['Range sums with range updates', 'Segment Tree (Lazy Propagation)', 'range add and range sum are both O(log n)'],
+    ['Old versions stay queryable, or the k-th smallest of a range', 'Persistent Segment Tree', 'an update makes O(log n) new nodes and changes none'],
+    ['The k-th smallest or the values in [lo, hi] of any range of a static array', 'Wavelet Tree', 'O(log sigma) per query from bits and prefix counts, in less memory than the persistent tree'],
     ['Range minimum on data that never changes', 'Sparse Table', 'O(1) per query after an O(n log n) build'],
     ['Which stored intervals overlap this one', 'Interval Tree', 'the subtree maximum lets a query skip whole subtrees'],
     ['Nearest point or points in a rectangle', 'K-D Tree', 'regions that cannot hold an answer are skipped'],
@@ -232,7 +242,7 @@ Here `size` is the next power of two that is at least n, `k` is the number of re
 - **Calling a splay tree O(log n) per operation.** The bound is amortized. A single operation can cost O(n), and reads change the tree.
 - **Looking for delete in the red-black tree or the B+ tree.** Neither implements it in this repository.
 - **Using a Fenwick tree for minimum or maximum.** It needs an operation that can be undone, such as a sum. Use a sparse table for static data or a segment tree for sums.
-- **Expecting the sparse table to take updates.** It is static. Any change means a rebuild.
+- **Expecting the sparse table or the wavelet tree to take updates.** Both are static. Any change means a rebuild.
 - **Feeding index 0 to Fenwick code by hand.** Inside, indices are 1-based, and index 0 would loop forever.
 - **Assuming the K-D tree and interval tree rebalance.** Both are unbalanced, so sorted input makes a chain.
 - **Skipping the terminator in a suffix tree.** Without a unique end symbol, a suffix can end inside another suffix and lose its leaf.
@@ -242,7 +252,7 @@ Here `size` is the next power of two that is at least n, `k` is the number of re
 
 <Faq>
   <FaqItem question="In what order should I read these?">
-    Start with the binary tree and the binary search tree. Then pick one balanced variant, AVL first, and read the red-black tree, splay tree and treap as other answers to the same problem. The range structures can be read on their own, from the Fenwick tree to the lazy segment tree. The B-tree comes after the balanced trees, and the string trees and specialists last.
+    Start with the binary tree and the binary search tree. Then pick one balanced variant, AVL first, and read the red-black tree, splay tree and treap as other answers to the same problem. The range structures can be read on their own, from the Fenwick tree to the persistent segment tree and the wavelet tree. The B-tree comes after the balanced trees, and the string trees and specialists last.
   </FaqItem>
   <FaqItem question="AVL or red-black: which is better?">
     AVL is stricter: its height stays below about 1.44 log2(n), so search is a little faster. Red-black allows a taller tree, up to 2 log2(n+1), but an insert needs at most 2 rotations. Both give O(log n) search and insert.
