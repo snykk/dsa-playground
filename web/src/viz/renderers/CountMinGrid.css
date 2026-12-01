@@ -1,0 +1,20 @@
+/* CountMinGrid organism: the sketch's counters, one row per hash row, under the column numbers. */
+.cms-grid {
+  min-width: 0;
+}
+.cms-scroll {
+  overflow-x: auto;
+  padding: 10px 0 4px;
+}
+/* The grid grows with the table, so the scroller's ResizeObserver (useScrollStop) sees every change. */
+.cms-scroll > .cells {
+  width: max-content;
+}
+/* Narrower row labels and cells than CellRow's defaults, so the default 8 columns fit a 390px
+ * phone without scrolling; three digits (N is at most 999) still fit a 28px cell. */
+.cms-grid .cells-label {
+  width: 44px;
+}
+.cms-grid .cell {
+  width: 28px;
+}

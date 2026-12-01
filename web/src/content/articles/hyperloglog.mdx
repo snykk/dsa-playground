@@ -1,0 +1,274 @@
+---
+topic: Data_Structures/Hashing/HyperLogLog
+title: HyperLogLog
+lead: A HyperLogLog estimates how many distinct items a stream holds, in m small registers however long the stream is. The top bits of an item's hash pick a register, the register keeps the longest run of leading zeros it has seen in the rest, and a harmonic mean turns the registers into a count, with a standard error of about 1.04 / sqrt(m).
+level: Advanced
+updated: 2026-11-28
+facts:
+  - label: add
+    value: O(1)
+    hint: one hash and one register
+  - label: estimate, merge
+    value: O(m)
+    hint: one pass over the registers
+  - label: Space
+    value: m registers
+    hint: one byte each; 16 KB for m = 16,384
+  - label: Standard error
+    value: 1.04 / sqrt(m)
+    hint: 1.6% for m = 4,096, measured on seeded streams
+    tone: warn
+properties:
+  - { label: Exact counts, value: false }
+  - { label: Duplicates change nothing, value: true }
+  - { label: Mergeable, value: true }
+  - { label: Deletions, value: false }
+  - { label: Same registers in Python, C++ and Go, value: true }
+prerequisites:
+  - Data_Structures/Hashing/Count_Min_Sketch
+  - Data_Structures/Hashing/Hash_Set
+related:
+  - Data_Structures/Hashing/Bloom_Filter
+  - Problem_Patterns/Bit_Manipulation
+  - Algorithms/Randomized_Algorithms/Reservoir_Sampling
+---
+
+## How a HyperLogLog works
+
+A hash set counts distinct items exactly, but it keeps every one of them. A **HyperLogLog** keeps `m = 2^p` small registers instead, all 0 at the start, and never stores an item.
+
+- **add(item):** hash the item to 64 bits. The top `p` bits pick a register. In the other `64 - p` bits, count the leading zeros and add 1: that is the item's **rank**. If the rank is larger than the register, the register takes it.
+- **estimate():** combine the registers with a harmonic mean: `alpha_m * m^2 / Z`, where `Z` is the sum of `2^-M[j]` over the registers.
+
+Why a run of zeros counts anything: the hash bits behave like coin flips, so a rest that starts with exactly `k` zeros comes once in about `2^(k+1)` distinct items. A register holding rank 5 has probably seen a few dozen items. One register alone is noisy, so the top bits split the stream into `m` sub-streams and the harmonic mean averages them, which one lucky register cannot pull up much.
+
+A register only ever holds the largest rank of the items routed to it. So an item added twice changes nothing, the order of the stream does not matter, and two sketches merge by taking the larger value in every register.
+
+Here are the 16 registers of `p = 4` (seed 0) after `cat, dog, owl, ant, emu, pig, rat, cat, eel, dog`, with the item that set each one:
+
+<ArrayDiagram
+  legend={{ p: 'a register above 0', r: 'the largest rank: ant, whose rest starts with five zeros' }}
+  rows={[
+    { label: 'registers', values: [0, 0, 2, 0, 2, 0, 0, 0, 3, 0, 1, 0, 0, 0, 1, 6], tones: '..p.p...p.p...pr', marks: { 2: 'eel', 4: 'emu', 8: 'dog', 10: 'cat', 14: 'owl', 15: 'ant' }, note: '8 distinct items in 10 adds. pig and rat went to registers 4 and 15, which already held larger ranks, and the second cat and dog changed nothing.' },
+  ]}
+/>
+
+<Callout title="The estimate is not exact">
+With `m` registers the standard error is about `1.04 / sqrt(m)`: 26% for 16 registers, 1.6% for 4,096, 0.81% for 16,384. About one estimate in three is further off than that.
+</Callout>
+
+## See it in action
+
+Run **Trace** for the stream above: each add shows the hash split into its index bits and the rest, with the run of zeros marked and the 1 that ends it outlined, then the register it raises or leaves alone, and the running estimate beside the true count. **Duplicates** repeats items, which never change a register. **Linear counting, then raw** adds 60 items to 16 registers and shows where the small-range correction stops.
+
+<ArticleViz ids={['hyperloglog']} />
+
+## Worked example
+
+The stream above, step by step. The rest of the hash is shown up to its first 1. Every estimate here is linear counting, `16 * ln(16 / V)`, because the raw estimate stays below `2.5 * 16 = 40` while registers are still 0.
+
+<DataTable
+  columns={['Step', { label: 'hash64', kind: 'mono' }, { label: 'Index bits, rest', kind: 'mono' }, 'Register, rank', 'Register before, after', { label: 'Estimate', kind: 'mono' }]}
+  rows={[
+    ['`add(cat)`', '0xabc55d317f9d6792', '1010, 1', '10, 1', '0, 1', '1.03'],
+    ['`add(dog)`', '0x82e76f0678a0c26f', '1000, 001', '8, 3', '0, 3', '2.14'],
+    ['`add(owl)`', '0xef5f9626b527e615', '1110, 1', '14, 1', '0, 1', '3.32'],
+    ['`add(ant)`', '0xf07f835520feae8d', '1111, 000001', '15, 6', '0, 6', '4.60'],
+    ['`add(emu)`', '0x44077dfe75cb00f2', '0100, 01', '4, 2', '0, 2', '6.00'],
+    ['`add(pig)`', '0x4c233bd2a2f45bf7', '0100, 1', '4, 1', '2, 2: not larger', '6.00'],
+    ['`add(rat)`', '0xf326023debfd9f2e', '1111, 001', '15, 3', '6, 6: not larger', '6.00'],
+    ['`add(cat)`', '0xabc55d317f9d6792', '1010, 1', '10, 1', '1, 1: a duplicate', '6.00'],
+    ['`add(eel)`', '0x2684a50f60dc90e1', '0010, 01', '2, 2', '0, 2', '7.52'],
+    ['`add(dog)`', '0x82e76f0678a0c26f', '1000, 001', '8, 3', '3, 3: a duplicate', '7.52'],
+  ]}
+/>
+
+At the end `Z = 10 + 2^-2 + 2^-2 + 2^-3 + 2^-1 + 2^-1 + 2^-6 = 11.640625`, so the raw estimate is `0.673 * 16 * 16 / 11.640625 = 14.80`, almost twice the 8 distinct items. Linear counting reads the 10 empty registers instead and gives `16 * ln(16 / 10) = 7.52`.
+
+## The estimate
+
+<Equation label="Raw" expr="E = alpha_m * m^2 / sum(2^-M[j])" result="14.80 for the example" />
+
+<Equation label="Small range" expr="m * ln(m / V), when E <= 2.5 * m and V > 0 registers are 0" result="7.52 for the example" />
+
+The bias correction `alpha_m` is 0.673, 0.697 and 0.709 for `m` = 16, 32 and 64, and `0.7213 / (1 + 1.079 / m)` from 128 on. **Linear counting** takes over while the sketch is mostly empty: an empty sketch has a raw estimate of `alpha_m * m` (10.8 for 16 registers) but `V = m` empty registers, so linear counting gives `m * ln(1) = 0`. Each item misses a given register with probability `1 - 1/m`, so about `m * e^(-n/m)` registers stay empty after `n` distinct items, and `m * ln(m / V)` solves that for `n`. If every register is already above 0 while the raw estimate is still at most `2.5 * m` (seed 326 and the items `w0` to `w41` do that at `p = 4`), there is nothing to count and the raw estimate is used.
+
+Measured with the Python code, root mean square of `estimate / n - 1` over 1,000 seeded streams (200 for `p = 16`):
+
+<DataTable
+  columns={[{ label: 'p', kind: 'mono' }, 'n = m / 2', 'n = m', 'n = 2 m']}
+  rows={[
+    ['4', '0.192, raw 0.881', '0.239, raw 0.300', '0.265, raw 0.203'],
+    ['8', '0.048, raw 0.974', '0.054, raw 0.315', '0.067, raw 0.072'],
+    ['12', '0.012, raw 0.981', '0.013, raw 0.316', '0.017, raw 0.057'],
+    ['16', '0.0029, raw 0.981', '0.0030, raw 0.316', '0.0041, raw 0.056'],
+  ]}
+/>
+
+Up to `n = m` the raw estimate is 26% to 98% too high on average, and linear counting removes most of it. At `2 m` it still helps from `p = 8` on; with 16 registers the raw estimate is already the better one there.
+
+**No large-range correction.** The original paper used a 32-bit hash and corrected estimates above `2^32 / 30`, about 143 million, because distinct items then start to share a hash and the sketch can only count distinct hashes. With 64 bits the fraction of items lost that way is about `n / 2^65`: `2.7 * 10^-8` at a trillion items, against 1.65% for a 32-bit hash at 143 million. In a test, 4,000,000 distinct keys gave 4,000,000 different 64-bit hashes, while their top 32 bits collided for 1,873 of them (1,862 expected).
+
+## The error, measured
+
+Each trial adds distinct items to a sketch with its own seed and reads the estimate at about 40 counts. From `10 m` items on, the standard deviation of `estimate / n - 1` is close to `1.04 / sqrt(m)`:
+
+<DataTable
+  columns={[{ label: 'p', kind: 'mono' }, { label: 'm', kind: 'mono' }, { label: '1.04 / sqrt(m)', kind: 'mono' }, 'Trials', { label: 'Measured', kind: 'mono' }]}
+  rows={[
+    ['4', '16', '0.260', '1,000', '0.278'],
+    ['6', '64', '0.130', '1,000', '0.130'],
+    ['8', '256', '0.0650', '1,000', '0.0644'],
+    ['10', '1,024', '0.0325', '1,000', '0.0317'],
+    ['12', '4,096', '0.0163', '200', '0.0157'],
+    ['14', '16,384', '0.0081', '200', '0.0076'],
+    ['16', '65,536', '0.0041', '200', '0.0041'],
+  ]}
+/>
+
+The counts run from `10 m` to 100,000 with 1,000 trials and to 1,000,000 with 200, and the mean error stayed within 1.8% at `p = 4` and 6 and within 0.5% from `p = 8` on. With 16 registers the deviation is 7% above `1.04 / sqrt(m)`, as the paper's constant for small `m` predicts. Just past the switch the raw estimate is biased upwards: +2.4% to +2.5% at `n = 2.5 m` for `p` = 12, 14 and 16. HyperLogLog++ corrects that with a table of measured biases; this code does not.
+
+## The hash
+
+The Python, C++ and Go versions hash the same bytes the same way, so they hold the same registers: the C++ and Go tests check 83 values computed by the Python code.
+
+<Steps>
+  <Step title="Turn the item into bytes">
+    A string is hashed as its UTF-8 bytes, an integer as the 8 bytes of its signed 64-bit two's complement, least significant byte first. So the number 1 and the string "1" are different items.
+  </Step>
+  <Step title="FNV-1a, then SplitMix64's finalizer">
+    The same hash as the Count-Min Sketch, copied into this topic: `h = 0xcbf29ce484222325 ^ seed`, for each byte `h = (h ^ b) * 0x100000001b3 mod 2^64`, then two rounds of `z = (z ^ (z >> s)) * constant` and a final `z ^ (z >> 31)`. The Python test checks that both topics give the same 64-bit value on 613 items and 8 seeds.
+  </Step>
+  <Step title="Split it">
+    `index = h >> (64 - p)`. The rest is `h & (2^(64 - p) - 1)`, and `rank = (64 - p) - bit_length(rest) + 1`. When the rest is all zeros the rank is `65 - p`, the largest value a register holds (61 at `p = 4`), so one byte per register is enough.
+  </Step>
+</Steps>
+
+The mixing step is essential here. FNV-1a's top bits come from the carries of its multiplications, so keys that differ only at the end share them: with FNV-1a alone the keys `item-0` to `item-49999` reached 557 of 1,024 registers at `p = 10` and were estimated at 804. With the mixing step they reach all 1,024 and the error over 20 seeds was -0.8%.
+
+## Pseudocode
+
+```text
+HyperLogLog(p, seed):                      # ValueError unless 4 <= p <= 16
+    m = 2^p; registers = [0] * m
+
+add(item):                                 # returns whether a register rose
+    h = mix64(fnv1a64(bytes(item), seed))
+    index = h >> (64 - p)
+    rest = h & (2^(64 - p) - 1)
+    rank = (64 - p) - bit_length(rest) + 1 # leading zeros of rest, plus 1
+    if rank > registers[index]: registers[index] = rank
+
+estimate():
+    Z = 0.0
+    for r in registers: Z += 2^-r          # from register 0 up, in this order
+    raw = alpha_m * m * m / Z
+    V = number of registers equal to 0
+    if raw <= 2.5 * m and V > 0: return m * ln(m / V)
+    return raw
+
+merge(other):                              # same p and seed, else ValueError
+    for j in 0 .. m - 1: registers[j] = max(registers[j], other.registers[j])
+```
+
+## Implementation
+
+The three versions share the hash, the split, the order of the float operations and the switch to linear counting, so they give the same registers, the same raw estimate to the last bit, and the same estimate within one unit in the last place: linear counting calls each platform's logarithm, and compared on all 131,056 inputs it can receive, Python, C++ (Clang and GCC) and Go never differed by more than that. The tests compare it with that tolerance. Python takes `str`, `bytes` or `int` items; C++ and Go take byte strings, with an integer passed through `intKey` or `IntKey`. Nothing can overflow: a register holds at most 61, and no count is kept.
+
+<TopicCode topic="Data_Structures/Hashing/HyperLogLog" />
+
+## Complexity analysis
+
+<DataTable
+  columns={['Operation', { label: 'Time', kind: 'mono' }, 'Why']}
+  rows={[
+    ['`add`', 'O(1)', 'one hash, which reads every byte of the item, one split and one register'],
+    ['`estimate`', 'O(m)', 'one pass over the registers, and a logarithm only for linear counting'],
+    ['`merge`', 'O(m)', 'one maximum per register, no hashing'],
+    ['space', 'O(m)', '`m` registers of one byte, whatever the number of items'],
+  ]}
+/>
+
+Counted with the Python code: `add` hashes the item exactly once at `p` = 4, 10 and 16, after 0 to 400 items, `estimate` sums the registers once, and `merge` hashes nothing. An `add` took about 2.1 to 2.7 microseconds at every size; `estimate` took 0.42, 1.65 and 5.85 ms for 4,096, 16,384 and 65,536 registers.
+
+## Variants and comparisons
+
+**Merging** takes the register-wise maximum, which is exactly the sketch of the union of the two streams. Both sketches need the same `p` and seed, or a register would mean different items; the code refuses anything else. There is no exact intersection: `|A| + |B| - |A union B|` subtracts estimates whose errors scale with the large sets.
+
+<DataTable
+  columns={['Method', 'Memory', 'Error', 'Combines by']}
+  highlight={3}
+  rows={[
+    ['Hash set', 'one entry per distinct item', 'none', 'the union of the sets'],
+    ['Linear counting alone', 'a bitmap of `m` bits, which must grow with `n`', 'small while `n` is below a few `m`', 'OR of the bitmaps'],
+    ['LogLog', '`m` registers', 'larger: a geometric mean of the registers', 'maximum'],
+    ['HyperLogLog', '`m` registers of one byte', 'about `1.04 / sqrt(m)`', 'maximum'],
+    ['HyperLogLog++', 'a sparse list, then `m` 6-bit registers', 'the same, with a bias table near `2.5 m`', 'maximum'],
+    ['K minimum values', 'the `k` smallest hashes', 'about `1 / sqrt(k)`', 'the `k` smallest of the union; also intersections'],
+  ]}
+/>
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'Memory fixed by the error you accept: 16 KB for about 0.8%, however many distinct items.',
+    'O(1) per add, and duplicates never change anything.',
+    'Sketches with the same p and seed merge exactly, so counts per day or per server combine.',
+    'The same registers and the same raw estimate in Python, C++ and Go.',
+  ]}
+  cons={[
+    'An estimate, never an exact count.',
+    'Cannot list the items, delete one, or count how often one came.',
+    'Intersections only through noisy inclusion-exclusion.',
+    'Needs a well-mixed 64-bit hash; a weak hash ruins it.',
+  ]}
+/>
+
+## Applications
+
+- **Unique visitors, IP addresses or search queries** over a stream too large to keep in a set.
+- **Databases:** approximate distinct counts, with one sketch per partition merged at query time.
+- **Redis:** `PFADD`, `PFCOUNT` and `PFMERGE` keep a HyperLogLog per key.
+- **Monitoring:** the number of distinct flows or sources, per minute, merged into hours and days.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Reading the estimate as exact.** About one in three estimates is further off than `1.04 / sqrt(m)`, and one in twenty more than twice that.
+- **A hash without a mixing step.** FNV-1a alone sends similar keys to the same few registers.
+- **Merging sketches with different `p` or seeds.** The registers then mean different items; the code refuses it.
+- **Using the raw estimate at small counts.** An almost empty sketch reports about `0.72 * m`; linear counting fixes it.
+- **Summing the registers with Python's `sum()`.** From Python 3.12 it rounds differently from a plain loop, so the three languages would disagree in the last bits.
+- **Seeds that differ only in their lowest byte.** The seed is XORed into FNV's start, where the first byte goes next, so seed 1 hashes `cat` exactly as seed 0 hashes `bat`.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why the harmonic mean, and not the average of the registers?">
+    A register's value grows like the logarithm of its count, and `2^M[j]` overshoots badly when one item happens to have a long run of zeros. The harmonic mean of the `2^M[j]` is dominated by the small values, so one lucky register barely moves it. LogLog, the predecessor, used a geometric mean and has a larger error for the same memory.
+  </FaqItem>
+  <FaqItem question="Why do duplicates never change the sketch?">
+    The same item gives the same bytes, the same hash, the same register and the same rank, and a register only changes when a rank is larger than what it holds.
+  </FaqItem>
+  <FaqItem question="How do I choose p?">
+    From the error you accept: `m = (1.04 / error)^2`. For about 1%, `m` = 10,816 rounds up to `p = 14`, which gives 0.81% with 16 KB.
+  </FaqItem>
+  <FaqItem question="How is this different from the Count-Min Sketch?">
+    The Count-Min Sketch counts how often each item came and can be asked about any item. A HyperLogLog counts how many different items came and cannot answer anything about one item. They use the same hash here.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+No judge accepts an approximate count, so these practise the exact distinct counting that HyperLogLog replaces.
+
+<PracticeProblems
+  problems={[
+    { name: 'Distinct Numbers', site: 'CSES 1621', url: 'https://cses.fi/problemset/task/1621', idea: 'The exact count a HyperLogLog estimates: a set of every value, in memory that grows with the answer.' },
+    { name: 'Count Number of Distinct Integers After Reverse Operations', site: 'LeetCode 2442', url: 'https://leetcode.com/problems/count-number-of-distinct-integers-after-reverse-operations/', idea: 'The distinct count of the union of two streams, the numbers and their reverses: the question a merge of two sketches answers.' },
+    { name: 'Distinct Values Subarrays II', site: 'CSES 2428', url: 'https://cses.fi/problemset/task/2428', idea: 'Count the subarrays with at most k distinct values, keeping the distinct count of a sliding window with a map of counts.' },
+    { name: 'Distinct Values Queries', site: 'CSES 1734', url: 'https://cses.fi/problemset/task/1734', idea: 'The distinct count of many ranges, answered offline with a Fenwick tree over the last occurrence of each value.' },
+  ]}
+/>
