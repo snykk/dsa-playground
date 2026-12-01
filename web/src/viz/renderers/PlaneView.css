@@ -190,8 +190,9 @@
   stroke: var(--text-2);
   stroke-width: 2;
 }
-.plane .plane-point.role-muted,
-.plane .plane-point.ghost {
+/* A muted or ghost point fades its dot only: its label and tag are text and keep 4.5:1. */
+.plane .plane-point.role-muted circle,
+.plane .plane-point.ghost circle {
   opacity: 0.4;
 }
 .plane .plane-point.ghost circle {
@@ -215,6 +216,10 @@
 .plane .plane-point:not(.role-idle):not(.role-muted) text {
   fill: var(--role-text);
   font-weight: 700;
+}
+/* A muted point's label: the role's text colour, a step quieter than the ink of the others. */
+.plane .plane-point.role-muted text:not(.plane-tag) {
+  fill: var(--role-text);
 }
 .plane .plane-point .plane-tag {
   fill: var(--text-3);

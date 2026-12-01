@@ -19,7 +19,7 @@ export interface PlanePoint {
   at: XY;
   label?: string;
   role?: Role;
-  /** Drawn hollow and faint: a removed duplicate, a point outside the current call. */
+  /** Its dot drawn hollow and faint, its text kept readable: a removed duplicate, a point outside the current call. */
   ghost?: boolean;
   /** A small extra text under the point, such as its position in a sorted order. */
   tag?: string;
