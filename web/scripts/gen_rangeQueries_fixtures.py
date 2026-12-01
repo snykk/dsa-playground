@@ -1,10 +1,11 @@
 """Generate golden range-query fixtures from the repository's Python implementations.
 
-The web visualizer re-implements six topics of Data_Structures/Non_Linear/Trees in
+The web visualizer re-implements seven topics of Data_Structures/Non_Linear/Trees in
 TypeScript: the bottom-up segment tree (web/src/viz/algorithms/segmentTree.ts), the lazy
 segment tree (segmentTreeLazy.ts), the Fenwick tree (fenwickTree.ts), the sparse table
-(sparseTable.ts), the K-D tree (kdTree.ts) and the persistent segment tree
-(persistentSegmentTree.ts). These fixtures pin each port to its Python reference:
+(sparseTable.ts), the K-D tree (kdTree.ts), the persistent segment tree
+(persistentSegmentTree.ts) and the wavelet tree (waveletTree.ts). These fixtures pin each
+port to its Python reference:
 
 - segment tree: the whole tree array after the build and after every operation, every
   result or IndexError, and the tree positions a query adds (its canonical nodes);
@@ -24,7 +25,11 @@ segment tree (segmentTreeLazy.ts), the Fenwick tree (fenwickTree.ts), the sparse
 - persistent k-th smallest: the sorted distinct values, every node and root of the prefix
   versions, and for each kth_smallest the answer, IndexError or ValueError and the indices of
   total it read, in order (two per level of the walk). The two persistent sections draw their
-  inputs from their own random generator, so the other sections stay as they were.
+  inputs from their own random generator, so the other sections stay as they were;
+- wavelet tree: the alphabet, the number of levels, every level's bits and prefix counts of
+  zeros, and for each query (kth_smallest, rank, count_equal, count_range, access) the answer,
+  IndexError or ValueError and, per level, the indices of zeros it read, in order (each
+  level's list replaced by a recording one). Its own random generator draws the inputs.
 
 Points of the K-D tree carry an id (their position in the input, inserts after the build),
 so equal coordinates stay distinguishable. Every value is an integer, so the file does not
@@ -45,7 +50,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TREES = ROOT / "Data_Structures" / "Non_Linear" / "Trees"
-for folder in ("Segment_Tree", "Segment_Tree_Lazy_Propagation", "Fenwick_Tree", "Sparse_Table", "K_D_Tree", "Persistent_Segment_Tree"):
+for folder in ("Segment_Tree", "Segment_Tree_Lazy_Propagation", "Fenwick_Tree", "Sparse_Table", "K_D_Tree", "Persistent_Segment_Tree", "Wavelet_Tree"):
     sys.path.insert(0, str(TREES / folder / "Python"))
 
 import kd_tree  # noqa: E402
@@ -54,6 +59,7 @@ from fenwick_tree import FenwickTree  # noqa: E402
 from segment_tree import SegmentTree  # noqa: E402
 from segment_tree_lazy import LazySegmentTree  # noqa: E402
 from sparse_table import SparseTable  # noqa: E402
+from wavelet_tree import WaveletTree  # noqa: E402
 
 OUT = ROOT / "web" / "src" / "viz" / "algorithms" / "__fixtures__" / "rangeQueries.json"
 RNG = random.Random(20261114)
@@ -572,6 +578,90 @@ def persistent_kth_cases(count):
     return cases
 
 
+# ---------- wavelet tree (levels of bits with prefix counts of zeros) ----------
+
+WAVELET_RNG = random.Random(20261129)
+
+
+def wavelet_case(arr, ops):
+    tree = WaveletTree(arr)
+    case = {"arr": arr, "alphabet": tree.alphabet, "height": tree.height, "bits": tree.bits, "zeros": [list(z) for z in tree.zeros], "ops": ops}
+    real = tree.zeros
+    steps = []
+    for op in ops:
+        logs = [LoggedList(z) for z in real]
+        tree.zeros = logs
+        for log in logs:
+            log.start()
+        try:
+            if op[0] == "kth":
+                result, error = run(lambda: tree.kth_smallest(op[1], op[2], op[3]))
+            elif op[0] == "rank":
+                result, error = run(lambda: tree.rank(op[1], op[2]))
+            elif op[0] == "equal":
+                result, error = run(lambda: tree.count_equal(op[1], op[2], op[3]))
+            elif op[0] == "count":
+                result, error = run(lambda: tree.count_range(op[1], op[2], op[3], op[4]))
+            else:
+                result, error = run(lambda: tree.access(op[1]))
+        finally:
+            for log in logs:
+                log.stop()
+            tree.zeros = real
+        step = outcome(result, error)
+        if not error:
+            step["reads"] = [log.reads for log in logs]
+        steps.append(step)
+    case["steps"] = steps
+    return case
+
+
+def wavelet_ops(arr, count):
+    rng = WAVELET_RNG
+    n = len(arr)
+    pool = sorted(set(arr)) or [0]
+    ops = []
+    for _ in range(count):
+        kind = rng.choice(["kth", "kth", "rank", "equal", "count", "count", "access"])
+        left = rng.randrange(n) if n and rng.random() < 0.92 else rng.choice([-1, n])
+        right = rng.randrange(left, n) if 0 <= left < n and rng.random() < 0.92 else left - 1
+        value = rng.choice(pool) if rng.random() < 0.8 else rng.randint(-30, 30)
+        if kind == "kth":
+            k = rng.randint(1, right - left + 1) if right >= left and rng.random() < 0.9 else rng.choice([0, right - left + 2])
+            ops.append(["kth", left, right, k])
+        elif kind == "rank":
+            ops.append(["rank", value, rng.randint(0, n) if rng.random() < 0.93 else rng.choice([-1, n + 1])])
+        elif kind == "equal":
+            ops.append(["equal", left, right, value])
+        elif kind == "count":
+            lo = rng.choice(pool) + rng.randint(-2, 2)
+            ops.append(["count", left, right, lo, lo + rng.randint(-4, 30)])
+        else:
+            ops.append(["access", left])
+    return ops
+
+
+def wavelet_cases(count):
+    fixed = [
+        ([3, 1, 4, 1, 5, 9, 2, 6], [["kth", 2, 6, 3], ["count", 1, 6, 2, 5], ["rank", 1, 4], ["equal", 0, 7, 1], ["access", 5], ["count", 0, 7, 7, 8], ["count", 0, 7, 5, 2], ["kth", 0, 7, 8]]),
+        ([7, 7, 7, 7], [["kth", 0, 3, 2], ["rank", 7, 3], ["count", 0, 3, 7, 7], ["count", 0, 3, 8, 9], ["access", 2]]),
+        ([42], [["kth", 0, 0, 1], ["kth", 0, 0, 2], ["rank", 42, 1], ["rank", 41, 1], ["count", 0, 0, 50, 0]]),
+        ([], [["kth", 0, 0, 1], ["rank", 5, 0], ["rank", 5, 1], ["access", 0], ["count", 0, 0, 0, 9]]),
+        ([5, -5, 5, 5, -5], [["kth", 0, 4, 3], ["equal", 1, 3, 5], ["count", 0, 4, -5, 4]]),
+        ([5, 2, 8, 2], [["kth", 1, 3, 4], ["kth", 3, 2, 1], ["kth", -1, 2, 1], ["count", 3, 2, 9, 0], ["rank", 2, 5], ["equal", 0, 4, 2], ["access", 4], ["kth", 1, 3, 3]]),
+        ([40, 10, 70, 30, 10, 80, 50, 20, 60, 70, 30, 40], [["kth", 2, 9, 4], ["count", 0, 11, 10, 80], ["count", 3, 8, 25, 55], ["rank", 70, 12], ["access", 7]]),
+        ([10, 20, 30, 20, 10], [["count", 0, 4, 11, 19], ["count", 0, 4, -5, 9], ["count", 0, 4, 31, 99], ["count", 0, 4, 25, 15]]),
+    ]
+    cases = [wavelet_case(arr, ops) for arr, ops in fixed]
+    rng = WAVELET_RNG
+    while len(cases) < count:
+        n = rng.randint(1, 12)
+        pool = [rng.randint(-30, 30) for _ in range(rng.randint(1, 12))]
+        arr = [rng.choice(pool) for _ in range(n)]
+        cases.append(wavelet_case(arr, wavelet_ops(arr, rng.randint(1, 6))))
+    return cases
+
+
 def main():
     sections = {
         "segmentTree": segment_cases(60),
@@ -581,10 +671,11 @@ def main():
         "kdTree": kd_cases(80),
         "persistentSegmentTree": persistent_cases(50),
         "persistentKth": persistent_kth_cases(50),
+        "waveletTree": wavelet_cases(50),
     }
     header = {
         "generator": "web/scripts/gen_rangeQueries_fixtures.py",
-        "reference": "Data_Structures/Non_Linear/Trees (segment_tree.py, segment_tree_lazy.py, fenwick_tree.py, sparse_table.py, kd_tree.py, persistent_segment_tree.py)",
+        "reference": "Data_Structures/Non_Linear/Trees (segment_tree.py, segment_tree_lazy.py, fenwick_tree.py, sparse_table.py, kd_tree.py, persistent_segment_tree.py, wavelet_tree.py)",
     }
     parts = []
     for key, cases in sections.items():

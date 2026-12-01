@@ -232,6 +232,7 @@ KMP's border table is the idea most later algorithms borrow.
 - [Segment Tree](Data_Structures/Non_Linear/Trees/Segment_Tree/) (Intermediate)
 - [Segment Tree (Lazy Propagation)](Data_Structures/Non_Linear/Trees/Segment_Tree_Lazy_Propagation/) (Advanced)
 - [Persistent Segment Tree](Data_Structures/Non_Linear/Trees/Persistent_Segment_Tree/) (Advanced)
+- [Wavelet Tree](Data_Structures/Non_Linear/Trees/Wavelet_Tree/) (Advanced)
 - [Sparse Table](Data_Structures/Non_Linear/Trees/Sparse_Table/) (Intermediate)
 - [Coordinate Compression](Problem_Patterns/Coordinate_Compression/) (Intermediate)
 

@@ -146,7 +146,7 @@ Counted with the Python code: every update and add made exactly `h + 1` nodes an
 - **Every version must stay queryable**: undo, branches ("copy version 3 and change it"), or queries about the array as it was at time `t`, each version costing O(log n) instead of O(n).
 - **Online range order statistics**: the k-th smallest, the number or the sum of the values at most `x` in `a[l..r]`, when the queries arrive one at a time (an answer feeds the next query) and an offline method cannot sort them.
 - **Anything a prefix difference answers on values**: version `r + 1` minus version `l` describes `a[l..r]` as a multiset, so any walk that a count or a sum per value range can steer works.
-- Not when only the newest version is ever queried (a [Segment Tree](../Segment_Tree/) uses less memory and reads a leaf in O(1)), not for range updates on old versions without more work (lazy tags must be copied too), and not when memory is tight: `n(h + 1)` nodes is 18 times `n` for `10^5` distinct values. A Wavelet Tree (not in this repository yet) answers the same range k-th smallest in O(n log sigma) bits of space, for a static array.
+- Not when only the newest version is ever queried (a [Segment Tree](../Segment_Tree/) uses less memory and reads a leaf in O(1)), not for range updates on old versions without more work (lazy tags must be copied too), and not when memory is tight: `n(h + 1)` nodes is 18 times `n` for `10^5` distinct values. The [Wavelet Tree](../Wavelet_Tree/) answers the same range k-th smallest on a static array from `ceil(log2 sigma)` levels of bits and prefix counts, in less memory.
 
 ## Persistent Segment Tree vs. Alternatives
 
@@ -157,7 +157,7 @@ Counted with the Python code: every update and add made exactly `h + 1` nodes an
 | Plain segment tree | O(log n) | O(log n) | no | the newest version only |
 | Offline: sort queries, sweep with a Fenwick tree | O(log n) | O(log n) | answered in a chosen order | needs every query in advance |
 | Merge sort tree | static | O(log^2 n) count, O(log^3 n) k-th with binary search | static array | O(n log n) values stored |
-| Wavelet Tree (not in this repository yet) | static | O(log sigma) k-th and count | static array | succinct; sigma = number of distinct values |
+| [Wavelet Tree](../Wavelet_Tree/) | static | O(log sigma) k-th and count | static array | bits and prefix counts per level; sigma = number of distinct values |
 | Quickselect on a copy of the range | static | O(r - l + 1) expected | | one query only |
 
 ## Common Pitfalls
@@ -196,5 +196,6 @@ The three make the same nodes in the same order. The C++ and Go tests pin, all c
 - [Coordinate Compression](../../../../Problem_Patterns/Coordinate_Compression/): the ranks the k-th smallest counts.
 - [Randomized Quickselect](../../../../Algorithms/Randomized_Algorithms/Randomized_Quickselect/): the k-th smallest of one array, once, in O(n) expected.
 - [Mo's Algorithm](../../../../Algorithms/Advanced_Algorithms/Specialized_Techniques/Mos_Algorithm/): offline range queries by reordering them.
+- [Wavelet Tree](../Wavelet_Tree/): the same k-th smallest and value-range counts on a static array, from bits and prefix counts.
 - [Rope](../../../Linear/String/Rope/): another structure that shares nodes between versions.
 - [Trees](../)

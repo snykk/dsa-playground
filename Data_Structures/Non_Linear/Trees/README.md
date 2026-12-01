@@ -1,6 +1,6 @@
 # Trees
 
-Eighteen trees share one idea. They arrange data in a hierarchy so that one comparison or lookup discards a large part of it. By purpose they are ordered search trees and balanced variants, multiway trees for disks, range-query structures, string trees and a few specialists.
+Nineteen trees share one idea. They arrange data in a hierarchy so that one comparison or lookup discards a large part of it. By purpose they are ordered search trees and balanced variants, multiway trees for disks, range-query structures, string trees and a few specialists.
 
 ## Topics
 
@@ -20,14 +20,15 @@ Read them in this order.
 | 10 | [Segment Tree](Segment_Tree/) | Block sums in a complete tree. Range sum and point assignment in O(log n), built bottom-up. | Intermediate |
 | 11 | [Segment Tree (Lazy Propagation)](Segment_Tree_Lazy_Propagation/) | Adds pending tags so that a range add also costs O(log n) instead of touching every element. | Advanced |
 | 12 | [Persistent Segment Tree](Persistent_Segment_Tree/) | An update copies one root-to-leaf path, so every earlier version stays queryable. Also the k-th smallest of any range. | Advanced |
-| 13 | [Sparse Table](Sparse_Table/) | Windows of power-of-two length. O(1) range min or max, but static and O(n log n) in space. | Intermediate |
-| 14 | [Interval Tree](Interval_Tree/) | A BST on interval left ends with a subtree maximum, so an overlap query skips whole subtrees. | Advanced |
-| 15 | [Cartesian Tree](Cartesian_Tree/) | An array as a min-heap-ordered tree that reads back in order. Built in O(n); range minimum is an LCA. | Advanced |
-| 16 | [K-D Tree](K_D_Tree/) | Points in k dimensions, split by one axis per level. Nearest-neighbour and rectangle queries. | Advanced |
-| 17 | [Trie](Trie/) | One character per edge, so words share prefixes. Insert, search and prefix search in O(L). | Intermediate |
-| 18 | [Suffix Tree](Suffix_Tree/) | A compressed trie of every suffix. Pattern search in O(m + occ), built here in O(n^2). | Advanced |
+| 13 | [Wavelet Tree](Wavelet_Tree/) | Sorts a static array one bit at a time and keeps the bits with prefix counts. The k-th smallest and value-range counts of any range in O(log sigma). | Advanced |
+| 14 | [Sparse Table](Sparse_Table/) | Windows of power-of-two length. O(1) range min or max, but static and O(n log n) in space. | Intermediate |
+| 15 | [Interval Tree](Interval_Tree/) | A BST on interval left ends with a subtree maximum, so an overlap query skips whole subtrees. | Advanced |
+| 16 | [Cartesian Tree](Cartesian_Tree/) | An array as a min-heap-ordered tree that reads back in order. Built in O(n); range minimum is an LCA. | Advanced |
+| 17 | [K-D Tree](K_D_Tree/) | Points in k dimensions, split by one axis per level. Nearest-neighbour and rectangle queries. | Advanced |
+| 18 | [Trie](Trie/) | One character per edge, so words share prefixes. Insert, search and prefix search in O(L). | Intermediate |
+| 19 | [Suffix Tree](Suffix_Tree/) | A compressed trie of every suffix. Pattern search in O(m + occ), built here in O(n^2). | Advanced |
 
-By purpose: the shape (1), search trees and balanced variants (2 to 6), multiway trees for disks (7 and 8), range-query structures (9 to 13), string trees (17 and 18) and others (14 to 16). The sparse table sits here although it is a table of windows, not a tree; it is read with the range structures.
+By purpose: the shape (1), search trees and balanced variants (2 to 6), multiway trees for disks (7 and 8), range-query structures (9 to 14), string trees (18 and 19) and others (15 to 17). The sparse table sits here although it is a table of windows, not a tree; it is read with the range structures.
 
 ## How They Compare
 
@@ -50,6 +51,7 @@ Range structures, specialists and string trees:
 | Segment Tree | O(n) | O(log n) | O(log n) | 2 * size |
 | Segment Tree (Lazy) | O(n) | O(log n) | O(log n) range add | two arrays of 4n |
 | Persistent Segment Tree | O(n) | O(log n) on any version | O(log n), h + 1 new nodes | 1 + B + u(h + 1) nodes |
+| Wavelet Tree | O(n log sigma) after a sort | O(log sigma) k-th and counts | not supported | ceil(log2 sigma) rows of n bits and n + 1 counts |
 | Sparse Table | O(n log n) | O(1) | not supported | O(n log n) |
 | Interval Tree | O(h) per insert | O(h + k) typical, O(n) worst | delete supported | one extra number per node |
 | Cartesian Tree | O(n) | range minimum O(h) | none | O(n) |
@@ -57,7 +59,7 @@ Range structures, specialists and string trees:
 | Trie | O(L) per word | O(L) | delete O(L) | O(total characters) |
 | Suffix Tree | O(n^2) here | O(m + occ) | none | O(n) |
 
-`h` is the height, `size` the next power of two that is at least n, `B` the nodes of a persistent build and `u` its updates, `k` the number of results, `L` a word length and `m` a pattern length. The K-D tree build is O(n log n) in the cost model and O(n log^2 n) in Python and Go, which sort at every level; its nearest-neighbour bound is for low dimensions and the worst case is O(n). The suffix tree is built suffix by suffix here; Ukkonen's algorithm builds it in O(n). The Fenwick build runs n updates; an O(n) build exists.
+`h` is the height, `size` the next power of two that is at least n, `B` the nodes of a persistent build and `u` its updates, `sigma` the number of distinct values, `k` the number of results, `L` a word length and `m` a pattern length. The K-D tree build is O(n log n) in the cost model and O(n log^2 n) in Python and Go, which sort at every level; its nearest-neighbour bound is for low dimensions and the worst case is O(n). The suffix tree is built suffix by suffix here; Ukkonen's algorithm builds it in O(n). The Fenwick build runs n updates; an O(n) build exists.
 
 ## Choosing One
 
@@ -73,6 +75,7 @@ Range structures, specialists and string trees:
 | Prefix sums with point updates | Fenwick Tree | the shortest code and n + 1 cells |
 | Range sums with range updates | Segment Tree (Lazy Propagation) | range add and range sum are both O(log n) |
 | Old versions stay queryable, or the k-th smallest of a range | Persistent Segment Tree | an update makes O(log n) new nodes and changes none |
+| The k-th smallest or the values in [lo, hi] of any range of a static array | Wavelet Tree | O(log sigma) per query from bits and prefix counts, in less memory than the persistent tree |
 | Range minimum on data that never changes | Sparse Table | O(1) per query after an O(n log n) build |
 | Which stored intervals overlap this one | Interval Tree | the subtree maximum lets a query skip whole subtrees |
 | Nearest point or points in a rectangle | K-D Tree | regions that cannot hold an answer are skipped |
@@ -85,7 +88,7 @@ Range structures, specialists and string trees:
 - A splay tree is O(log n) amortized, not per operation: one call can cost O(n), and reads change the tree.
 - The red-black tree and the B+ tree have no delete in this repository.
 - A Fenwick tree needs an operation that can be undone, such as a sum. For a minimum or maximum use a sparse table (static data); the segment trees here sum only.
-- The sparse table is static, so any change means a rebuild. The K-D tree and the interval tree never rebalance.
+- The sparse table and the wavelet tree are static, so any change means a rebuild. The K-D tree and the interval tree never rebalance.
 - A suffix tree needs a unique end symbol, or a suffix that ends inside another loses its leaf.
 
 ## Related

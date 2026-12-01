@@ -1,4 +1,4 @@
-/** Visualization registry: Range queries (segment tree, lazy segment tree, persistent segment tree, Fenwick tree, sparse table) and the K-D tree. */
+/** Visualization registry: Range queries (segment tree, lazy segment tree, persistent segment tree, wavelet tree, Fenwick tree, sparse table) and the K-D tree. */
 import type { AnyVizSpec } from '../core/types';
 import type { VizInfo } from '../catalog';
 
@@ -34,6 +34,13 @@ export const entries: VizInfo[] = [
     topics: [`${T}/Persistent_Segment_Tree`],
   },
   {
+    id: 'wavelet-tree',
+    title: 'Wavelet Tree',
+    group: 'Range Queries',
+    blurb: 'The array sorted one bit per level, with prefix counts of the bits; a query follows its range down the levels, one step per level.',
+    topics: [`${T}/Wavelet_Tree`],
+  },
+  {
     id: 'fenwick-tree',
     title: 'Fenwick Tree',
     group: 'Range Queries',
@@ -61,6 +68,7 @@ export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'segment-tree-lazy': () => import('../specs/rangeQueries').then((m) => m.segmentTreeLazySpec),
   'persistent-segment-tree': () => import('../specs/persistentSegmentTree').then((m) => m.persistentSegmentTreeSpec),
   'persistent-kth-smallest': () => import('../specs/persistentSegmentTree').then((m) => m.persistentKthSpec),
+  'wavelet-tree': () => import('../specs/waveletTree').then((m) => m.waveletTreeSpec),
   'fenwick-tree': () => import('../specs/rangeQueries').then((m) => m.fenwickTreeSpec),
   'sparse-table': () => import('../specs/rangeQueries').then((m) => m.sparseTableSpec),
   'k-d-tree': () => import('../specs/rangeQueries').then((m) => m.kdTreeSpec),
