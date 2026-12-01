@@ -83,6 +83,6 @@ One visualization per topic, in reading order: the orientation test that everyth
     Yes, at least Point, Line and Circle. The hull and calipers code use its cross product and squared distance, and the closest-pair code uses its distance.
   </FaqItem>
   <FaqItem question="What if I need many segment intersections at once?">
-    Checking all pairs of n segments takes O(n^2). A sweep-line method such as Bentley-Ottmann reports them faster, but it is not part of this repository.
+    Checking all pairs of n segments takes O(n^2). Whether any two of them meet takes O(n log n) with the Shamos-Hoey sweep of Sweep Line. Reporting every intersection faster, with Bentley-Ottmann, is not part of this repository.
   </FaqItem>
 </Faq>

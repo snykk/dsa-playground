@@ -318,13 +318,15 @@ CRT builds on extended Euclid, Euler's totient on the sieve, Miller-Rabin on mod
 
 ### Computational geometry
 
-Convex hull first; rotating calipers takes a hull as input; closest pair is independent.
+Convex hull first; rotating calipers takes a hull as input; closest pair is independent; the sweep line reuses the segment test of Line Intersection and a segment tree.
 
 - [Point, Line and Circle](Algorithms/Computational_Geometry/Basic_Geometry/Point_Line_Circle/) (Beginner)
 - [Line Intersection](Algorithms/Computational_Geometry/Basic_Geometry/Line_Intersection/) (Intermediate)
+- [Polygon Area and Point in Polygon](Algorithms/Computational_Geometry/Basic_Geometry/Polygon_Area_and_Point_in_Polygon/) (Intermediate)
 - [Convex Hull](Algorithms/Computational_Geometry/Advanced_Geometry/Convex_Hull/) (Intermediate)
 - [Rotating Calipers](Algorithms/Computational_Geometry/Advanced_Geometry/Rotating_Calipers/) (Advanced)
 - [Closest Pair of Points](Algorithms/Computational_Geometry/Advanced_Geometry/Closest_Pair_of_Points/) (Advanced)
+- [Sweep Line](Algorithms/Computational_Geometry/Advanced_Geometry/Sweep_Line/) (Advanced)
 
 ### Randomized algorithms and coding theory
 

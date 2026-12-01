@@ -1,4 +1,4 @@
-/** Visualization registry: Computational geometry (points, lines and circles, segment intersection, convex hull, rotating calipers, closest pair). */
+/** Visualization registry: Computational geometry (points, lines and circles, segment intersection, polygon area and point in polygon, convex hull, rotating calipers, closest pair, sweep line). */
 import type { AnyVizSpec } from '../core/types';
 import type { VizInfo } from '../catalog';
 
@@ -19,6 +19,13 @@ export const entries: VizInfo[] = [
     group: 'Geometry',
     blurb: 'Four orientation signs decide whether two segments meet; collinear ends fall back on a bounding-box test, and only then is the point computed.',
     topics: [`${BASIC}/Line_Intersection`, BASIC, 'Algorithms/Computational_Geometry'],
+  },
+  {
+    id: 'polygon-area-and-point-in-polygon',
+    title: 'Polygon Area and Point in Polygon',
+    group: 'Geometry',
+    blurb: 'The shoelace sum adds one signed triangle per edge; then a ray from each point counts the edges it crosses, with signs for the winding number.',
+    topics: [`${BASIC}/Polygon_Area_and_Point_in_Polygon`, BASIC],
   },
   {
     id: 'convex-hull',
@@ -48,13 +55,30 @@ export const entries: VizInfo[] = [
     blurb: 'Split at a vertical line, solve both halves, then measure only the few strip points within d of the line, in y order.',
     topics: [`${ADV}/Closest_Pair_of_Points`, ADV, 'Algorithms/Computational_Geometry'],
   },
+  {
+    id: 'sweep-line-segments',
+    title: 'Sweep Line: Segment Intersection (Shamos-Hoey)',
+    group: 'Geometry',
+    blurb: 'A vertical line stops at every segment end; the segments it crosses stay ordered by height, and only neighbours are tested for an intersection.',
+    topics: [`${ADV}/Sweep_Line`, ADV],
+  },
+  {
+    id: 'sweep-line-rectangles',
+    title: 'Sweep Line: Union of Rectangles',
+    group: 'Geometry',
+    blurb: 'Between two rectangle edges the covered length at the line stays the same; a segment tree over the y coordinates keeps it, slab by slab.',
+    topics: [`${ADV}/Sweep_Line`],
+  },
 ];
 
 export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'point-line-circle': () => import('../specs/geometry').then((m) => m.pointLineCircleSpec),
   'line-intersection': () => import('../specs/geometry').then((m) => m.lineIntersectionSpec),
+  'polygon-area-and-point-in-polygon': () => import('../specs/geometry').then((m) => m.polygonSpec),
   'convex-hull': () => import('../specs/geometry').then((m) => m.convexHullSpec),
   'jarvis-march': () => import('../specs/geometry').then((m) => m.jarvisMarchSpec),
   'rotating-calipers': () => import('../specs/geometry').then((m) => m.rotatingCalipersSpec),
   'closest-pair': () => import('../specs/geometry').then((m) => m.closestPairSpec),
+  'sweep-line-segments': () => import('../specs/geometry').then((m) => m.shamosHoeySpec),
+  'sweep-line-rectangles': () => import('../specs/geometry').then((m) => m.rectangleUnionSpec),
 };

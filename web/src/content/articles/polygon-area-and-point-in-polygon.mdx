@@ -1,0 +1,278 @@
+---
+topic: Algorithms/Computational_Geometry/Basic_Geometry/Polygon_Area_and_Point_in_Polygon
+title: Polygon Area and Point in Polygon
+lead: The shoelace formula adds one cross product per edge and gets twice the signed area of a polygon, whose sign is its orientation. A ray from a point to the right tells inside from outside, by counting crossings or by adding them with a direction, and integer coordinates keep every answer exact, on the boundary and on rays through vertices too.
+level: Intermediate
+updated: 2026-11-28
+facts:
+  - label: Area
+    value: O(n)
+    hint: one shoelace term per edge
+  - label: One point
+    value: O(n)
+    hint: one edge test per edge, at most one cross product each
+  - label: Result
+    value: twice the area
+    hint: an exact integer; the area is a whole number or a half
+  - label: C++ and Go
+    value: '|x|, |y| <= 10^9'
+    hint: cross products in 64 bits, the area summed in 128
+    tone: warn
+properties:
+  - { label: Exact on integer input, value: true }
+  - { label: Correct on rays through vertices and along edges, value: true }
+  - { label: Reports points on the boundary, value: true }
+  - { label: Needs a simple polygon, value: false }
+  - { label: Same results in Python, C++ and Go, value: true }
+prerequisites:
+  - Algorithms/Computational_Geometry/Basic_Geometry/Point_Line_Circle
+  - Algorithms/Computational_Geometry/Basic_Geometry/Line_Intersection
+related:
+  - Algorithms/Computational_Geometry/Advanced_Geometry/Convex_Hull
+  - Algorithms/Computational_Geometry/Advanced_Geometry/Rotating_Calipers
+  - Algorithms/Mathematical_Algorithms/Number_Theory/Euclidean_Algorithm
+---
+
+## How it works
+
+A polygon is a list of vertices `v0, v1, ..., v(n-1)` with integer coordinates. Its edges are `v0 -> v1`, and so on, and the closing edge `v(n-1) -> v0`. Everything below is built from the cross product of Point, Line and Circle, `cross(o, a, b) = (a.x - o.x)(b.y - o.y) - (a.y - o.y)(b.x - o.x)`, which is positive when `b` is left of the line from `o` to `a`.
+
+### The area: the shoelace formula
+
+<Equation label="Shoelace formula" expr="2 * signed area = sum over the edges a -> b of (a.x * b.y - b.x * a.y)" />
+
+Each term is the cross product `cross(O, a, b)` from the origin O: twice the signed area of the triangle O, a, b. Seen from O, an edge on the far side of the polygon runs one way and adds its triangle; an edge on the near side runs back and takes its triangle away again. What is left is the polygon, counted positive when its vertices run counterclockwise and negative when they run clockwise. So the one sum gives both the area and the **orientation**, with the codes of `orientation()`: 2 counterclockwise, 1 clockwise, 0 no area.
+
+`polygon_area2` returns the sum itself, an integer. The area is half of its absolute value: a whole number, or a whole number and a half. A lattice triangle such as (0,0), (3,1), (1,2) has twice the area 5, so its area is 2.5.
+
+### Inside or outside: a ray to the right
+
+Walk from the point to the right, out to infinity, which is outside. Every time the walk crosses the boundary it changes sides, so an odd number of crossings means the point is inside: that is **ray casting** and the **even-odd rule**. The **winding number** counts the same crossings with a direction: an edge going up across the ray, right of the point, turns counterclockwise around it (+1), an edge going down turns clockwise (-1). Inside means a winding number other than 0: the **nonzero rule**.
+
+<Steps>
+  <Step title="Does the edge straddle the ray's line?">
+    `a_above = a.y > p.y` and `b_above = b.y > p.y`. If they are equal, the edge cannot cross the ray. It is decided by comparisons, plus one cross product only when `p` is in the edge's bounding box, to see whether `p` lies on it.
+  </Step>
+  <Step title="Which side is the point on?">
+    For a straddling edge, `side = cross_product(a, b, p)`. If it is 0, `p` lies on the edge. Otherwise `p` is left of the edge (`side > 0`) or right of it.
+  </Step>
+  <Step title="Does it cross right of the point?">
+    An upward edge crosses the line `y = p.y` right of `p` exactly when `p` is left of it: +1. A downward edge crosses right of `p` when `p` is right of it: -1. Anything else is 0.
+  </Step>
+  <Step title="Decide">
+    `point_in_polygon` stops with `BOUNDARY` at the first edge that holds `p`, and otherwise flips `inside` at each crossing. `winding_number` adds the +1 and -1, and `point_in_polygon_nonzero` says `INSIDE` when the sum is not 0.
+  </Step>
+</Steps>
+
+No step divides. The x where an edge crosses the line is never computed: the sign of one cross product says on which side of `p` it lies.
+
+<Callout title="The half-open rule">
+An edge counts only when **exactly one** of its ends is strictly above the point. That is the same as moving the ray a hair upwards, where it can never pass through a vertex. Where the boundary passes through the ray at a vertex, exactly one of the vertex's two edges counts. Where it only touches the ray at a peak, neither counts, and at a valley both do, so the parity is right either way. A horizontal edge never counts at all.
+</Callout>
+
+### Where the two rules disagree
+
+For a simple polygon, a ray crosses the boundary alternately going up and going down, so the winding number is 0 or 1 (or -1 clockwise) and the two rules agree. A self-intersecting polygon can wind around a region twice. The pentagram `(0,5) (-3,-4) (5,1) (-5,1) (3,-4)`, drawn in one stroke, does that around its centre: the ray from (0, 0) crosses two edges, both going up. Two crossings is even, so `point_in_polygon` says `OUTSIDE`; the winding number is +2, so `point_in_polygon_nonzero` says `INSIDE`. The crossing count and the winding number always have the same parity, so the even-odd rule is "the winding number is odd".
+
+## See it in action
+
+First the shoelace sum, one edge at a time: each term is drawn as the triangle from the origin O to the edge, blue when it is added and orange when it is taken away. Then the ray from each point, every edge tested in order: the faded edges are decided by comparisons alone, and each crossing is marked on the ray with its sign, blue going up and orange going down. Try **Rays through vertices (half-open rule)**, then **Pentagram: the two rules disagree**.
+
+<ArticleViz ids={['polygon-area-and-point-in-polygon']} />
+
+## Worked example
+
+The L-shape `(0,0) (4,0) (4,2) (2,2) (2,4) (0,4)`, and the point (1, 2), whose ray runs right along the edge from (4,2) to (2,2).
+
+<GraphDiagram
+  edges="V0->V1, V1->V2, V2->V3, V3->V4, V4->V5, V5->V0"
+  positions={{ V0: [5, 95], V1: [95, 95], V2: [95, 50], V3: [50, 50], V4: [50, 5], V5: [5, 5], P: [27, 50] }}
+  tones={{ P: 'c' }}
+  edgeTones={{ 'V3->V4': 'f', 'V5->V0': 'l' }}
+  width={300}
+  height={300}
+  legend={{ c: 'the point P = (1, 2)', f: 'V3 -> V4 crosses the ray right of P: +1', l: 'V5 -> V0 crosses the line left of P: not counted' }}
+  caption="V0 = (0,0), V1 = (4,0), V2 = (4,2), V3 = (2,2), V4 = (2,4), V5 = (0,4); the ray from P runs along V2 -> V3."
+/>
+
+The shoelace terms `a.x * b.y - b.x * a.y`, edge by edge:
+
+<DataTable
+  columns={['Edge', 'Term', 'Total']}
+  rows={[
+    ['(0,0) -> (4,0)', '0 * 0 - 4 * 0 = 0', '0'],
+    ['(4,0) -> (4,2)', '4 * 2 - 4 * 0 = 8', '8'],
+    ['(4,2) -> (2,2)', '4 * 2 - 2 * 2 = 4', '12'],
+    ['(2,2) -> (2,4)', '2 * 4 - 2 * 2 = 4', '16'],
+    ['(2,4) -> (0,4)', '2 * 4 - 0 * 4 = 8', '24'],
+    ['(0,4) -> (0,0)', '0 * 0 - 0 * 4 = 0', '24'],
+  ]}
+  caption="Twice the signed area is 24: positive, so counterclockwise, and the area is 12."
+/>
+
+Then the ray from (1, 2):
+
+<DataTable
+  columns={['Edge', 'Ends strictly above y = 2', 'Cross product', 'Crossing']}
+  rows={[
+    ['(0,0) -> (4,0)', 'neither; P is not in its box', 'not computed', '0'],
+    ['(4,0) -> (4,2)', 'neither; P is not in its box', 'not computed', '0'],
+    ['(4,2) -> (2,2)', 'neither; P is not in its box (x = 1 < 2)', 'not computed', '0'],
+    ['(2,2) -> (2,4)', 'only (2,4): it goes up', '2 > 0: P is left of it', '+1'],
+    ['(2,4) -> (0,4)', 'both; P is not in its box', 'not computed', '0'],
+    ['(0,4) -> (0,0)', 'only (0,4): it goes down', '4 > 0: P is left of it', '0: the crossing is left of P'],
+  ]}
+  caption="One crossing: INSIDE, and the winding number is +1. Two cross products for six edges."
+/>
+
+The horizontal edge the ray runs along never counted, and nothing special was needed for it. The point (3, 2) on that edge would stop the loop at the third edge with `BOUNDARY`; the point (5, 2) right of the shape crosses nothing and is `OUTSIDE`.
+
+## Pseudocode
+
+```text
+cross(o, a, b) = (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+
+polygonArea2(polygon):
+    total = 0
+    for each edge a -> b, the closing edge v(n-1) -> v0 included:
+        total += a.x * b.y - b.x * a.y
+    return total                     # > 0 counterclockwise, < 0 clockwise; area = |total| / 2
+
+edgeCrossing(p, a, b):               # none if p is on the edge, else +1, -1 or 0
+    aAbove = a.y > p.y;  bAbove = b.y > p.y
+    if aAbove == bAbove:             # does not straddle y = p.y: no crossing
+        return none if onSegment(p, a, b) else 0
+    side = cross(a, b, p)
+    if side == 0: return none        # p is on the edge
+    if bAbove: return +1 if side > 0 else 0     # up, right of p
+    return -1 if side < 0 else 0                # down, right of p
+
+pointInPolygon(p, polygon):          # the even-odd rule
+    inside = false
+    for each edge a -> b:
+        c = edgeCrossing(p, a, b)
+        if c is none: return BOUNDARY
+        if c != 0: inside = not inside
+    return INSIDE if inside else OUTSIDE
+
+windingNumber(p, polygon):           # the nonzero rule: INSIDE when it is not 0
+    return the sum of edgeCrossing(p, a, b) over the edges   # error if one is none
+```
+
+## Implementation
+
+Python, C++ and Go have the same functions, named in each language's style: `polygon_area2` and `polygon_orientation` for the area, `point_in_polygon` for the even-odd rule, `winding_number` and `point_in_polygon_nonzero` for the nonzero rule, and the helpers `cross_product` and `point_on_segment` with the conventions of Line Intersection. The point tests return a three-way answer: `INSIDE`, `OUTSIDE` or `BOUNDARY` (an `Enum` in Python, an `enum class` in C++, a `Location` constant in Go). `winding_number` raises an error on the boundary, where the winding number is undefined.
+
+Degenerate input is not an error. A polygon with fewer than three vertices or with all its vertices on one line has twice the area 0, orientation 0 and no inside: a point on its path is on the boundary, any other point is outside. A figure eight with equal loops running opposite ways also has twice the area 0, but its loops are inside by both rules. A repeated vertex, the first vertex repeated at the end, or a vertex in the middle of an edge changes no answer: a zero-length edge adds 0 and never straddles the ray.
+
+Python takes integers of any size; a float coordinate raises `TypeError`. C++ and Go take 64-bit coordinates with `|x|, |y| <= 10^9`, and report a larger one as an error. Within that bound every cross product fits in 64 bits (at most `8 * 10^18`), and the shoelace terms are added in 128 bits, because the running sum can pass `2^63 - 1` before it comes back. A simple polygon's total always fits; a polygon that winds twice around a region at the bound may not, and C++ throws `std::overflow_error` while Go returns `ErrOverflow`.
+
+<TopicCode topic="Algorithms/Computational_Geometry/Basic_Geometry/Polygon_Area_and_Point_in_Polygon" />
+
+## Complexity analysis
+
+<ComplexityTable
+  rows={[
+    { case: 'Twice the area, the orientation', time: 'O(n)', space: 'O(1)', when: 'One term per edge. Python builds a checked copy of the vertices, O(n).' },
+    { case: 'One point, either rule', time: 'O(n)', space: 'O(1)', when: 'One edge test per edge, stopping early on the boundary; a cross product only for edges that straddle y = p.y or hold p in their box.' },
+    { case: 'k points against one polygon', time: 'O(k n)', space: 'O(1)', when: 'Each point is independent; a convex polygon allows O(log n) per point, not implemented here.' },
+  ]}
+/>
+
+Counted with the Python code: the area made exactly n term calls for every n tested up to 10<sup>6</sup>. A point inside a 10<sup>6</sup>-gon around it made 10<sup>6</sup> edge tests and 2 cross products, because only two edges straddle its line. In Python that took 0.83 s for the area and 1.1 s for the point on the machine these numbers come from.
+
+## Variants and comparisons
+
+<DataTable
+  columns={['Method', 'Time', 'Exact on integers', 'Notes']}
+  rows={[
+    ['Shoelace from the origin (here)', 'O(n)', 'yes', 'the sign is the orientation'],
+    ['Triangle fan from a vertex', 'O(n)', 'yes', 'the same sum; the tests check it from every vertex'],
+    ["Pick's theorem", 'counting lattice points', 'yes', '2 * area = 2I + B - 2 for a simple lattice polygon; the tests check it'],
+    ['Ray casting, even-odd (here)', 'O(n)', 'yes', 'no division; the half-open rule handles vertices'],
+    ['Winding number, nonzero (here)', 'O(n)', 'yes', 'the same ray with signs'],
+    ['Summing the angles at the point', 'O(n)', 'no', 'one atan2 per edge and a rounding; the tests use it as an independent reference'],
+    ['Binary search on a convex polygon', 'O(log n) per point', 'yes', 'convex polygons only; not in this repository'],
+  ]}
+/>
+
+<DataTable
+  columns={['', 'Even-odd rule', 'Nonzero rule']}
+  highlight={0}
+  rows={[
+    ['Inside when', 'the crossings are odd', 'the winding number is not 0'],
+    ['Simple polygon', 'the same answer', 'the same answer'],
+    ['Centre of a pentagram', 'outside (2 crossings)', 'inside (winding 2)'],
+    ['A region the boundary winds around twice', 'outside', 'inside'],
+    ["SVG's fill-rule", 'evenodd', 'nonzero, the default'],
+  ]}
+/>
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'Exact with integer coordinates: no epsilon, no division, the same answer at any scale.',
+    'One pass over the edges for the area and one per point, with no preprocessing and O(1) extra memory in C++ and Go.',
+    'Rays through vertices and along edges need no special cases, and the boundary is reported separately.',
+    'Works on any polygon: convex or not, simple or self-intersecting, and degenerate ones too.',
+  ]}
+  cons={[
+    'O(n) per point: many points against a big polygon call for a convex-polygon binary search or a point-location structure.',
+    'The area of a self-intersecting polygon counts regions by their winding number; it is not the area covered.',
+    'C++ and Go limit coordinates to 10^9 so that each cross product fits in 64 bits.',
+  ]}
+/>
+
+## Applications
+
+- **Maps and GIS.** Which district, country or geofence contains a location.
+- **Graphics.** Filling a path with the even-odd or the nonzero rule, as SVG and canvas do, and hit tests on a clicked shape.
+- **Surveying and CAD.** The area of a plot from its corner coordinates.
+- **Geometry pipelines.** Checking the orientation of a polygon, and reversing it if needed, before an algorithm that expects counterclockwise vertices.
+- **Lattice counting.** With Pick's theorem, the area gives the number of lattice points inside a polygon.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Forgetting the closing edge.** The last term is `v(n-1) -> v0`; without it the sum is wrong for every polygon.
+- **Halving too early.** `area2 / 2` in integers drops the half of an odd total, and a float rounds once the total passes 2<sup>53</sup>. Keep twice the area, and write `.5` when it is odd.
+- **Taking `abs` too early.** It throws away the orientation.
+- **Closed tests on both ends.** Counting an edge when `a.y <= p.y <= b.y` counts a vertex on the ray twice. Count an edge only when exactly one end is strictly above.
+- **Special-casing horizontal edges.** With the half-open rule they never count; extra code for them is where the bugs are.
+- **Computing the crossing's x.** Dividing by `b.y - a.y` rounds; the sign of `cross_product(a, b, p)` answers the same question exactly.
+- **Skipping the boundary test.** A point on an edge then gets whichever answer its crossings happen to give.
+- **Overflow.** With coordinates up to 10<sup>9</sup> the products reach 10<sup>18</sup>, and the running sum can pass 2<sup>63</sup> - 1 even when the result fits.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why return twice the area instead of the area?">
+    Twice the area of a lattice polygon is always an integer, so it can be returned exactly. The area itself is that integer divided by 2: a whole number when it is even, a whole number and a half when it is odd.
+  </FaqItem>
+  <FaqItem question="What happens when the ray passes exactly through a vertex?">
+    The half-open rule counts an edge only when exactly one of its ends is strictly above the point. A vertex on the ray is treated as below it, so where the boundary passes through, one of its two edges counts, and where the boundary only touches the ray, zero or two count. The parity is right in every case.
+  </FaqItem>
+  <FaqItem question="Which rule should I use, even-odd or nonzero?">
+    For a simple polygon they give the same answer, so either. For self-intersecting outlines use the rule of the format you are matching: SVG fills with the nonzero rule unless the path says evenodd.
+  </FaqItem>
+  <FaqItem question="Does the polygon need to be convex, or simple?">
+    Neither. Both point tests and the area work on any polygon. The area of a self-intersecting polygon counts each region as many times as the boundary winds around it, with a sign, so a figure eight with equal loops has twice the area 0.
+  </FaqItem>
+  <FaqItem question="What if the first vertex is repeated at the end?">
+    Nothing changes. The closing edge then has length 0: its shoelace term is 0, and it never straddles the ray.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+<PracticeProblems
+  problems={[
+    { name: 'Polygon Area', site: 'Kattis polygonarea', url: 'https://open.kattis.com/problems/polygonarea', idea: 'The area with one decimal, and CW or CCW from the sign of the shoelace sum.' },
+    { name: 'Polygon Area', site: 'CSES 2191', url: 'https://cses.fi/problemset/task/2191', idea: 'Print twice the area as an integer; with coordinates up to 10^9 the products need 64 bits.' },
+    { name: 'Point in Polygon', site: 'CSES 2192', url: 'https://cses.fi/problemset/task/2192', idea: 'INSIDE, OUTSIDE or BOUNDARY for 1000 points: ray casting with the boundary test first.' },
+    { name: 'Polygon Lattice Points', site: 'CSES 2193', url: 'https://cses.fi/problemset/task/2193', idea: "The lattice points inside and on the boundary: the shoelace area, a gcd per edge and Pick's theorem." },
+    { name: 'Polygons', site: 'Codeforces 166B', url: 'https://codeforces.com/problemset/problem/166/B', idea: 'Is a polygon strictly inside a strictly convex one: too many vertices for O(n) per point, so binary search over a fan.' },
+  ]}
+/>

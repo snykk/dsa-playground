@@ -1,12 +1,15 @@
 ---
 category: Algorithms/Computational_Geometry/Basic_Geometry
 title: Basic Geometry
-lead: The two building blocks of 2D geometry code. Point, Line and Circle gives distances, orientation, angles and containment tests. Line Intersection builds on its cross product to decide whether segments meet. Both are exact on integer input and use no epsilon.
-updated: 2026-11-15
+lead: The building blocks of 2D geometry code. Point, Line and Circle gives distances, orientation, angles and containment tests. Line Intersection decides whether segments meet, and Polygon Area and Point in Polygon measures a polygon and locates points in it. All three are exact on integer input and use no epsilon.
+updated: 2026-11-28
 facts:
-  - label: Every operation
+  - label: Every primitive
     value: O(1)
     hint: a fixed number of arithmetic steps
+  - label: A polygon
+    value: O(n)
+    hint: one cross product per edge, for the area or for one point
   - label: Space
     value: O(1)
   - label: Tolerance
@@ -21,6 +24,8 @@ contents:
     note: Distance, cross and dot products, orientation, angle, point in triangle and circle. The toolkit everything else uses.
   - folder: Line_Intersection
     note: The meeting point of two lines, and an exact test for segments that handles touching, T-shapes and collinear overlap.
+  - folder: Polygon_Area_and_Point_in_Polygon
+    note: Twice the signed area by the shoelace formula, and inside, outside or on the boundary by ray casting and the winding number, with rays through vertices handled exactly.
 prerequisites:
   - Complexity_Analysis/Time_Complexity/Big_O_Notation
 related:
@@ -31,15 +36,15 @@ related:
 
 ## The problem
 
-Almost every geometry algorithm reduces to a few questions about points. How far apart are they? Does the path `a -> b -> c` turn left or right? Does a point lie inside a shape? Do two segments meet? This section answers them with the least machinery possible.
+Almost every geometry algorithm reduces to a few questions about points. How far apart are they? Does the path `a -> b -> c` turn left or right? Does a point lie inside a shape? Do two segments meet? How large is a polygon? This section answers them with the least machinery possible.
 
-Both topics rest on one function, the cross product `cross(o, a, b) = (a.x - o.x)(b.y - o.y) - (a.y - o.y)(b.x - o.x)`. Its sign says on which side of the line from `o` to `a` the point `b` lies: positive on the left, negative on the right, zero on the line.
+All three topics rest on one function, the cross product `cross(o, a, b) = (a.x - o.x)(b.y - o.y) - (a.y - o.y)(b.x - o.x)`. Its sign says on which side of the line from `o` to `a` the point `b` lies: positive on the left, negative on the right, zero on the line.
 
 What the code actually does:
 
 - Every test is an exact comparison: the sign of a cross product, or squared distances and coordinates compared directly. There is no epsilon, so a result does not depend on the scale of the coordinates.
-- With integer coordinates the tests are exact in Python. In C++ and Go they are exact while the products stay below 2^53.
-- Collinear and degenerate input is handled on purpose. A zero-area triangle contains no point, and a zero-length segment is treated as a point.
+- With integer coordinates the tests are exact in Python. In C++ and Go, Point, Line and Circle and Line Intersection compute in floating point and are exact while the products stay below 2^53; Polygon Area and Point in Polygon computes in 64-bit integers with coordinates up to 10^9 and adds its area in 128 bits.
+- Collinear and degenerate input is handled on purpose. A zero-area triangle contains no point, a zero-length segment is treated as a point, and a polygon with fewer than three vertices has no area and no inside.
 
 ## At a glance
 
@@ -48,14 +53,15 @@ What the code actually does:
   rows={[
     ['Point, Line and Circle', 'signed area and dot product as the basic tests', '`cross_product`, `dot_product`, `orientation`, `angle_between_points`, `point_in_triangle`, `Circle.contains_point`', 'O(1)'],
     ['Line Intersection', 'orientation signs decide first, then the point is computed', '`line_intersection`, `segments_intersect`, `segment_intersection`, `point_on_segment`', 'O(1) per pair'],
+    ['Polygon Area and Point in Polygon', 'one cross product per edge: the shoelace sum, and a ray from the point with the half-open rule', '`polygon_area2`, `polygon_orientation`, `point_in_polygon`, `winding_number`, `point_in_polygon_nonzero`', 'O(n) per polygon or point'],
   ]}
 />
 
 ## See them side by side
 
-Each tab runs one topic's Python code, step by step, on your own points: **Orientation: left, right, straight** and **Collinear cases (v0.2.0 fix)** are good first runs.
+Each tab runs one topic's Python code, step by step, on your own points: **Orientation: left, right, straight**, **Collinear cases (v0.2.0 fix)** and **Rays through vertices (half-open rule)** are good first runs.
 
-<ArticleViz ids={['point-line-circle', 'line-intersection']} />
+<ArticleViz ids={['point-line-circle', 'line-intersection', 'polygon-area-and-point-in-polygon']} />
 
 ## Segment cases through the repository's code
 
@@ -84,7 +90,9 @@ The last row shows why the two functions are separate. `line_intersection` alway
     ['Any single primitive', 'O(1)', 'O(1)', 'a few multiplications; at most one square root or atan2'],
     ['k points against a triangle or circle', 'O(k)', 'O(1)', 'each point is independent'],
     ['One pair of lines or segments', 'O(1)', 'O(1)', 'from 2 to 24 multiplications and some comparisons'],
-    ['n segments, all pairs', 'O(n^2)', 'O(1)', 'a sweep line such as Bentley-Ottmann is not in this repository'],
+    ['n segments, all pairs', 'O(n^2)', 'O(1)', 'whether any two meet: O(n log n) with the Shamos-Hoey sweep of Sweep Line; reporting all of them (Bentley-Ottmann) is not in this repository'],
+    ['Twice the area of an n-gon', 'O(n)', 'O(1)', 'one shoelace term per edge'],
+    ['One point against an n-gon', 'O(n)', 'O(1)', 'one edge test per edge; a cross product only near the ray'],
   ]}
 />
 
@@ -98,6 +106,8 @@ The last row shows why the two functions are separate. `line_intersection` alway
     ['The angle between two directions', 'Point, Line and Circle', '`atan2(|cross|, dot)` stays accurate near 0 and pi'],
     ['Do two segments touch or cross', 'Line Intersection', 'orientation tests cover every degenerate case without dividing'],
     ['Where do two lines meet', 'Line Intersection', '`line_intersection` returns the point, or None if they are parallel'],
+    ['The area of a polygon, or whether its vertices run clockwise', 'Polygon Area and Point in Polygon', 'the shoelace sum is twice the signed area, an exact integer'],
+    ['Is a point inside a polygon, or on its boundary', 'Polygon Area and Point in Polygon', 'ray casting with the half-open rule; the winding number for self-intersecting outlines'],
   ]}
 />
 
@@ -114,6 +124,7 @@ The last row shows why the two functions are separate. `line_intersection` alway
 - **An absolute epsilon on the cross product.** It is a length squared, so a fixed threshold treats tiny shapes as degenerate. These topics compare with exact zero instead.
 - **Using acos for the angle.** It loses precision near 0 and pi. The code uses `atan2(|cross|, dot)`.
 - **Dividing before deciding.** Computing the parameters `t` and `u` first loses touching and collinear cases. Test orientations, then compute the point.
+- **Counting a vertex on a ray twice.** A ray through a polygon's vertex meets two edges. Count an edge only when exactly one of its ends is strictly above the point.
 - **Skipping the box check for collinear points.** A zero orientation says only that a point is on the line, not that it is between the endpoints.
 - **Reading `line_intersection` as a segment test.** It works on infinite lines.
 - **Assuming that decimals are exact.** Exactness holds for integer input. Rounded decimals can still look nearly collinear.
@@ -123,7 +134,7 @@ The last row shows why the two functions are separate. `line_intersection` alway
 
 <Faq>
   <FaqItem question="In what order should I read these?">
-    Point, Line and Circle first. It introduces the cross product and orientation. Line Intersection then uses both, and is a good first use of them.
+    Point, Line and Circle first. It introduces the cross product and orientation. Line Intersection then uses both, and is a good first use of them. Polygon Area and Point in Polygon comes last: it applies the cross product to every edge of a polygon and borrows the on-segment test of Line Intersection.
   </FaqItem>
   <FaqItem question="Why no epsilon?">
     A tolerance depends on the scale of the input and makes tests inconsistent, for example it can call a pair of lines parallel at a small scale. Exact tests on integer input have none of these problems. For non-integer input convert to integers if you can, or choose a tolerance yourself.
