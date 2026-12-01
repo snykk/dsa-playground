@@ -4,6 +4,20 @@ import type { VizInfo } from '../catalog';
 
 export const entries: VizInfo[] = [
   {
+    id: 'hamming-code',
+    title: 'Hamming Code',
+    group: 'Coding Theory',
+    blurb: 'Fill each parity bit from its group, flip a bit, and watch the failing groups add up to the position of the error; SECDED tells one flip from two.',
+    topics: ['Algorithms/Coding_Theory/Hamming_Code', 'Algorithms/Coding_Theory'],
+  },
+  {
+    id: 'cyclic-redundancy-check',
+    title: 'Cyclic Redundancy Check',
+    group: 'Coding Theory',
+    blurb: 'Slide the generator under the bits and XOR wherever the leading bit is 1: the remainder is the CRC. Then CRC-32 byte by byte, one table lookup per byte.',
+    topics: ['Algorithms/Coding_Theory/Cyclic_Redundancy_Check', 'Algorithms/Coding_Theory'],
+  },
+  {
     id: 'reed-solomon',
     title: 'Reed-Solomon Decoding',
     group: 'Coding Theory',
@@ -20,6 +34,8 @@ export const entries: VizInfo[] = [
 ];
 
 export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
+  'hamming-code': () => import('../specs/hammingCode').then((m) => m.hammingCode),
+  'cyclic-redundancy-check': () => import('../specs/cyclicRedundancyCheck').then((m) => m.cyclicRedundancyCheck),
   'reed-solomon': () => import('../specs/codingTheory').then((m) => m.reedSolomon),
   'galois-field': () => import('../specs/galoisField').then((m) => m.galoisField),
 };
