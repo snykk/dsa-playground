@@ -139,7 +139,7 @@ Counted with the Python code: `polygon_area2` calls the term function exactly n 
 - The orientation of a polygon: whether its vertices run clockwise or counterclockwise, before an algorithm that needs one of them.
 - A few points against one polygon, convex or not, simple or not, with the boundary reported separately.
 - Self-intersecting outlines, as fonts and vector graphics draw them: choose the rule the format uses (SVG's `fill-rule` is `nonzero` by default, `evenodd` on request).
-- Not for many points against a big polygon: a convex polygon answers in O(log n) per point by binary search over a fan from one vertex, and point-location structures do it for any polygon; neither is in this repository. Not for checking that a polygon is simple: that means testing pairs of edges for crossings, O(n^2) with [Line Intersection](../Line_Intersection/), or O(n log n) with a sweep line (Sweep Line, the next topic in this category).
+- Not for many points against a big polygon: a convex polygon answers in O(log n) per point by binary search over a fan from one vertex, and point-location structures do it for any polygon; neither is in this repository. Not for checking that a polygon is simple: that means testing pairs of edges for crossings, O(n^2) with [Line Intersection](../Line_Intersection/), or O(n log n) with a sweep over the edges like the one in [Sweep Line](../../Advanced_Geometry/Sweep_Line/), where adjacent edges must be allowed to share their vertex.
 
 ## Polygon Area and Point in Polygon vs. Alternatives
 

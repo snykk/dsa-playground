@@ -27,6 +27,7 @@ related:
   - Algorithms/Computational_Geometry/Advanced_Geometry/Convex_Hull
   - Algorithms/Computational_Geometry/Advanced_Geometry/Rotating_Calipers
   - Algorithms/Computational_Geometry/Basic_Geometry/Point_Line_Circle
+  - Algorithms/Computational_Geometry/Advanced_Geometry/Sweep_Line
 ---
 
 ## How line intersection works
@@ -150,7 +151,7 @@ When segments overlap along a line there are infinitely many common points. `seg
   ]}
 />
 
-For many segments, a sweep-line algorithm such as Bentley-Ottmann reports all intersections in <BigO of="(n + k) log n" /> time, where k is the number of intersections. It is not part of this repository.
+For many segments, the Shamos-Hoey sweep of the Sweep Line topic decides whether any two of them meet in <BigO of="n log n" /> time, applying the same test to neighbours only. Reporting all of them, Bentley-Ottmann in <BigO of="(n + k) log n" /> time for k intersections, is not part of this repository.
 
 ## Variants and design choices
 
@@ -223,7 +224,7 @@ For many segments, a sweep-line algorithm such as Bentley-Ottmann reports all in
     Yes. Shared endpoints are still detected exactly, because the cross product with a repeated point is exactly zero. For other near-degenerate cases the result is only as exact as floating point, so scale decimals to integers if borderline cases matter.
   </FaqItem>
   <FaqItem question="How do I find all intersections among many segments?">
-    Checking all pairs costs O(n<sup>2</sup>). Sweep-line algorithms such as Bentley-Ottmann do better when there are few intersections; they are not implemented in this repository.
+    Checking all pairs costs O(n<sup>2</sup>). If you only need to know whether any two meet, and one such pair, the Shamos-Hoey sweep of the Sweep Line topic does it in O(n log n) with this same test. Listing every intersection takes Bentley-Ottmann, which is not implemented in this repository.
   </FaqItem>
 </Faq>
 

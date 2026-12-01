@@ -22,7 +22,7 @@ All three rest on one function, `cross(o, a, b) = (a.x - o.x)(b.y - o.y) - (a.y 
 | Line Intersection | orientation signs decide first, then the point is computed | `line_intersection`, `segments_intersect`, `segment_intersection`, `point_on_segment` | O(1) per pair | O(1) |
 | Polygon Area and Point in Polygon | one cross product per edge: the shoelace sum, and a ray from the point with the half-open rule | `polygon_area2`, `polygon_orientation`, `point_in_polygon`, `winding_number`, `point_in_polygon_nonzero` | O(n) per polygon or point | O(1); O(n) for the checked copy in Python |
 
-Every test is an exact comparison (the sign of a cross product, or squared distances and coordinates compared directly), so a result does not depend on the scale of the coordinates. In C++ and Go the first two topics compute in `double` and are exact while the products stay below 2^53; the polygon topic computes in 64-bit integers with coordinates up to 10^9 and adds its area in 128 bits. Checking all pairs of n segments takes O(n^2); a sweep line such as Bentley-Ottmann is not in this repository.
+Every test is an exact comparison (the sign of a cross product, or squared distances and coordinates compared directly), so a result does not depend on the scale of the coordinates. In C++ and Go the first two topics compute in `double` and are exact while the products stay below 2^53; the polygon topic computes in 64-bit integers with coordinates up to 10^9 and adds its area in 128 bits. Checking all pairs of n segments takes O(n^2); whether any two of them meet takes O(n log n) with the sweep in [Sweep Line](../Advanced_Geometry/Sweep_Line/), and reporting all of them (Bentley-Ottmann) is not in this repository.
 
 ## Choosing One
 

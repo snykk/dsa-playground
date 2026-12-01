@@ -90,7 +90,7 @@ The last row shows why the two functions are separate. `line_intersection` alway
     ['Any single primitive', 'O(1)', 'O(1)', 'a few multiplications; at most one square root or atan2'],
     ['k points against a triangle or circle', 'O(k)', 'O(1)', 'each point is independent'],
     ['One pair of lines or segments', 'O(1)', 'O(1)', 'from 2 to 24 multiplications and some comparisons'],
-    ['n segments, all pairs', 'O(n^2)', 'O(1)', 'a sweep line such as Bentley-Ottmann is not in this repository'],
+    ['n segments, all pairs', 'O(n^2)', 'O(1)', 'whether any two meet: O(n log n) with the Shamos-Hoey sweep of Sweep Line; reporting all of them (Bentley-Ottmann) is not in this repository'],
     ['Twice the area of an n-gon', 'O(n)', 'O(1)', 'one shoelace term per edge'],
     ['One point against an n-gon', 'O(n)', 'O(1)', 'one edge test per edge; a cross product only near the ray'],
   ]}

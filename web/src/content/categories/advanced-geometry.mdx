@@ -1,8 +1,8 @@
 ---
 category: Algorithms/Computational_Geometry/Advanced_Geometry
 title: Advanced Geometry
-lead: Three algorithms on point sets, built on the cross product. Convex Hull wraps a polygon around the points, Rotating Calipers measures that polygon in linear time, and Closest Pair finds the two nearest points by divide and conquer.
-updated: 2026-11-15
+lead: Four algorithms on points and segments, built on the cross product. Convex Hull wraps a polygon around the points, Rotating Calipers measures it in linear time, Closest Pair finds the two nearest points by divide and conquer, and Sweep Line finds whether any two segments intersect and measures a union of rectangles.
+updated: 2026-11-28
 facts:
   - label: Convex hull, Graham
     value: O(n log n)
@@ -17,6 +17,9 @@ facts:
   - label: Closest pair
     value: O(n log n)
     hint: against O(n^2) for all pairs
+  - label: Any two segments intersect
+    value: O(n log n)
+    hint: a sweep line testing only neighbours
 contents:
   - folder: Convex_Hull
     note: The smallest convex polygon around the points, by Graham's scan and Jarvis march. Collinear boundary points are left out.
@@ -24,6 +27,8 @@ contents:
     note: Sweep two parallel lines once around a convex polygon for its diameter and width, in linear time.
   - folder: Closest_Pair_of_Points
     note: Split at a vertical line, solve both halves, then check a narrow strip. Duplicate points are legal input.
+  - folder: Sweep_Line
+    note: Events sorted by x and an ordered status. Whether any two segments intersect (Shamos-Hoey, touching counts), and the area of a union of rectangles with a segment tree.
 prerequisites:
   - Algorithms/Computational_Geometry/Basic_Geometry/Point_Line_Circle
   - Algorithms/Divide_and_Conquer
@@ -36,15 +41,15 @@ related:
 
 ## The problem
 
-Given n points in the plane, these algorithms answer global questions. What is the outer boundary? How wide is the set? Which two points are closest? A check of all pairs costs O(n^2). Each topic here finds the answer faster by using the geometry.
+Given n points or segments in the plane, these algorithms answer global questions. What is the outer boundary? How wide is the set? Which two points are closest? Do any two segments cross? A check of all pairs costs O(n^2). Each topic here finds the answer faster by using the geometry.
 
-The convex hull and rotating calipers belong together. The hull is the input that rotating calipers needs. Closest Pair is independent and uses divide and conquer, as in Merge Sort.
+The convex hull and rotating calipers belong together. The hull is the input that rotating calipers needs. Closest Pair is independent and uses divide and conquer, as in Merge Sort. Sweep Line uses the segment test of Line Intersection on neighbours only, and a segment tree for the union of rectangles.
 
 What the code does with awkward input:
 
-- **Exact arithmetic.** The hull and the calipers compare cross products with exact zero. They use no tolerance, so integer input is handled exactly. The C++ and Go versions are exact while the cross products stay below 2^53.
+- **Exact arithmetic.** The hull and the calipers compare cross products with exact zero. They use no tolerance, so integer input is handled exactly. The C++ and Go versions are exact while the cross products stay below 2^53. Sweep Line computes in 64-bit integers in C++ and Go, with coordinates up to 10^9.
 - **Collinear points.** Both hull functions pop on `cross <= 0`, so points lying on a hull edge are not in the output. If all points are collinear, the result is the two end points.
-- **Duplicates.** The hull removes equal points first. Closest Pair accepts duplicates and returns distance 0 for them.
+- **Duplicates.** The hull removes equal points first. Closest Pair accepts duplicates and returns distance 0 for them. In Sweep Line, two equal segments always intersect, and repeated rectangles are counted once.
 - **Few points.** Fewer than three distinct points are returned by the hull in a new list, sorted by (y, x) in Graham's scan and by (x, y) in Jarvis march. Closest Pair raises `ValueError` for fewer than two points.
 - **Orientation of the polygon.** The hull is counterclockwise. Graham's scan starts at the bottom-most point and Jarvis march at the leftmost point. Rotating calipers accepts either orientation.
 
@@ -57,14 +62,16 @@ What the code does with awkward input:
     ['Convex Hull, Jarvis', 'from each hull vertex pick the point with every other point on its left', 'any points', 'the same hull', 'O(n h)'],
     ['Rotating Calipers', 'a second pointer follows the vertex farthest from the current edge', 'a convex polygon in order', 'diameter and width', 'O(n)'],
     ['Closest Pair', 'solve both halves, then check a strip around the dividing line', 'any points', 'smallest distance and the pair', 'O(n log n)'],
+    ['Sweep Line, Shamos-Hoey', 'events by x, segments ordered by height at the line, test only neighbours', 'any segments', 'one intersecting pair, or none', 'O(n log n)'],
+    ['Sweep Line, union', 'events at the rectangle edges, covered length from a segment tree', 'axis-parallel rectangles', 'the area covered', 'O(n log n)'],
   ]}
 />
 
 ## See them side by side
 
-The two hull tabs share their input, so Graham's scan and Jarvis march run on the same points; the calipers take a hull in order, and Closest Pair takes any points, duplicates included.
+The two hull tabs share their input, so Graham's scan and Jarvis march run on the same points; the calipers take a hull in order, Closest Pair takes any points, duplicates included, and the sweep line takes segments.
 
-<ArticleViz ids={['convex-hull', 'jarvis-march', 'rotating-calipers', 'closest-pair']} />
+<ArticleViz ids={['convex-hull', 'jarvis-march', 'rotating-calipers', 'closest-pair', 'sweep-line-segments']} />
 
 ## One point set through all three
 
@@ -94,6 +101,8 @@ The other six points are not reported. `(2,0)`, `(4,2)` and `(0,2)` lie on an ed
     ['Rotating calipers', 'O(n)', 'O(n)', 'a cleaned copy of the vertices; the hull itself costs O(n log n)'],
     ['Closest pair', 'O(n log n)', 'O(n)', 'sorted by x and by y once; brute force below 4 points'],
     ['Brute force closest pair', 'O(n^2)', 'O(1)', 'all n(n-1)/2 pairs'],
+    ['Shamos-Hoey sweep', 'O(n log n)', 'O(n)', '2n events, at most 3n pair tests'],
+    ['Union of rectangles', 'O(n log n)', 'O(n)', '2n segment tree updates'],
   ]}
 />
 
@@ -108,6 +117,8 @@ The other six points are not reported. `(2,0)`, `(4,2)` and `(0,2)` lie on an ed
     ['The narrowest strip around a point set', 'Convex Hull, then Rotating Calipers', 'width is also found by the sweep'],
     ['The two nearest points', 'Closest Pair of Points', 'O(n log n) instead of all pairs'],
     ['A few points only', 'brute force', 'the setup of the faster methods is not worth it'],
+    ['Whether any two of many segments cross or touch', 'Sweep Line (Shamos-Hoey)', 'O(n log n) instead of all pairs, with one pair as a witness'],
+    ['The area covered by overlapping rectangles', 'Sweep Line (union)', 'the covered length at the line, slab by slab'],
   ]}
 />
 
@@ -117,6 +128,7 @@ The other six points are not reported. `(2,0)`, `(4,2)` and `(0,2)` lie on an ed
 - **Geographic information systems.** The outline of a region, the farthest two sites and the nearest pair of facilities.
 - **Computer graphics.** Bounding polygons and the width of a shape in a direction.
 - **Clustering and air traffic.** Closest pair finds the pair most at risk of collision.
+- **Layouts and maps.** A sweep line checks that wires, roads or polygon edges never cross, and measures overlapping windows or tiles.
 
 ## Common mistakes
 
@@ -127,13 +139,14 @@ The other six points are not reported. `(2,0)`, `(4,2)` and `(0,2)` lie on an ed
 - **Moving the calipers pointer by distance.** It can stop at a local maximum. Drive it by triangle area.
 - **Splitting the y-sorted list by x value in Closest Pair.** Repeated x values go to the wrong half. Split by membership.
 - **Ignoring duplicates.** Equal points make a zero-length hull edge, and two copies of a point are a closest pair at distance 0.
+- **Removing before inserting in a sweep.** Two segments that only touch where one ends and the other starts are then never compared.
 </Callout>
 
 ## Frequently asked questions
 
 <Faq>
   <FaqItem question="In what order should I read these?">
-    Convex Hull first, then Rotating Calipers, which needs the hull. Closest Pair of Points is independent. Take it last, or after Merge Sort if divide and conquer is new to you.
+    Convex Hull first, then Rotating Calipers, which needs the hull. Closest Pair of Points is independent. Take it after Merge Sort if divide and conquer is new to you. Sweep Line comes last; read Line Intersection and the Segment Tree before it.
   </FaqItem>
   <FaqItem question="Why are collinear boundary points left out of the hull?">
     A point on an edge is not a corner. Both functions remove it so the result has only true vertices. If your problem needs points on the boundary, you need a variant that pops on `< 0` only.
