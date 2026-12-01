@@ -11,6 +11,13 @@ export const entries: VizInfo[] = [
     topics: ['Algorithms/Coding_Theory/Hamming_Code', 'Algorithms/Coding_Theory'],
   },
   {
+    id: 'cyclic-redundancy-check',
+    title: 'Cyclic Redundancy Check',
+    group: 'Coding Theory',
+    blurb: 'Slide the generator under the bits and XOR wherever the leading bit is 1: the remainder is the CRC. Then CRC-32 byte by byte, one table lookup per byte.',
+    topics: ['Algorithms/Coding_Theory/Cyclic_Redundancy_Check', 'Algorithms/Coding_Theory'],
+  },
+  {
     id: 'reed-solomon',
     title: 'Reed-Solomon Decoding',
     group: 'Coding Theory',
@@ -28,6 +35,7 @@ export const entries: VizInfo[] = [
 
 export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'hamming-code': () => import('../specs/hammingCode').then((m) => m.hammingCode),
+  'cyclic-redundancy-check': () => import('../specs/cyclicRedundancyCheck').then((m) => m.cyclicRedundancyCheck),
   'reed-solomon': () => import('../specs/codingTheory').then((m) => m.reedSolomon),
   'galois-field': () => import('../specs/galoisField').then((m) => m.galoisField),
 };

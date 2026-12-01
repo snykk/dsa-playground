@@ -1,6 +1,6 @@
-"""Generate golden fixtures for Huffman coding, job scheduling, GF(2^8) and the Hamming code from the repository's Python code.
+"""Generate golden fixtures for Huffman coding, job scheduling, GF(2^8), the Hamming code and the CRC from the repository's Python code.
 
-The web visualizer re-implements four topics in TypeScript:
+The web visualizer re-implements five topics in TypeScript:
 
 - web/src/viz/algorithms/huffmanCoding.ts ports build_huffman_tree, build_codes, huffman_encode and
   calculate_compression_ratio (Algorithms/Greedy/Huffman_Coding/Python/huffman_coding.py), including
@@ -10,7 +10,10 @@ The web visualizer re-implements four topics in TypeScript:
 - web/src/viz/algorithms/galoisField.ts ports GF256 and _slow_multiply of
   Algorithms/Coding_Theory/Galois_Field/Python/galois_field.py;
 - web/src/viz/algorithms/hammingCode.ts ports HammingCode.encode and decode of
-  Algorithms/Coding_Theory/Hamming_Code/Python/hamming_code.py.
+  Algorithms/Coding_Theory/Hamming_Code/Python/hamming_code.py;
+- web/src/viz/algorithms/cyclicRedundancyCheck.ts ports long_division, make_crc32_table and
+  crc32_table_driven of
+  Algorithms/Coding_Theory/Cyclic_Redundancy_Check/Python/cyclic_redundancy_check.py.
 
 These fixtures pin each port to its reference:
 
@@ -24,7 +27,12 @@ These fixtures pin each port to its reference:
 - hamming: for r = 2, 3 and 4, plain and SECDED, the codeword of each data word and the decode
   result (status, position, data, syndrome, overall) after zero to three flips, every case for
   r = 2 and random ones above (its own seed, so the other sections do not move), plus the
-  ValueError message for data of the wrong length or with a value that is not a bit.
+  ValueError message for data of the wrong length or with a value that is not a bit;
+- crcDivision / crc32 / crc32Table / crcErrors: the quotient and remainder of long_division for
+  every message of up to 6 bits by four generators and for random ones (with the empty message),
+  the CRC-32 of random data from 0 to 40 bytes (crc32_table_driven, equal to crc32_bitwise and
+  zlib.crc32), all 256 entries of CRC32_TABLE, and the ValueError message of bad generators; its
+  own seed again.
 
 Run from anywhere:
 
@@ -39,6 +47,7 @@ import itertools
 import json
 import random
 import sys
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,11 +56,13 @@ for folder in (
     ROOT / "Algorithms" / "Greedy" / "Job_Scheduling" / "Python",
     ROOT / "Algorithms" / "Coding_Theory" / "Galois_Field" / "Python",
     ROOT / "Algorithms" / "Coding_Theory" / "Hamming_Code" / "Python",
+    ROOT / "Algorithms" / "Coding_Theory" / "Cyclic_Redundancy_Check" / "Python",
 ):
     sys.path.insert(0, str(folder))
 
 import huffman_coding  # noqa: E402
 from galois_field import GF, _slow_multiply  # noqa: E402
+from cyclic_redundancy_check import CRC32_TABLE, crc32_bitwise, crc32_table_driven, long_division  # noqa: E402
 from hamming_code import HammingCode  # noqa: E402
 from job_scheduling import (  # noqa: E402
     job_scheduling_deadline,
@@ -312,6 +323,46 @@ def hamming_section():
     return cases, errors
 
 
+# ---------- cyclic redundancy check ----------
+
+
+def crc_section():
+    rng = random.Random(20261129)
+    bits = lambda s: [int(c) for c in s]  # noqa: E731
+    text = lambda bs: "".join(map(str, bs))  # noqa: E731
+    division = []
+
+    def divide(message, generator):
+        d = long_division(bits(message), bits(generator))
+        division.append({"message": message, "generator": generator, "quotient": text(d.quotient), "remainder": text(d.remainder)})
+
+    divide("11010011101100", "1011")
+    divide("", "1011")
+    for generator in ("11", "1011", "10011", "100000111"):
+        for n in range(1, 7):
+            for m in itertools.product("01", repeat=n):
+                divide("".join(m), generator)
+    while len(division) < 600:
+        generator = "1" + "".join(rng.choice("01") for _ in range(rng.randint(1, 8)))
+        divide("".join(rng.choice("01") for _ in range(rng.randint(1, 24))), generator)
+    crc32 = []
+    for data in [b"123456789", b"", b"a", b"IEND", b"\x00", b"\xff" * 4]:
+        crc32.append({"data": data.hex(), "crc": crc32_table_driven(data)})
+    while len(crc32) < 120:
+        data = bytes(rng.randrange(256) for _ in range(rng.randint(0, 40)))
+        crc32.append({"data": data.hex(), "crc": crc32_table_driven(data)})
+    for case in crc32:
+        data = bytes.fromhex(case["data"])
+        assert crc32_bitwise(data) == case["crc"] == zlib.crc32(data)
+    errors = []
+    for message, generator in [("101", ""), ("101", "1"), ("101", "0111"), ("101", "1021"), ("101", "01"), ("1", "0")]:
+        try:
+            long_division(bits(message), [int(c) for c in generator])
+        except ValueError as exc:
+            errors.append({"message": message, "generator": generator, "error": str(exc)})
+    return division, crc32, list(CRC32_TABLE), errors
+
+
 def main():
     rng = random.Random(20261115)
     sections = {
@@ -322,9 +373,10 @@ def main():
     }
     field = field_section(rng)
     hamming, hamming_errors = hamming_section()
+    crc_division, crc32, crc32_table, crc_errors = crc_section()
     header = {
         "generator": "web/scripts/gen_greedyAndField_fixtures.py",
-        "reference": "Algorithms/Greedy (huffman_coding.py, job_scheduling.py) and Algorithms/Coding_Theory (galois_field.py, hamming_code.py)",
+        "reference": "Algorithms/Greedy (huffman_coding.py, job_scheduling.py) and Algorithms/Coding_Theory (galois_field.py, hamming_code.py, cyclic_redundancy_check.py)",
     }
     parts = []
     for key, cases in sections.items():
@@ -332,13 +384,14 @@ def main():
         parts.append(json.dumps(key) + ": [\n" + ",\n".join(lines) + "\n]")
     field_lines = [json.dumps(k) + ":" + json.dumps(v, separators=(",", ":")) for k, v in field.items()]
     parts.append('"field": {\n' + ",\n".join(field_lines) + "\n}")
-    for key, cases in (("hamming", hamming), ("hammingErrors", hamming_errors)):
+    for key, cases in (("hamming", hamming), ("hammingErrors", hamming_errors), ("crcDivision", crc_division), ("crc32", crc32), ("crcErrors", crc_errors)):
         parts.append(json.dumps(key) + ": [\n" + ",\n".join(json.dumps(c, separators=(",", ":")) for c in cases) + "\n]")
+    parts.append('"crc32Table": ' + json.dumps(crc32_table, separators=(",", ":")))
     body = json.dumps(header)[:-1] + ",\n" + ",\n".join(parts) + "\n}\n"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(body, encoding="ascii")
     counts = ", ".join(f"{len(c)} {k}" for k, c in sections.items())
-    print(f"wrote {counts} cases, the field tables and {len(hamming)} Hamming cases to {OUT.relative_to(ROOT)}")
+    print(f"wrote {counts} cases, the field tables, {len(hamming)} Hamming cases and {len(crc_division)} + {len(crc32)} CRC cases to {OUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

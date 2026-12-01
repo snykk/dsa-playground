@@ -327,6 +327,7 @@ Convex hull first; rotating calipers takes a hull as input; closest pair is inde
 - [Randomized Quickselect](Algorithms/Randomized_Algorithms/Randomized_Quickselect/) (Intermediate)
 - [Reservoir Sampling](Algorithms/Randomized_Algorithms/Reservoir_Sampling/) (Intermediate)
 - [Hamming Code](Algorithms/Coding_Theory/Hamming_Code/) (Intermediate)
+- [Cyclic Redundancy Check](Algorithms/Coding_Theory/Cyclic_Redundancy_Check/) (Intermediate)
 - [Galois Field GF(2^8)](Algorithms/Coding_Theory/Galois_Field/) (Advanced)
 - [Reed-Solomon Codes](Algorithms/Coding_Theory/Reed_Solomon/) (Advanced)
 

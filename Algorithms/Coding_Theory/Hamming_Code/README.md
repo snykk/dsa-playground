@@ -195,4 +195,4 @@ The three agree bit for bit: the C++ and Go tests pin 44 cases computed by the P
 - [Galois Field GF(2^8)](../Galois_Field/): arithmetic on bytes; a Hamming code needs only GF(2), where adding is XOR.
 - [Reed-Solomon Codes](../Reed_Solomon/): corrects whole bytes, several at a time, with polynomials over GF(2^8).
 - [Bit Manipulation](../../../Problem_Patterns/Bit_Manipulation/): XOR, popcount and testing bit `j` of an index, the operations the code is made of.
-- Cyclic Redundancy Check: the next topic of this category, which detects bursts instead of correcting one bit.
+- [Cyclic Redundancy Check](../Cyclic_Redundancy_Check/): the next topic of this category, which detects bursts instead of correcting one bit.
