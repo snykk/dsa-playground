@@ -65,7 +65,7 @@ The recurrence is T(n) = 2 T(n/2) + O(n): splitting the y-list, building the str
 
 - Closest or nearest-neighbor pair among a few hundred points or more.
 - As a model of a divide and conquer whose combine step needs care.
-- Use plain brute force for small n; use a sweep line or a hash grid if you need other trade-offs (not implemented here).
+- Use plain brute force for small n; use a hash grid, or a sweep line that keeps the points within `delta` of it ordered by y (the pattern of [Sweep Line](../Sweep_Line/), not implemented for this problem here), if you need other trade-offs.
 
 ## Closest Pair vs. Alternatives
 

@@ -15,6 +15,34 @@ Before v1.0.0:
 
 Changes on `master` that are not in a release yet.
 
+## [v0.11.0] - 2026-12-01
+
+Eight new topics on range queries, stream summaries, geometry and error detection, and scrolling pictures that a keyboard can reach.
+
+### Added
+
+- **Eight new topics, bringing the repository to 177.** Each has Python, C++ and Go code with tests (the C++ and Go tests pin outputs computed by the Python code), READMEs, an article with checked practice problems, and a visualization whose tracer is pinned to the Python code by golden fixtures (eleven new visualizations, 224 in all):
+  - **Persistent Segment Tree**: an update copies one root-to-leaf path, so every earlier version stays queryable, and one version per prefix over the compressed values gives the k-th smallest of any range. ([0b8b9f4](https://github.com/snykk/dsa-playground/commit/0b8b9f4ff58cb9d2f211d5c9f7c01bbaf6abe675))
+  - **Wavelet Tree**: a static array sorted one bit at a time, with a prefix count of the bits on every level, answers the k-th smallest of a range and how many values of a range fall in a value range, in O(log sigma). ([b720187](https://github.com/snykk/dsa-playground/commit/b7201870314e21981b6d42df85b766919f822c0f))
+  - **Count-Min Sketch**: rows of counters estimate how often each item came in a stream, in fixed memory and never too low, with conservative update and merging. ([d6607a3](https://github.com/snykk/dsa-playground/commit/d6607a3b913f9131abc0a68297b600dbd38eb630))
+  - **HyperLogLog**: registers keep the longest run of leading zeros in the hashes routed to them, and a harmonic mean turns them into a count of distinct items within about 1.04 / sqrt(m), with linear counting at small counts and merging. ([05e3d47](https://github.com/snykk/dsa-playground/commit/05e3d47c35ef8be44da19f0c045dc4cc8e59ca87))
+  - **Polygon Area and Point in Polygon**: twice the signed area by the shoelace formula, and inside, outside or on the boundary by ray casting and the winding number, exact with integer coordinates. ([5a56e8b](https://github.com/snykk/dsa-playground/commit/5a56e8ba0699bf33cd57e0eb6bcb6ccdf753a498))
+  - **Sweep Line**: events sorted by x and an ordered status, to find whether any two segments intersect in O(n log n) (Shamos-Hoey) and the area of a union of rectangles with a segment tree. ([6cadd5b](https://github.com/snykk/dsa-playground/commit/6cadd5b948f8324ea0f4909698ae795d0a902510))
+  - **Hamming Code**: parity bits whose failing checks spell the position of one flipped bit, and SECDED, which also detects two. ([83174d6](https://github.com/snykk/dsa-playground/commit/83174d6329e77e5db5f15305315e35ab469a7455))
+  - **Cyclic Redundancy Check**: the remainder of a division over GF(2), bitwise for nine standard CRCs and with a 256-entry table for CRC-32, the bursts it always detects, and the four appended bytes that give a message any CRC-32, which is why a CRC does not protect against deliberate changes. ([1de2887](https://github.com/snykk/dsa-playground/commit/1de2887faa3b418dadb8e5e4ef2a9cc4b67507de))
+
+### Changed
+
+- **The topic lists, overviews and the study guide include the new topics.** Pages that called a new topic missing or not implemented now link to it: Line Intersection and the Computational Geometry overview (a sweep for many segments) and Closest Pair of Points (a sweep line). The Segment Tree pages point to the persistent version, and Reed-Solomon to the Hamming code. ([a355291](https://github.com/snykk/dsa-playground/commit/a35529120bafb93473203f01177ca5a2cbc19d00), [0b8b9f4](https://github.com/snykk/dsa-playground/commit/0b8b9f4ff58cb9d2f211d5c9f7c01bbaf6abe675), [6cadd5b](https://github.com/snykk/dsa-playground/commit/6cadd5b948f8324ea0f4909698ae795d0a902510), [83174d6](https://github.com/snykk/dsa-playground/commit/83174d6329e77e5db5f15305315e35ab469a7455))
+
+### Fixed
+
+- **Scrolling pictures could not be reached from the keyboard.** At a phone width, a visualization wider than the screen scrolls inside its own box, and on 70 pages that box took no tab stop, so a keyboard could not scroll it. Every renderer's scrolling box now takes a tab stop while it hides part of the picture, and a test fails for any new one that does not. ([afa4ec4](https://github.com/snykk/dsa-playground/commit/afa4ec4d1cad4bd3416c0e88df72e53b49753d2a))
+- **Array figures in articles cut off longer values**, such as the Hash Table bucket "5, 9, 13" shown as "5, 9", and Fractional Knapsack's "60 / 10" shown as "60 /". A cell is now as wide as its value, and a row too wide for a phone scrolls inside the figure. ([b4d177c](https://github.com/snykk/dsa-playground/commit/b4d177c64eb8a1cff89ec111c7f6d34dc141c9b3))
+- **Faded points in the geometry visualizations had faded labels**, at 1.8:1 to 3.4:1 against the 4.5:1 that text needs, in Point, Line and Circle, Convex Hull and Closest Pair of Points. Only the dot fades now, and the labels measure at least 4.65:1 in both themes. ([008376a](https://github.com/snykk/dsa-playground/commit/008376a690d5b35fb69d1fbc780f0acb57824b98))
+- **Unbounded Knapsack linked a practice problem on HackerRank**, a judge the link check does not cover. Codeforces 189A, "Cut Ribbon", replaces it. ([b277414](https://github.com/snykk/dsa-playground/commit/b277414ecd039f87486b9e115eaaeebf634cc4aa))
+- **Algorithms/README.md said 81 topics** while its own table added up to 97. ([a355291](https://github.com/snykk/dsa-playground/commit/a35529120bafb93473203f01177ca5a2cbc19d00))
+
 ## [v0.10.0] - 2026-11-25
 
 Ten new topics on number theory, algebra, sorting and dynamic programming, and article text that fills the column.
@@ -345,6 +373,7 @@ Data structures and algorithms implemented in Python, C++ and Go.
 - **`make test`** runs the Python, C++ and Go suites, and GitHub Actions CI runs them on every push.
 - **STUDY_GUIDE.md**: a structured learning path.
 
+[v0.11.0]: https://github.com/snykk/dsa-playground/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/snykk/dsa-playground/compare/v0.9.0...v0.10.0
 [v0.9.0]: https://github.com/snykk/dsa-playground/compare/v0.8.1...v0.9.0
 [v0.8.1]: https://github.com/snykk/dsa-playground/compare/v0.8.0...v0.8.1

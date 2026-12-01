@@ -2,7 +2,9 @@ import { CLOSEST_CODE, closestTrace, parseClosest } from '../algorithms/closestP
 import { GRAHAM_CODE, grahamTrace, JARVIS_CODE, jarvisTrace, parseHullPoints } from '../algorithms/convexHull';
 import { LI_CODE, liTrace, parseLi, type LiOp } from '../algorithms/lineIntersection';
 import { parsePlc, PLC_CODE, plcTrace, type PlcOp, type XY } from '../algorithms/pointLineCircle';
+import { parsePolygon, POLYGON_CODE, polygonTrace, type PolygonInput } from '../algorithms/polygon';
 import { CALIPER_CODE, calipersTrace, parseCalipers, type CaliperInput } from '../algorithms/rotatingCalipers';
+import { parseRectangles, parseSweepSegments, rectangleUnionTrace, SHAMOS_HOEY_CODE, shamosHoeyTrace, UNION_CODE, type Rect } from '../algorithms/sweepLine';
 import type { Example, VizSpec } from '../core/types';
 import { PlaneView, stabilizePlane, type PlaneState } from '../renderers/PlaneView';
 import { SYM } from '../ui/symbols';
@@ -102,6 +104,55 @@ export const lineIntersectionSpec: VizSpec<LiOp[], PlaneState> = {
     { role: 'muted', label: 'zero orientation: collinear' },
   ],
   complexity: { time: 'O(1) per pair', space: 'O(1)' },
+};
+
+/* ---------- polygon area and point in polygon ---------- */
+
+function randomPolygonInput(): string {
+  const n = rint(3, 8);
+  let poly: XY[] = Array.from({ length: n }, (): XY => [rint(-5, 5), rint(-5, 5)]);
+  if (Math.random() < 0.6) {
+    // Distinct points by angle around their mean: usually a simple polygon.
+    const uniq = [...new Map(poly.map((p) => [`${p[0]},${p[1]}`, p])).values()];
+    const cx = uniq.reduce((s, p) => s + p[0], 0) / uniq.length;
+    const cy = uniq.reduce((s, p) => s + p[1], 0) / uniq.length;
+    poly = uniq.sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+  }
+  const points: XY[] = [pick(poly), ...Array.from({ length: rint(1, 2) }, (): XY => [rint(-5, 5), rint(-5, 5)])];
+  const text = (ps: XY[]) => ps.map((p) => `(${p[0]},${p[1]})`).join(' ');
+  return `${text(poly)}; points ${text(points)}`;
+}
+
+export const polygonSpec: VizSpec<PolygonInput, PlaneState> = {
+  id: 'polygon-area-and-point-in-polygon',
+  title: 'Polygon Area and Point in Polygon',
+  inputKind: 'polygon',
+  inputLabel: 'Polygon and points',
+  inputHelp:
+    'The vertices in order as (x, y), then a semicolon and the points to locate: "(0,0) (4,0) (4,4) (0,4); points (2,2) (4,1)". ' +
+    'Whole numbers from -9999 to 9999; 1 to 12 vertices (repeated, collinear and self-crossing ones are fine) and up to 4 points.',
+  examples: [
+    { label: 'L-shape: area 12, a ray along an edge', value: '(0,0) (4,0) (4,2) (2,2) (2,4) (0,4); points (1,2) (3,2) (5,2)' },
+    { label: 'Rays through vertices (half-open rule)', value: '(2,0) (4,2) (2,4) (0,2); points (1,2) (-1,2) (-1,0) (-1,4)' },
+    { label: 'Pentagram: the two rules disagree', value: '(0,5) (-3,-4) (5,1) (-5,1) (3,-4); points (0,0) (0,4) (-1,-1)' },
+    { label: 'Clockwise triangle, area 2.5', value: '(1,2) (3,1) (0,0); points (1,1) (3,1)' },
+    { label: 'Figure eight: zero area, two loops', value: '(0,0) (4,4) (4,0) (0,4); points (1,2) (3,2) (2,2)' },
+    { label: 'Degenerate: a flat polygon', value: '(0,0) (2,0) (4,0) (4,0); points (3,0) (5,0) (1,1)' },
+  ],
+  randomInput: randomPolygonInput,
+  parse: parsePolygon,
+  trace: (input) => stabilizePlane(polygonTrace(input).frames),
+  render,
+  pseudocode: POLYGON_CODE,
+  legend: [
+    { role: 'compare', label: 'a positive shoelace term; an edge crossing the ray going up (+1)' },
+    { role: 'active', label: 'a negative shoelace term; an edge crossing the ray going down (-1); a point the rules disagree on' },
+    { role: 'done', label: 'the point being tested, the edge being examined, a point on the boundary' },
+    { role: 'good', label: `inside by both rules (${SYM.check})` },
+    { role: 'bad', label: `outside by both rules (${SYM.cross})` },
+    { role: 'muted', label: 'an edge decided by comparisons alone, without a cross product' },
+  ],
+  complexity: { time: 'O(n) for the area, O(n) per point', space: 'O(1) in C++ and Go; O(n) for the checked copy in Python' },
 };
 
 /* ---------- convex hull ---------- */
@@ -244,4 +295,89 @@ export const closestPairSpec: VizSpec<XY[], PlaneState> = {
     { role: 'bad', label: `ValueError: fewer than two points (${SYM.cross})` },
   ],
   complexity: { time: 'O(n log n): sort once, linear work per level', space: 'O(n)' },
+};
+
+/* ---------- sweep line ---------- */
+
+function randomSweepSegments(): string {
+  const n = rint(3, 7);
+  const out: string[] = [];
+  for (let k = 0; k < n; k++) {
+    const x = rint(0, 9);
+    const y = rint(0, 9);
+    const r = Math.random();
+    const end = r < 0.15 ? `(${x},${rint(0, 9)})` : r < 0.5 ? `(${x + rint(1, 4)},${y + rint(-2, 2)})` : pt(0, 9);
+    out.push(`(${x},${y}) ${end}`);
+  }
+  return out.join('; ');
+}
+
+export const shamosHoeySpec: VizSpec<Array<[XY, XY]>, PlaneState> = {
+  id: 'sweep-line-segments',
+  title: 'Sweep Line: Segment Intersection (Shamos-Hoey)',
+  inputKind: 'sweep-segments',
+  inputLabel: 'Segments',
+  inputHelp:
+    'Segments as two points each, separated by semicolons: "(0,0) (8,4); (0,3) (3,2)". Whole numbers from -9999 to 9999; 1 to 8 segments. ' +
+    'Vertical segments, segments of length 0, shared ends, overlaps and repeats are all fine: segments are closed, so touching counts.',
+  examples: [
+    { label: 'Found at a removal (README trace)', value: '(0,0) (8,4); (0,3) (3,2); (1,6) (8,1)' },
+    { label: 'No two meet: all 2n events', value: '(0,0) (5,1); (1,3) (6,4); (2,6) (4,5); (3,2) (7,2); (5,5) (8,7); (6,0) (8,1)' },
+    { label: 'Touching end to start counts', value: '(0,0) (2,2); (2,2) (4,0); (1,4) (5,4)' },
+    { label: 'A vertical segment and a point', value: '(0,1) (6,1); (3,-1) (3,4); (5,3) (5,3); (1,5) (6,5)' },
+    { label: 'Collinear overlap', value: '(0,0) (4,2); (2,1) (6,3); (0,3) (6,4)' },
+    { label: 'A crossing far right, found at once', value: '(0,0) (9,6); (0,2) (9,5); (2,7) (4,9)' },
+  ],
+  randomInput: randomSweepSegments,
+  parse: parseSweepSegments,
+  trace: (segments) => stabilizePlane(shamosHoeyTrace(segments).frames),
+  render,
+  pseudocode: SHAMOS_HOEY_CODE,
+  legend: [
+    { role: 'active', label: 'the segment of the current event, inserted or removed' },
+    { role: 'compare', label: 'the two neighbours being tested' },
+    { role: 'done', label: 'in the status: the sweep line crosses it (dots mark the heights)' },
+    { role: 'bad', label: `an intersecting pair and a point they share (${SYM.cross})` },
+    { role: 'idle', label: 'dashed: not reached yet; the dashed vertical line is the sweep line' },
+    { role: 'muted', label: 'removed: left behind by the line' },
+  ],
+  complexity: { time: 'O(n log n): 2n events, O(log n) per status operation, at most 3n pair tests', space: 'O(n)' },
+};
+
+function randomRectangles(): string {
+  return Array.from({ length: rint(2, 5) }, () => {
+    const x = rint(0, 7);
+    const y = rint(0, 7);
+    return `(${x},${y}) (${x + rint(0, 4)},${y + rint(0, 4)})`;
+  }).join('; ');
+}
+
+export const rectangleUnionSpec: VizSpec<Rect[], PlaneState> = {
+  id: 'sweep-line-rectangles',
+  title: 'Sweep Line: Union of Rectangles',
+  inputKind: 'sweep-rectangles',
+  inputLabel: 'Rectangles',
+  inputHelp:
+    'Rectangles as the lower-left and the upper-right corner, separated by semicolons: "(0,0) (4,3); (2,1) (6,4)". Whole numbers from -9999 to 9999; 1 to 6 rectangles. ' +
+    'Width 0 and height 0 are fine; corners in the wrong order show the ValueError.',
+  examples: [
+    { label: 'Three rectangles (README trace): area 23', value: '(0,0) (4,3); (2,1) (6,4); (1,2) (3,5)' },
+    { label: 'Nested and touching', value: '(0,0) (4,4); (1,1) (2,2); (4,0) (6,4)' },
+    { label: 'A plus sign: the overlap counts once', value: '(0,1) (3,2); (1,0) (2,3)' },
+    { label: 'Width 0 and height 0 add nothing', value: '(1,0) (1,5); (0,0) (2,2); (0,1) (9,1)' },
+    { label: 'Corners swapped: ValueError', value: '(3,0) (1,4)' },
+  ],
+  randomInput: randomRectangles,
+  parse: parseRectangles,
+  trace: (rects) => stabilizePlane(rectangleUnionTrace(rects).frames),
+  render,
+  pseudocode: UNION_CODE,
+  legend: [
+    { role: 'active', label: 'an open rectangle; the covered intervals on the sweep line' },
+    { role: 'compare', label: 'the slab just added: covered length times width' },
+    { role: 'done', label: 'the union so far, left of the line' },
+    { role: 'idle', label: 'a rectangle not yet open (dashed) or closed (solid)' },
+    { role: 'bad', label: `ValueError: x1 > x2 or y1 > y2 (${SYM.cross})` },
+  ],
+  complexity: { time: 'O(n log n): 2n events, O(log n) tree nodes per update', space: 'O(n)' },
 };

@@ -1,9 +1,15 @@
 ---
 category: Algorithms/Coding_Theory
 title: Coding Theory
-lead: Coding theory protects data from accidents such as scratches, noise and lost packets. The two topics pair up. The Galois field GF(2^8) is the arithmetic on bytes, and the Reed-Solomon code runs on that arithmetic to repair corrupted bytes.
-updated: 2026-11-15
+lead: Coding theory protects data from accidents such as scratches, noise and lost packets. The Hamming code fixes one flipped bit per block with parity, and a cyclic redundancy check detects damage with a polynomial remainder. The Galois field GF(2^8) is the arithmetic on bytes, and the Reed-Solomon code runs on it to repair corrupted bytes.
+updated: 2026-11-28
 facts:
+  - label: Hamming code
+    value: 1 bit per block
+    hint: corrected; SECDED also detects 2
+  - label: CRC-32
+    value: bursts of up to 32 bits
+    hint: always detected; check value 0xCBF43926
   - label: Field size
     value: '256'
     hint: GF(2^8), one element per byte
@@ -18,6 +24,10 @@ facts:
     value: n-k erasures
     hint: the budget is e + 2v <= n-k
 contents:
+  - folder: Hamming_Code
+    note: Parity bits whose failing checks spell the position of one flipped bit; SECDED adds a bit that also detects two.
+  - folder: Cyclic_Redundancy_Check
+    note: The remainder of dividing the message by a generator over GF(2). It detects every burst of up to r bits, bitwise or with a 256-entry table for CRC-32.
   - folder: Galois_Field
     note: The arithmetic. Add is XOR, multiply and divide are table lookups, and every nonzero byte has an inverse.
   - folder: Reed_Solomon
@@ -25,17 +35,24 @@ contents:
 prerequisites:
   - Algorithms/Mathematical_Algorithms/Number_Theory/Modular_Arithmetic
 related:
+  - Problem_Patterns/Bit_Manipulation
   - Algorithms/Mathematical_Algorithms/Advanced_Math/Fast_Fourier_Transform
   - Algorithms/Mathematical_Algorithms/Number_Theory
 ---
 
 ## The problem
 
-A noisy channel changes some bytes of a message. A checksum tells you that something changed. An error-correcting code adds enough redundancy to tell you what changed and to fix it.
+A noisy channel changes some bits or bytes of a message. A checksum tells you that something changed. An error-correcting code adds enough redundancy to tell you what changed and to fix it.
 
-Reed-Solomon does this with polynomials over a finite field. It needs arithmetic in which any two bytes can be added, subtracted, multiplied and divided, and the result is always a byte again. Ordinary integer arithmetic does not do that, because bytes overflow and most have no inverse mod 256. GF(2^8) does, so the two topics belong together:
+The Hamming code does it for one flipped bit with nothing but parity: each parity bit checks the positions whose index has one particular bit set, so the checks that fail spell the position of the flip in binary. SECDED adds one more parity bit over the whole word, which tells one flip from two.
 
-- **Galois Field** builds the arithmetic.
+A cyclic redundancy check does not correct anything: it reads the message as a polynomial over GF(2), divides it by a fixed generator and sends the remainder along. A receiver that finds another remainder knows the data changed, and a generator of degree `r` guarantees that every burst of up to `r` flipped bits shows. CRC-32, the one zlib and Ethernet use, is that division with 32 check bits, done one byte at a time with a table.
+
+Reed-Solomon repairs whole bytes, several at a time, with polynomials over a finite field. It needs arithmetic in which any two bytes can be added, subtracted, multiplied and divided, and the result is always a byte again. Ordinary integer arithmetic does not do that, because bytes overflow and most have no inverse mod 256. GF(2^8) does. So the topics come in this order:
+
+- **Hamming Code** comes first: it needs only XOR, and it shows the syndrome, the number that names an error, in its simplest form.
+- **Cyclic Redundancy Check** comes next: still only XOR, but on polynomials over GF(2), the same polynomials the field below is built from.
+- **Galois Field** builds the arithmetic on bytes.
 - **Reed-Solomon** encodes and decodes with it. Python and C++ reuse the Galois Field topic directly, and Go carries its own minimal copy.
 
 ## At a glance
@@ -43,6 +60,8 @@ Reed-Solomon does this with polynomials over a finite field. It needs arithmetic
 <DataTable
   columns={['Topic', 'Role', 'Key property', { label: 'Cost', kind: 'mono' }]}
   rows={[
+    ['Hamming Code', 'single-bit error correction', 'the XOR of the positions holding a 1 names the flipped bit; SECDED also detects two flips', 'encode and decode O(n), one pass'],
+    ['Cyclic Redundancy Check', 'error detection', 'an error goes unseen only when the generator divides it: never one flip or a burst of up to r bits', 'O(n) register steps; CRC-32 one lookup per byte'],
     ['Galois Field', 'byte arithmetic with no overflow', 'add is XOR; every nonzero element has an inverse', 'O(1) per operation after an O(256) setup'],
     ['Reed-Solomon', 'error and erasure correction', 'corrects floor((n-k)/2) unknown errors, or n-k known erasures', 'decode O(n (n-k))'],
   ]}
@@ -50,9 +69,9 @@ Reed-Solomon does this with polynomials over a finite field. It needs arithmetic
 
 ## See it side by side
 
-The field comes first, because the code is built on it: in the Galois Field tab, **AES vector 0x53 x 0xCA** multiplies two bytes with the log and exp tables and again with shift-and-add, and **Exponents wrap at 255** shows division walking back around the ring of powers. The Reed-Solomon visualization shows the whole decode: syndromes, Berlekamp-Massey, the search for error positions and the repair. Its input names the code and the damage: `n=7 k=5 msg=2,3,5,7,11 err=5:99`. Start with **README trace**, then try **Erasures double the power** (`era=2,5`) and **Same damage, no positions** (`err=2:0,5:0`) to see the same two damaged bytes handled once with known positions and once without.
+Start with the Hamming code: **README trace** encodes `1011`, flips position 5 and lights the two groups whose checks fail, 1 and 4, which add up to 5. **Two flips fool plain Hamming** shows the decoder flipping a third bit, and **SECDED catches two** shows the overall parity bit refusing to guess. In the Cyclic Redundancy Check tab, **README trace** slides the generator `1011` under the message `11010011101100` and leaves the remainder `100`, and **CRC-32 of 123456789** walks the table-driven CRC-32 byte by byte to `0xCBF43926`. Then the field, because Reed-Solomon is built on it: in the Galois Field tab, **AES vector 0x53 x 0xCA** multiplies two bytes with the log and exp tables and again with shift-and-add, and **Exponents wrap at 255** shows division walking back around the ring of powers. The Reed-Solomon visualization shows the whole decode: syndromes, Berlekamp-Massey, the search for error positions and the repair. Its input names the code and the damage: `n=7 k=5 msg=2,3,5,7,11 err=5:99`. Start with **README trace**, then try **Erasures double the power** (`era=2,5`) and **Same damage, no positions** (`err=2:0,5:0`) to see the same two damaged bytes handled once with known positions and once without.
 
-<ArticleViz ids={['galois-field', 'reed-solomon']} />
+<ArticleViz ids={['hamming-code', 'cyclic-redundancy-check', 'galois-field', 'reed-solomon']} />
 
 ## The field inside one decode
 
@@ -77,6 +96,9 @@ Division in the locate step is a lookup: the field divides by multiplying with a
 <DataTable
   columns={['Operation', { label: 'Time', kind: 'mono' }, { label: 'Space', kind: 'mono' }, 'Note']}
   rows={[
+    ['Hamming encode, decode', 'O(n)', 'O(n)', 'one pass over the n-bit word'],
+    ['CRC, bitwise', 'O(n)', 'O(1)', 'one register step per bit, 8 per byte'],
+    ['CRC-32, table-driven', 'O(n)', 'O(256)', 'one lookup per byte in a table built once'],
     ['Field setup', 'O(256)', 'O(256)', 'once: the log and antilog tables'],
     ['Add, subtract', 'O(1)', 'O(1)', 'XOR'],
     ['Multiply, divide, inverse', 'O(1)', 'O(1)', 'two or three table lookups'],
@@ -89,6 +111,8 @@ Division in the locate step is a lookup: the field divides by multiplying with a
 <DataTable
   columns={['Situation', 'Read', 'Why']}
   rows={[
+    ['Rare, independent bit flips, as in memory', 'Hamming Code, SECDED', 'one flip corrected and two detected with r + 1 check bits'],
+    ['You only need to know that a frame or a file changed', 'Cyclic Redundancy Check', 'r check bits catch every burst of up to r bits; it detects and does not repair'],
     ['You want the arithmetic behind AES, RAID-6 or QR codes', 'Galois Field', 'bytes as polynomials over GF(2), reduced by a fixed polynomial'],
     ['You want to repair corrupted bytes', 'Reed-Solomon', 'parity bytes plus a decoder that finds positions and values'],
     ['You know which bytes are bad', 'Reed-Solomon, erasures', 'each erasure costs one parity byte, an unknown error costs two'],
@@ -98,6 +122,8 @@ Division in the locate step is a lookup: the field divides by multiplying with a
 
 ## Applications
 
+- **ECC memory.** SECDED Hamming codes correct one flipped bit in a memory word and report two.
+- **Files and frames.** zlib, gzip, PNG and Ethernet append a CRC-32 to detect damage.
 - **QR codes and optical discs.** Reed-Solomon parity lets a damaged symbol or a scratched disc still read.
 - **RAID-6.** Two parity blocks survive two lost disks, which is erasure decoding.
 - **Deep-space links.** The RS(255, 223) code corrects 16 bytes per block.
@@ -106,6 +132,8 @@ Division in the locate step is a lookup: the field divides by multiplying with a
 ## Common mistakes
 
 <Callout tone="warning" title="Watch out for these">
+- **Trusting plain Hamming with two flips.** It reports a correction at the XOR of the two positions and returns wrong data; SECDED reports a double error instead.
+- **Treating a CRC as a security check.** It is linear: four appended bytes give any message any CRC-32.
 - **Treating GF(2^8) as integers mod 256.** Addition is XOR, not a sum with wrap-around, and multiplication reduces by the field polynomial.
 - **Confusing bytes with bits.** RS(255, 223) corrects 16 bytes, so 17 bit errors in 17 different bytes defeat it.
 - **Exceeding the budget.** Erasures `e` and unknown errors `v` must satisfy `e + 2v <= n-k`. Past it, the decoder raises `DecodeError` in almost every case, but a heavy pattern can rarely look like a different valid codeword, and the code cannot detect that.
@@ -126,6 +154,6 @@ Division in the locate step is a lookup: the field divides by multiplying with a
     The field polynomial is `0x11B` with `alpha = 3`, `fcr` defaults to 0, and `n` must be at most 255. The code is RS(n, k) with `n - k` parity bytes.
   </FaqItem>
   <FaqItem question="In what order should I read the topics?">
-    Galois Field first, because every Reed-Solomon step is an operation in it. Then Reed-Solomon.
+    Hamming Code first: it needs only parity and introduces the syndrome. Then the Cyclic Redundancy Check, polynomial division over GF(2). Then Galois Field, because every Reed-Solomon step is an operation in it. Then Reed-Solomon.
   </FaqItem>
 </Faq>

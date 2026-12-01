@@ -1,5 +1,6 @@
 import type { Role } from '../core/types';
 import { Cell } from '../ui/atoms/Cell';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { CellGrid, CellRow, IndexRow } from '../ui/molecules/CellRow';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import './OpenAddressingTable.css';
@@ -31,9 +32,10 @@ const DOWN = String.fromCodePoint(0x2193);
  * Tombstones are hatched; the tracer decides every role.
  */
 export function OpenAddressingTable({ state }: { state: ProbeTableState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { label, slots, probe, probeRole, strips } = state;
   return (
-    <div className="oa-table">
+    <div className="oa-table" ref={scrollRef}>
       <CellGrid label={label}>
         <IndexRow count={slots.length} wide label="slot" />
         <CellRow label="probe" wide shift={probe ?? 0}>

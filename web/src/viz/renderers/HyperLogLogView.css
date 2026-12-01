@@ -1,0 +1,32 @@
+/* HyperLogLogView organism: the current hash, split into index bits and the rest, above the registers. */
+.hll-view {
+  min-width: 0;
+}
+.hll-scroll {
+  overflow-x: auto;
+  padding: 10px 0 4px;
+}
+/* The grid grows with a long run of zeros, so the scroller's ResizeObserver (useScrollStop) sees it. */
+.hll-scroll > .cells {
+  width: max-content;
+}
+/* Row labels and cells narrow enough that the 12 hash bits and a row of eight registers fit a
+ * 390px phone without scrolling. */
+.hll-view .cells-label {
+  width: 44px;
+}
+.hll-view .cell {
+  width: 24px;
+}
+.hll-hash .cell {
+  width: 15px;
+}
+/* The cut between the index bits and the rest of the hash. */
+.hll-cut {
+  flex: none;
+  width: 2px;
+  height: 24px;
+  margin: 0 1px;
+  border-radius: 1px;
+  background: var(--text-3);
+}

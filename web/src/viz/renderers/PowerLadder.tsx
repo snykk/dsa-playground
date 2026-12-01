@@ -1,5 +1,6 @@
 import type { Frame } from '../core/types';
 import type { PowState } from '../algorithms/modularExponentiation';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import '../ui/roles.css';
 import { monoW, StableStrips, stripSlots, SvgTable, tableHeight, tableWidth } from './numberTheoryShared';
 import './PowerLadder.css';
@@ -36,6 +37,7 @@ export function stabilizePower(frames: Array<Frame<PowState>>): Array<Frame<PowS
  * window around the row being worked on.
  */
 export function PowerLadder({ state }: { state: PowState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const layout = state.layout ?? { slots: Math.max(1, ...state.bits.map((b) => b.slot + 1)), rows: state.table.rows.length, cols: state.table.columns.map((c) => c.length) };
   const fieldRight = LABEL_W + 4 + layout.slots * CW;
   const bitsW = fieldRight + DIV + DROPPED * CW;
@@ -61,7 +63,7 @@ export function PowerLadder({ state }: { state: PowState }) {
 
   return (
     <div className="pl-wrap">
-      <div className="pl-scroll">
+      <div className="pl-scroll" ref={scrollRef}>
         <svg className="nt-svg power-ladder" viewBox={`0 0 ${width} ${height}`} style={{ width, maxWidth: '100%', minWidth: Math.min(width, 440) }} role="img" aria-label={describe}>
           <text className="nt-label pl-rowlabel" x={LABEL_W - 4} y={TOP + BH / 2}>
             exponent

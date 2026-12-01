@@ -1,5 +1,6 @@
 import type { Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
@@ -118,6 +119,7 @@ function Cells({ x, y, cells, names }: { x: number; y: number; cells: Array<TdCe
  * chains a path uses), a key names the cells once, and totals such as max_sum sit at the top.
  */
 export function TreeDpView({ state }: { state: TreeDpState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const g = treeDpGeometry(state);
   const totals = state.totals ?? [];
   let tx = g.width - PAD;
@@ -132,7 +134,7 @@ export function TreeDpView({ state }: { state: TreeDpState }) {
     })
     .reverse();
   return (
-    <div className="td-wrap">
+    <div className="td-wrap" ref={scrollRef}>
       <svg className="td-view" viewBox={`0 0 ${g.width} ${g.height}`} style={{ width: g.width, maxWidth: '100%' }} role="img" aria-label={state.label}>
         <g className="td-key">
           <text className="td-keylabel" x={PAD} y={14}>

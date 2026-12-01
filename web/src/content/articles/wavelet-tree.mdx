@@ -1,0 +1,268 @@
+---
+topic: Data_Structures/Non_Linear/Trees/Wavelet_Tree
+title: Wavelet Tree
+lead: A wavelet tree sorts a static array one bit at a time and keeps, on every level, the bits it sorted by and a prefix count of them. A query follows its range down the ceil(log2 sigma) levels, reading four counts per level and walk, so the k-th smallest of a range and the number of values in [lo, hi] cost O(log sigma).
+level: Advanced
+updated: 2026-11-28
+facts:
+  - label: Query
+    value: O(log sigma)
+    hint: 4 prefix counts per level and walk
+  - label: Levels
+    value: ceil(log2 sigma)
+    hint: sigma = number of distinct values
+  - label: Build
+    value: O(n log sigma)
+    hint: after an O(n log n) sort for the alphabet
+  - label: Space per level
+    value: n bits + n + 1 counts
+    hint: 8.5 MB in C++ for 10^5 distinct values
+  - label: Updates
+    value: none
+    hint: a static array
+    tone: warn
+properties:
+  - { label: Online k-th smallest in a range, value: true }
+  - { label: Counts the values of a range in a value range, value: true }
+  - { label: Needs the queries in advance, value: false }
+  - { label: Point updates, value: false }
+prerequisites:
+  - Problem_Patterns/Coordinate_Compression
+related:
+  - Data_Structures/Non_Linear/Trees/Persistent_Segment_Tree
+  - Data_Structures/Non_Linear/Trees/Segment_Tree
+  - Algorithms/Sorting/Merge_Sort
+  - Data_Structures/Non_Linear/Trees/Fenwick_Tree
+  - Algorithms/Advanced_Algorithms/Specialized_Techniques/Mos_Algorithm
+  - Algorithms/Randomized_Algorithms/Randomized_Quickselect
+---
+
+## How it works
+
+Think of a quicksort that always splits the values at the middle of their codes and never forgets where each value went. The root holds the whole array; each value goes to the left child if it is in the smaller half and to the right child otherwise, keeping its order, and each child splits again. Instead of the values, every level keeps **one bit per value, 0 for the smaller half and 1 for the larger**, and a prefix count of the 0 bits. Those are enough to follow any range down: the values of a range that go left sit together in the left child, right after the 0 bits that come before the range in its node.
+
+<Steps>
+  <Step title="Compress the values">
+    `alphabet = sorted(set(values))`, and the code of a value is its position there, `0..sigma-1`. A code takes `height = ceil(log2 sigma)` bits, 0 when there is at most one distinct value. Level `d` reads bit `height - 1 - d`: the top bit first.
+  </Step>
+  <Step title="Write the bits and count the zeros">
+    All nodes of a level sit side by side in one row of `n` positions. `bits[d][i]` is the bit of the value at position `i` of row `d`, and `zeros[d][i]` counts the 0 bits among positions `0..i-1`, `n + 1` counts per level.
+  </Step>
+  <Step title="Split every node stably">
+    The next row holds, for each node in turn, its values with bit 0 in their order, then its values with bit 1 in their order. So row `d` is the array stably sorted by the top `d` bits of the codes, and a node is a contiguous run of its row.
+  </Step>
+</Steps>
+
+`WaveletTree([3, 1, 4, 1, 5, 9, 2, 6])` has `alphabet = [1, 2, 3, 4, 5, 6, 9]`, so `sigma = 7`, `height = 3` and the codes are `[2, 0, 3, 0, 4, 6, 1, 5]`. The three levels, the same in Python, C++ and Go:
+
+<DataTable
+  columns={['Level', { label: 'Reads', kind: 'mono' }, { label: 'Row, by node', kind: 'mono' }, { label: 'bits', kind: 'mono' }, { label: 'zeros', kind: 'mono' }]}
+  rows={[
+    ['0', 'bit 2', '[3 1 4 1 5 9 2 6]', '0 0 0 0 1 1 0 1', '0 1 2 3 4 4 4 5 5'],
+    ['1', 'bit 1', '[3 1 4 1 2] [5 9 6]', '1 0 1 0 0 0 1 0', '0 0 1 1 2 3 4 4 5'],
+    ['2', 'bit 0', '[1 1 2] [3 4] [5 6] [9]', '0 0 1 0 1 0 1 0', '0 1 2 2 3 3 4 4 5'],
+    ['bottom', '', '[1 1] [2] [3] [4] [5] [6] [9]', '', ''],
+  ]}
+  caption="On level 1 the node [5 9 6] sends 5 and 6 left (codes 100 and 101) and 9 right (110), keeping 5 before 6. The bottom row is the array sorted, equal values in their order in the array. Code 7 does not occur, so 9 has no sibling."
+/>
+
+<Callout title="One step down">
+A walk keeps its node as positions `[node_lo, node_hi)` of a row. The node sends `zeros[node_hi] - zeros[node_lo]` values left, so its right child starts at `node_mid = node_lo + zeros[node_hi] - zeros[node_lo]`. A position `p` with `z = zeros[p] - zeros[node_lo]` zeros before it in the node lands at `node_lo + z` in the left child, or at `node_mid + (p - node_lo - z)` in the right child. Every query is one or two walks of these steps, reading 4 counts per level: both ends of the node and both ends of the range.
+</Callout>
+
+## See it in action
+
+The visualization follows the Python code. It builds the levels one by one: each row shows the values with their bits, the prefix counts of zeros at the boundaries between them and a bracket under every node, and lines carry each value to its place one level down. Then each query walks down: the shaded band is its range on every level, the counts it reads are coloured, and in a k-th query the blue cells are the values with bit 0 it counts. Run **The k-th smallest and a count (README)** to see the walks of the worked example below, and **Empty value ranges** to see a count answered without a walk.
+
+<ArticleViz ids={['wavelet-tree']} />
+
+## Worked example
+
+`kth_smallest(2, 6, 3)` asks for the 3rd smallest of `a[2..6] = [4, 1, 5, 9, 2]`, which sorted is `[1, 2, 4, 5, 9]`. The walk starts with the range `[2, 7)` of the root `[0, 8)`:
+
+<DataTable
+  columns={['Level', 'Node', 'Range', 'Zeros in the range', 'k', 'Goes', 'New range']}
+  rows={[
+    ['0', '[0, 8), right child from 5', '[2, 7)', 'zeros[7] - zeros[2] = 5 - 2 = 3', '3 <= 3', 'left, bit 0', '[0 + 2, 0 + 5) = [2, 5)'],
+    ['1', '[0, 5), right child from 3', '[2, 5)', 'zeros[5] - zeros[2] = 3 - 1 = 2', '3 > 2', 'right, bit 1, k = 1', '[3 + 1, 3 + 2) = [4, 5)'],
+    ['2', '[3, 5), right child from 4', '[4, 5)', 'zeros[5] - zeros[4] = 3 - 3 = 0', '1 > 0', 'right, bit 1, k = 1', '[4, 5)'],
+  ]}
+  caption="The code is 011 = 3, so the answer is alphabet[3] = 4. On level 1 the range has one 1 bit before it in its node and two up to its end, so it lands at [3 + 1, 3 + 2) in the right child, which starts at 3."
+/>
+
+`count_range(1, 6, 2, 5)` counts the values of `a[1..6] = [1, 4, 1, 5, 9, 2]` that lie in `2..5`. The codes of those values run from `code_lo = 1` (value 2) to just below `code_hi = 5` (one past value 5), so the answer is the number of codes below 5 minus the number below 1, both counted on `[1, 7)`:
+
+<DataTable
+  columns={['Walk', 'Level 0', 'Level 1', 'Level 2', 'Result']}
+  rows={[
+    ['below code 5 = 101', 'bit 1: add the 4 that go left', 'bit 0: add nothing', 'bit 1: add the 1 that goes left', '5: the values 1, 4, 1, 5, 2'],
+    ['below code 1 = 001', 'bit 0', 'bit 0', 'bit 1: add the 2 that go left', '2: the two 1s'],
+  ]}
+  caption="5 - 2 = 3: the values 4, 5 and 2. Wherever the bound's bit is 1, every value of the range that goes left has a smaller code, so all of them count."
+/>
+
+## Pseudocode
+
+```text
+WaveletTree(values):
+    alphabet = sorted(set(values)); codes = position of each value in alphabet
+    height = ceil(log2(len(alphabet)))            # 0 when sigma <= 1
+    for d in 0 .. height - 1:                     # level d reads bit height - 1 - d
+        bits[d] = that bit of each code of the row
+        zeros[d] = prefix counts of the 0 bits     # n + 1 counts
+        row = per node: codes with bit 0, then codes with bit 1, each in order
+
+step(d, node_lo, node_hi, p, bit):                # where position p lands one level down
+    z = zeros[d][p] - zeros[d][node_lo]
+    node_mid = node_lo + zeros[d][node_hi] - zeros[d][node_lo]
+    return node_lo + z if bit == 0 else node_mid + (p - node_lo - z)
+
+kth_smallest(left, right, k):                     # IndexError, or ValueError for a bad k
+    lo, hi = left, right + 1; node = [0, n); code = 0
+    for d in 0 .. height - 1:
+        c = zeros[d][hi] - zeros[d][lo]           # values of the range with bit 0
+        if k <= c: bit = 0
+        else: bit = 1; k -= c; set bit height - 1 - d of code
+        lo, hi = step(lo, bit), step(hi, bit); node = that child
+    return alphabet[code]
+
+count_range(left, right, lo, hi):                 # 0 when no value lies in lo..hi, also lo > hi
+    return count_less(code_hi) - count_less(code_lo)
+
+count_less(c):                                    # codes below c in the range
+    for each level: if the bit of c is 1: count += zeros[hi] - zeros[lo]
+                    follow the bit of c
+```
+
+## Implementation
+
+Every language provides the same operations with the same results:
+
+- **`WaveletTree(values)`** (`NewWaveletTree` in Go) builds the alphabet and the levels.
+- **`kth_smallest(left, right, k)`** (`kthSmallest`, `KthSmallest`) returns the k-th smallest of `values[left..right]`, `k = 1` being the minimum and duplicates counting.
+- **`rank(value, end)`** counts `value` in `values[0..end-1]` and **`count_equal(left, right, value)`** (`countEqual`, `CountEqual`) in `values[left..right]`; a value that is not in the array counts 0 without a walk.
+- **`count_range(left, right, lo, hi)`** (`countRange`, `CountRange`) counts the values in `lo..hi`. A value range with `lo > hi` is empty and counts 0, like a range between two values of the array.
+- **`access(index)`** reads one value back from the bits, and **`to_list`** (`toVector`, `Values`) the whole array.
+- The levels are exposed for reading: `alphabet`, `bits` and `zeros` in Python, `alphabet()`, `bits()` and `zeros()` in C++, the fields `Alphabet`, `Bits` and `Zeros` in Go.
+
+**Errors.** An index outside `0..n-1`, `left > right` and an `end` outside `0..n` raise `IndexError` in Python, throw `std::out_of_range` in C++ and return an error wrapping `ErrIndex` in Go; they are checked first. A `k` outside `1..right-left+1` raises `ValueError`, throws `std::invalid_argument`, or wraps `ErrRank`.
+
+**No overflow.** The values are only compared and every count is at most n, so the 64-bit versions have nothing to report. The end of `lo..hi` is found with an upper bound on the alphabet instead of `hi + 1`, so the 64-bit extremes work as values and as bounds; the C++ and Go tests check them.
+
+**The same rows.** The C++ and Go tests pin the bits of every level of 7 arrays and 42 queries on 6 arrays, all computed by the Python code. The Python and C++ tests also build the Persistent Segment Tree's `RangeKthSmallest` on the same random arrays and compare every k-th answer; Go, which cannot import another module's `package main`, checks pinned answers that both Python structures gave.
+
+<TopicCode topic="Data_Structures/Non_Linear/Trees/Wavelet_Tree" />
+
+## Complexity analysis
+
+<ComplexityTable
+  rows={[
+    { case: 'Build', time: 'O(n log sigma)', space: 'height rows', when: 'After an O(n log n) sort for the alphabet: one stable partition of n codes per level, and its prefix counts.' },
+    { case: 'kth_smallest', time: 'O(log sigma)', space: 'O(1)', when: 'One walk, 4 counts read on each of the ceil(log2 sigma) levels.' },
+    { case: 'rank, count_equal', time: 'O(log sigma)', space: 'O(1)', when: 'A binary search for the code, then one walk of 4 counts per level.' },
+    { case: 'count_range', time: 'O(log sigma)', space: 'O(1)', when: 'Two binary searches, then at most two walks: at most 8 counts per level.' },
+    { case: 'access', time: 'O(log sigma)', space: 'O(1)', when: 'One position followed down: 3 counts and one bit per level.' },
+  ]}
+/>
+
+Counted with the Python code: for sigma 2, 3, 16 and 100 and n from 64 to 16384, every k-th query, rank and `count_equal` read exactly 4 counts on each of the `ceil(log2 sigma)` levels, the same for every n. Over sigma from 1 to 299 the number of levels was `ceil(log2 sigma)`.
+
+Measured once on 10<sup>5</sup> random values, about 10<sup>5</sup> of them distinct (17 levels), with the same random queries for each structure:
+
+<DataTable
+  columns={['Structure', { label: 'Build', kind: 'mono' }, { label: 'count_range', kind: 'mono' }, { label: 'k-th smallest', kind: 'mono' }]}
+  highlight={0}
+  rows={[
+    ['C++, wavelet tree', '0.03 s', '0.5 us', '0.24 us'],
+    ['C++, merge sort tree', '0.013 s', '0.75 us', '7 us, with a binary search'],
+    ['C++, persistent segment tree', '0.06 s', '', '0.54 us'],
+    ['Python, wavelet tree', '0.8 s', '30 us', '14 us'],
+    ['Python, merge sort tree', '0.14 s', '14 us', '170 us'],
+    ['Python, persistent segment tree', '1.5 s', '', '14 us'],
+  ]}
+  caption="us = microseconds per query. In Python the merge sort tree counts faster because its binary searches run in C; in C++, where both are compiled, the wavelet tree is faster at both queries. At 10^6 values in C++ (20 levels) a count took 2.7 us against 3.7, and the k-th queries of the wavelet and persistent trees about the same, 2.1 and 2.0 us."
+/>
+
+This code stores one count per position and level, 5 bytes per value and level in C++ (an `unsigned char` bit and an `int` count): 8.5 MB for the 17 levels above, against 14.4 MB for the merge sort tree's 1.8 million values and about 29 MB for the persistent tree's 1,800,001 nodes. A succinct wavelet tree packs the bits into machine words and keeps a count only every few words, which brings a level close to n bits.
+
+## Variants and comparisons
+
+<DataTable
+  columns={['Approach', { label: 'k-th smallest', kind: 'mono' }, { label: 'Count in [lo, hi]', kind: 'mono' }, 'Space', 'Notes']}
+  highlight={0}
+  rows={[
+    ['Wavelet tree', 'O(log sigma)', 'O(log sigma)', 'height rows of n bits and n + 1 counts', 'this code; static'],
+    ['Persistent segment tree', 'O(log sigma)', 'O(log sigma)', 'n(h + 1) nodes', 'two version queries per count; keeps versions and can keep sums'],
+    ['Merge sort tree', 'O(log sigma log^2 n)', 'O(log^2 n)', 'n(log2 size + 1) values', 'every block of a segment tree kept sorted'],
+    ['Offline sweep with a Fenwick tree', 'not directly', 'O(log sigma)', 'sigma + 1 counts', 'needs every query in advance'],
+    ['Sort the range', 'O(len log len)', 'O(len)', 'O(len)', 'one query only'],
+  ]}
+/>
+
+The merge sort tree answers a count by visiting at most two blocks per level of a segment tree and binary-searching each one twice; a merge sort tree written for the tests gave the same counts with at most `2 log2 n` blocks visited. Its k-th query needs a binary search over the values on top, which is why it is the slowest above. A common variant of the wavelet tree, the **wavelet matrix**, keeps no node boundaries: each level moves all values whose bit is 0 to the front of the next row, stably, so a k-th step reads only the counts at the two ends of the range, 2 per level instead of 4.
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'The k-th smallest, a value count and a value-range count of any range in O(log sigma), online.',
+    'The cost depends on the number of distinct values, not on n: 2 levels for the 4 letters of DNA.',
+    'Less memory than a persistent segment tree, and the bits alone can be packed into a succinct index.',
+    'The array itself can be dropped: access reads any value back from the bits.',
+  ]}
+  cons={[
+    'Static: a change to the array means a rebuild.',
+    'A count per position and level here, so it is not succinct without packed bitmaps.',
+    'Sums of values need a prefix sum per level as well, which this code does not keep.',
+    'In an interpreted language the walk is slower than a merge sort tree whose binary searches run in C.',
+  ]}
+/>
+
+## Applications
+
+- **Range order statistics**: the median or the k-th smallest of any window, online.
+- **Counting by value over positions**: the number of distinct values in `a[l..r]` is the number of positions `i` in the range whose previous occurrence `prev[i]` lies before `l`, one `count_range` on the array of `prev`.
+- **Frequent values**: a value that fills more than half of a range is its median, so a k-th query and a `count_equal` find it.
+- **Compressed text indexes**: a wavelet tree over the Burrows-Wheeler transform of a text answers the rank queries a backward search needs.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Forgetting the node's start.** The zeros before a position count from `zeros[node_lo]`, not from the start of the row.
+- **An unstable split.** The landing formula assumes each child keeps its values in their order.
+- **Comparing values instead of codes.** Map a query value with a binary search; one that is not in the array has rank 0.
+- **Computing `hi + 1`.** It overflows at the 64-bit maximum; use an upper bound on the alphabet.
+- **Walking for the code 2<sup>height</sup>.** When sigma is a power of two its bits beyond the top level are lost: count the whole range instead.
+- **The number of levels for an empty array.** `(sigma - 1).bit_length()` is 1 in Python when sigma is 0, so guard it.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why does the split have to be stable?">
+    Because a range is found again one level down by counting: the values of `left..right` that go left are exactly the 0 bits there, and they land right after the 0 bits that come before `left` in the node only if the split keeps their order.
+  </FaqItem>
+  <FaqItem question="Why compress the values first?">
+    The levels split codes bit by bit, so the number of levels is the number of bits of the largest code. With the codes `0..sigma-1` that is `ceil(log2 sigma)`, whatever the values are, and two values far apart cost no more than two neighbours.
+  </FaqItem>
+  <FaqItem question="Wavelet tree or persistent segment tree?">
+    Both answer the k-th smallest of a range in O(log sigma). The persistent tree also takes point updates as new versions and can keep sums, but it stores `n(h + 1)` nodes; the wavelet tree is static and smaller, and its k-th query was more than twice as fast at 10<sup>5</sup> values in the C++ measurements above, though about as fast at 10<sup>6</sup>.
+  </FaqItem>
+  <FaqItem question="What does lo > hi return?">
+    0. A value range with `lo > hi` holds no value, like a range that falls between two values of the array; only a bad index range is an error.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+From one count per index to online counting over a derived array.
+
+<PracticeProblems
+  problems={[
+    { name: 'Count of Smaller Numbers After Self', site: 'LeetCode 315', url: 'https://leetcode.com/problems/count-of-smaller-numbers-after-self/', idea: 'For each i < n - 1, count_range on the suffix after i up to nums[i] - 1; the last count is 0.' },
+    { name: 'Distinct Values Queries', site: 'CSES 1734', url: 'https://cses.fi/problemset/task/1734', idea: 'Build the tree over prev[i], the previous position of the same value; a[a..b] has as many distinct values as positions with prev[i] < a.' },
+    { name: 'Online Majority Element In Subarray', site: 'LeetCode 1157', url: 'https://leetcode.com/problems/online-majority-element-in-subarray/', idea: 'A majority is the median: take kth_smallest at the middle and check its count_equal against the threshold.' },
+    { name: 'Cut and Stick', site: 'Codeforces 1514D', url: 'https://codeforces.com/problemset/problem/1514/D', idea: 'Only the median can fill more than half of a range; its count f gives the answer max(1, 2f - len).' },
+    { name: 'Army Creation', site: 'Codeforces 813E', url: 'https://codeforces.com/problemset/problem/813/E', idea: 'Online ranges: count the positions of a[l..r] whose k-th previous occurrence of the same type lies before l.' },
+  ]}
+/>

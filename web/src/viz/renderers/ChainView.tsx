@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { Frame, Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -229,6 +230,7 @@ function describe(state: ChainState): string {
  * skip-list levels.
  */
 export function ChainView({ state }: { state: ChainState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const { nodes, links, pointers = [], lanes = [], note, strips } = state;
   const ext = union(extentOf(state), state.extent);
@@ -349,7 +351,7 @@ export function ChainView({ state }: { state: ChainState }) {
   const nullPointers = pointers.filter((p) => p.target === null);
 
   return (
-    <div className="chain-view-wrap">
+    <div className="chain-view-wrap" ref={scrollRef}>
       <svg
         className="chain-view"
         viewBox={`0 0 ${width} ${height}`}

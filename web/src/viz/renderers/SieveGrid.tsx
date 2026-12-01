@@ -1,5 +1,6 @@
 import type { Frame } from '../core/types';
 import type { SieveState } from '../algorithms/sieveOfEratosthenes';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
 import { monoW, StableStrips, stripSlots } from './numberTheoryShared';
@@ -21,6 +22,7 @@ export function stabilizeSieve(frames: Array<Frame<SieveState>>): Array<Frame<Si
  * numbers it strikes, the primes found and the lookups take the role colours.
  */
 export function SieveGrid({ state }: { state: SieveState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { cols } = state;
   const cw = cols === 10 ? 40 : 30;
   const ch = cols === 10 ? 30 : 23;
@@ -34,7 +36,7 @@ export function SieveGrid({ state }: { state: SieveState }) {
 
   return (
     <div className="sg-wrap">
-      <div className="sg-scroll">
+      <div className="sg-scroll" ref={scrollRef}>
         <svg className={`nt-svg sieve-grid${cols === 10 ? ' roomy' : ''}`} viewBox={`0 0 ${width} ${height}`} style={{ width, maxWidth: '100%', minWidth: Math.min(width, cols === 10 ? 300 : 460) }} role="img" aria-label={describe}>
           {state.work.slice(0, 2).map((w, k) => (
             <text key={`w${k}`} className={`sg-work${k === 0 ? ' first' : ''}`} x={0} y={11 + k * 16}>

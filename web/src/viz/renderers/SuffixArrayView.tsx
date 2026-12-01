@@ -1,5 +1,6 @@
 import type { Frame, Role } from '../core/types';
 import { Cell } from '../ui/atoms/Cell';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { CellRow, IndexRow } from '../ui/molecules/CellRow';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -78,10 +79,11 @@ export function stabilizeSuffixArray<S extends SaState>(frames: Array<Frame<S>>)
  * optional pattern are drawn above with the Cell atom.
  */
 export function SuffixArrayView({ state }: { state: SaState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const slots = Math.max(state.slots, state.extent?.slots ?? 0, 1);
   const reservePattern = state.pattern !== undefined || state.extent?.pattern === true;
   return (
-    <div className="sa-view" role="img" aria-label={state.label}>
+    <div className="sa-view" ref={scrollRef} role="img" aria-label={state.label}>
       <div className="sa-top">
         <IndexRow count={state.text.length} />
         <CellRow label="text">

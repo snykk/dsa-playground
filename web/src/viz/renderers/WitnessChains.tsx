@@ -1,5 +1,6 @@
 import type { Frame } from '../core/types';
 import type { ChainCell, MrState } from '../algorithms/millerRabin';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
 import { monoW, StableStrips, stripSlots, SvgCell } from './numberTheoryShared';
@@ -43,6 +44,7 @@ function shownCells(cells: ChainCell[], slots: number): Array<{ cell: ChainCell 
  * long values shortened) and the reason it passes or proves n composite.
  */
 export function WitnessChains({ state }: { state: MrState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const layout = state.layout ?? { rows: Math.max(1, state.rows.length), cells: Math.min(MAX_CELLS, Math.max(1, ...state.rows.map((r) => r.cells.length))), chars: 6 };
   const cellW = Math.max(40, monoW(layout.chars) + 14);
   const width = LABEL_W + layout.cells * (cellW + GAP) + VERDICT_W + 8;
@@ -55,7 +57,7 @@ export function WitnessChains({ state }: { state: MrState }) {
 
   return (
     <div className="wc-wrap">
-      <div className="wc-scroll">
+      <div className="wc-scroll" ref={scrollRef}>
         <svg className="nt-svg witness-chains" viewBox={`0 0 ${width} ${height}`} style={{ width, maxWidth: '100%', minWidth: Math.min(width, 460) }} role="img" aria-label={describe}>
           <text className="wc-n" x={0} y={12}>
             n = {state.n}

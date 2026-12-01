@@ -1,4 +1,5 @@
 import type { ZigzagState } from '../algorithms/constructive';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { StableStrips } from './StableStrips';
 import '../ui/molecules/Strip.css';
 import '../ui/roles.css';
@@ -23,6 +24,7 @@ const R = 12;
  * difference; below it the numbers 1..n with the zig-zag range lo..hi still to place.
  */
 export function ZigzagView({ state }: { state: ZigzagState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const n = Math.max(state.n, 1);
   const sx = n > 1 ? PLOT_W / (n - 1) : 0;
   const sy = n > 1 ? PLOT_H / (n - 1) : 0;
@@ -34,7 +36,7 @@ export function ZigzagView({ state }: { state: ZigzagState }) {
   const describe = `Permutation so far: [${state.perm.join(', ')}]; differences ${state.diffs.map((d) => d.value).join(', ') || 'none'}; ${state.distinct.length} distinct.`;
   return (
     <div className="zz-wrap">
-      <div className="zz-scroll">
+      <div className="zz-scroll" ref={scrollRef}>
         <svg className="zigzag-view" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} style={{ width: WIDTH, maxWidth: '100%', minWidth: 420 }} role="img" aria-label={describe}>
           <line className="zz-axis" x1={LEFT - 14} y1={TOP + PLOT_H + 14} x2={LEFT + PLOT_W + 10} y2={TOP + PLOT_H + 14} />
           <line className="zz-axis" x1={LEFT - 14} y1={TOP - 6} x2={LEFT - 14} y2={TOP + PLOT_H + 14} />

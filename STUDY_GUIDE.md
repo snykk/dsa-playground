@@ -72,7 +72,7 @@ Binary search is the one to master.
 
 ## Phase 2: Core Structures (Weeks 4-6)
 
-**Goal:** Make hash tables, trees, heaps and graphs feel natural, and traverse a graph. (23 topics)
+**Goal:** Make hash tables, trees, heaps and graphs feel natural, and traverse a graph. (25 topics)
 
 **Why this order:** Hashing and trees come first, heaps reuse the tree idea, and the graph layouts must exist before BFS and DFS can run on them.
 
@@ -82,6 +82,8 @@ Binary search is the one to master.
 - [Collision Handling](Data_Structures/Hashing/Collision_Handling/) (Intermediate)
 - [Hash Set](Data_Structures/Hashing/Hash_Set/) (Beginner)
 - [Bloom Filter](Data_Structures/Hashing/Bloom_Filter/) (Intermediate)
+- [Count-Min Sketch](Data_Structures/Hashing/Count_Min_Sketch/) (Intermediate)
+- [HyperLogLog](Data_Structures/Hashing/HyperLogLog/) (Advanced)
 
 ### Trees
 
@@ -181,7 +183,7 @@ Coin Change is the first problem where greedy fails; LCS opens 2D tables; the re
 
 ## Phase 4: Advanced Algorithms and Structures (Weeks 11-15)
 
-**Goal:** Learn the topics that separate passing interviews from solving contest problems. (55 topics)
+**Goal:** Learn the topics that separate passing interviews from solving contest problems. (57 topics)
 
 **Why this order:** Graph algorithms reuse the Phase 2 structures, strings reuse the trie, range structures come before the specialist trees, and bitmask DP needs bit manipulation.
 
@@ -231,6 +233,8 @@ KMP's border table is the idea most later algorithms borrow.
 - [Fenwick Tree](Data_Structures/Non_Linear/Trees/Fenwick_Tree/) (Intermediate)
 - [Segment Tree](Data_Structures/Non_Linear/Trees/Segment_Tree/) (Intermediate)
 - [Segment Tree (Lazy Propagation)](Data_Structures/Non_Linear/Trees/Segment_Tree_Lazy_Propagation/) (Advanced)
+- [Persistent Segment Tree](Data_Structures/Non_Linear/Trees/Persistent_Segment_Tree/) (Advanced)
+- [Wavelet Tree](Data_Structures/Non_Linear/Trees/Wavelet_Tree/) (Advanced)
 - [Sparse Table](Data_Structures/Non_Linear/Trees/Sparse_Table/) (Intermediate)
 - [Coordinate Compression](Problem_Patterns/Coordinate_Compression/) (Intermediate)
 
@@ -275,7 +279,7 @@ Bit manipulation first, because bitmask DP stores a subset in an integer.
 
 ## Phase 5: Competitive Programming (Week 16 onward)
 
-**Goal:** Pick up the techniques that win contests, plus the utilities around them. (36 topics)
+**Goal:** Pick up the techniques that win contests, plus the utilities around them. (40 topics)
 
 **Why this order:** Decompositions need segment trees and DFS, number theory comes before matrix exponentiation and FFT, and the utilities are used together with all of it.
 
@@ -314,18 +318,22 @@ CRT builds on extended Euclid, Euler's totient on the sieve, Miller-Rabin on mod
 
 ### Computational geometry
 
-Convex hull first; rotating calipers takes a hull as input; closest pair is independent.
+Convex hull first; rotating calipers takes a hull as input; closest pair is independent; the sweep line reuses the segment test of Line Intersection and a segment tree.
 
 - [Point, Line and Circle](Algorithms/Computational_Geometry/Basic_Geometry/Point_Line_Circle/) (Beginner)
 - [Line Intersection](Algorithms/Computational_Geometry/Basic_Geometry/Line_Intersection/) (Intermediate)
+- [Polygon Area and Point in Polygon](Algorithms/Computational_Geometry/Basic_Geometry/Polygon_Area_and_Point_in_Polygon/) (Intermediate)
 - [Convex Hull](Algorithms/Computational_Geometry/Advanced_Geometry/Convex_Hull/) (Intermediate)
 - [Rotating Calipers](Algorithms/Computational_Geometry/Advanced_Geometry/Rotating_Calipers/) (Advanced)
 - [Closest Pair of Points](Algorithms/Computational_Geometry/Advanced_Geometry/Closest_Pair_of_Points/) (Advanced)
+- [Sweep Line](Algorithms/Computational_Geometry/Advanced_Geometry/Sweep_Line/) (Advanced)
 
 ### Randomized algorithms and coding theory
 
 - [Randomized Quickselect](Algorithms/Randomized_Algorithms/Randomized_Quickselect/) (Intermediate)
 - [Reservoir Sampling](Algorithms/Randomized_Algorithms/Reservoir_Sampling/) (Intermediate)
+- [Hamming Code](Algorithms/Coding_Theory/Hamming_Code/) (Intermediate)
+- [Cyclic Redundancy Check](Algorithms/Coding_Theory/Cyclic_Redundancy_Check/) (Intermediate)
 - [Galois Field GF(2^8)](Algorithms/Coding_Theory/Galois_Field/) (Advanced)
 - [Reed-Solomon Codes](Algorithms/Coding_Theory/Reed_Solomon/) (Advanced)
 

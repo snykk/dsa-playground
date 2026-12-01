@@ -153,7 +153,7 @@ All three take the weights, the values and the capacity in the same order, try t
 
 ## Practice Problems
 
-- [Knapsack (HackerRank unbounded-knapsack)](https://www.hackerrank.com/challenges/unbounded-knapsack/problem): the value of each item is its weight; the best sum not above `k`.
+- [Cut Ribbon (Codeforces 189A)](https://codeforces.com/problemset/problem/189/A): three piece lengths, each usable again, and the ribbon cut with nothing left over; every value is 1, and a length that cannot be filled exactly starts at minus infinity, not 0.
 - [Minimizing Coins (CSES 1634)](https://cses.fi/problemset/task/1634): the minimum version, with the total filled exactly.
 - [Coin Combinations I (CSES 1635)](https://cses.fi/problemset/task/1635): ordered ways, totals in the outer loop; `count_permutations([2, 3, 5], 9)` is the example's 8.
 - [Coin Combinations II (CSES 1636)](https://cses.fi/problemset/task/1636): ways without order, coins in the outer loop; `count_combinations([2, 3, 5], 9)` is the example's 3.

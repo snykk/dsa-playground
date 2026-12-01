@@ -1,5 +1,6 @@
 import type { Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -200,6 +201,7 @@ function pillWidth(text: string): number {
  * optional row of cells (an array the decomposition fills) sits underneath.
  */
 export function RootedTreeView({ state }: { state: RootedTreeState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { trees, pills = [], row, note, strips } = state;
   const g = rootedGeometry(state);
 
@@ -223,7 +225,7 @@ export function RootedTreeView({ state }: { state: RootedTreeState }) {
   const at = (key: string): Pt | undefined => tween.get(key) ?? target.get(key);
 
   return (
-    <div className="rt-wrap">
+    <div className="rt-wrap" ref={scrollRef}>
       <svg
         className="rt-view"
         viewBox={`0 0 ${g.width} ${g.height}`}

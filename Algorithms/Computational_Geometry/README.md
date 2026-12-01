@@ -1,6 +1,6 @@
 # Computational Geometry
 
-Algorithms on points, lines and polygons in the plane. Basic Geometry supplies the primitives, orientation tests and segment intersection. Advanced Geometry uses them to find a convex hull, the diameter and width of a polygon, and the closest pair of points.
+Algorithms on points, lines and polygons in the plane. Basic Geometry supplies the primitives: orientation tests, segment intersection, and a polygon's area and inside test. Advanced Geometry uses them to find a convex hull, the diameter and width of a polygon, the closest pair of points, and whether any two segments intersect.
 
 ## Topics
 
@@ -8,32 +8,35 @@ Read them in this order.
 
 | # | Section | What it covers | Level |
 |---|---------|----------------|-------|
-| 1 | [Basic Geometry](Basic_Geometry/) | The primitives. Distance, cross product, orientation, angles, containment and segment intersection, with exact tests and no epsilon. | 2 topics |
-| 2 | [Advanced Geometry](Advanced_Geometry/) | Algorithms on point sets. Convex hull, rotating calipers for diameter and width, and the closest pair. | 3 topics |
+| 1 | [Basic Geometry](Basic_Geometry/) | The primitives. Distance, cross product, orientation, angles, containment, segment intersection, and a polygon's area and point-in-polygon test, with exact tests and no epsilon. | 3 topics |
+| 2 | [Advanced Geometry](Advanced_Geometry/) | Algorithms on point sets and segments. Convex hull, rotating calipers for diameter and width, the closest pair, and a sweep line for segment intersection and a union of rectangles. | 4 topics |
 
-One rule runs through both: comparisons are exact. The code tests signs and equalities directly and uses no epsilon. With integer coordinates this is exact in Python, and in C++ and Go while the products stay below 2^53.
+One rule runs through both: comparisons are exact. The code tests signs and equalities directly and uses no epsilon. With integer coordinates this is exact in Python. In C++ and Go, the first five topics compute in `double` and are exact while the products stay below 2^53; Polygon Area and Point in Polygon and Sweep Line compute in 64-bit integers, with coordinates up to 10^9.
 
 ## How They Compare
 
 | Sub-area | Topics | Question it answers | Typical cost |
 |----------|--------|---------------------|--------------|
-| Basic Geometry | Point, Line and Circle; Line Intersection | left or right, inside or outside, do two segments meet | O(1) |
-| Advanced Geometry | Convex Hull; Rotating Calipers; Closest Pair of Points | outline, diameter and width, nearest two points | O(n log n), or O(n) on a given hull |
+| Basic Geometry | Point, Line and Circle; Line Intersection; Polygon Area and Point in Polygon | left or right, inside or outside, do two segments meet, how large is a polygon | O(1), or O(n) for a polygon |
+| Advanced Geometry | Convex Hull; Rotating Calipers; Closest Pair of Points; Sweep Line | outline, diameter and width, nearest two points, do any two segments meet | O(n log n), or O(n) on a given hull |
 
 ## Where to Start
 
-1. Read Basic Geometry first. Point, Line and Circle introduces `cross_product` and `orientation`, and Line Intersection applies them.
+1. Read Basic Geometry first. Point, Line and Circle introduces `cross_product` and `orientation`, Line Intersection applies them to segments, and Polygon Area and Point in Polygon to a whole polygon.
 2. In Advanced Geometry, start with Convex Hull. It uses the cross product on every step.
 3. Take Rotating Calipers next, because its input is a convex hull.
-4. Finish with Closest Pair of Points, which is independent of the other two and uses divide and conquer.
+4. Then Closest Pair of Points, which is independent of the other two and uses divide and conquer.
+5. Finish with Sweep Line. It calls the segment test of Line Intersection on neighbours only, and measures a union of rectangles with a segment tree.
 
 | If the problem says | Look at | Why |
 |---------------------|---------|-----|
 | which side of a line, or is this point inside | Basic Geometry | one cross product answers it |
 | do these two segments cross or touch | Basic Geometry | exact orientation tests handle every degenerate case |
+| the area of a polygon, or is a point inside it | Basic Geometry | the shoelace formula and a ray from the point, in O(n) |
 | the smallest polygon around the points | Advanced Geometry | the convex hull, by Graham's scan or Jarvis march |
 | the farthest two points, or the narrowest strip | Advanced Geometry | convex hull, then rotating calipers |
 | the two nearest points | Advanced Geometry | closest pair in O(n log n) |
+| do any two of n segments intersect | Advanced Geometry | a sweep line in O(n log n) instead of all pairs |
 
 ## Related
 

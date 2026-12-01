@@ -1,4 +1,5 @@
 import type { Frame, Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import '../ui/roles.css';
 import './MemoryView.css';
 
@@ -129,6 +130,7 @@ const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`;
  * units alive after every step with the peak so far drawn across it.
  */
 export function MemoryView({ state }: { state: MemoryState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const e = state.extent ?? extentOf(state);
   const rowH = e.lists ? 46 : 30;
   const listX = STACK_W + GAP;
@@ -151,7 +153,7 @@ export function MemoryView({ state }: { state: MemoryState }) {
   const at = new Map((tree?.nodes ?? []).map((t) => [t.id, { x: treeX + (t.x + 0.5) * spacing, y: rowY(t.depth) + 2 + frameH / 2 }]));
 
   return (
-    <div className="mem-wrap">
+    <div className="mem-wrap" ref={scrollRef}>
       <svg
         className="mem-view"
         viewBox={`0 0 ${width} ${height}`}

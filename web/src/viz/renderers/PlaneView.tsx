@@ -1,5 +1,6 @@
 import { useId, type CSSProperties } from 'react';
 import type { Frame, Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -18,7 +19,7 @@ export interface PlanePoint {
   at: XY;
   label?: string;
   role?: Role;
-  /** Drawn hollow and faint: a removed duplicate, a point outside the current call. */
+  /** Its dot drawn hollow and faint, its text kept readable: a removed duplicate, a point outside the current call. */
   ghost?: boolean;
   /** A small extra text under the point, such as its position in a sorted order. */
   tag?: string;
@@ -258,6 +259,7 @@ function placeLabels(points: PlanePoint[], at: (p: PlanePoint) => Pt, texts: str
  * its new place between steps (useTween); a new segment marked `grow` draws itself.
  */
 export function PlaneView({ state }: { state: PlaneState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { points, segments = [], lines = [], polygons = [], circles = [], bands = [], arcs = [], texts = [], note, strips } = state;
   const b = state.bounds ?? boundsOf(placesOf(state));
   const spanX = b.x1 - b.x0;
@@ -313,7 +315,7 @@ export function PlaneView({ state }: { state: PlaneState }) {
   const bottom = sy(b.y0);
 
   return (
-    <div className="plane-wrap">
+    <div className="plane-wrap" ref={scrollRef}>
       <svg className="plane" viewBox={`0 0 ${w} ${h}`} style={{ width: w, maxWidth: '100%' }} role="img" aria-label={state.label}>
         <defs>
           <clipPath id={`plane-clip-${uid}`}>

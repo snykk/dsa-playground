@@ -103,5 +103,6 @@ Set `tree[size + i] = value`, then for each ancestor `i = (size + i) / 2, ..., 1
 ## Related
 
 - [Segment Tree (Lazy Propagation)](../Segment_Tree_Lazy_Propagation/README.md)
+- [Persistent Segment Tree](../Persistent_Segment_Tree/README.md): keeps every version by copying one path per update.
 - [Fenwick Tree](../Fenwick_Tree/README.md)
 - [Sparse Table](../Sparse_Table/README.md)

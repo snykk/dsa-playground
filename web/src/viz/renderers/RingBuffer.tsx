@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -69,6 +70,7 @@ function describe(state: RingBufferState): string {
  * drawn in index order, as the list the code really holds, with the same indices under it.
  */
 export function RingBuffer({ state }: { state: RingBufferState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const { capacity, items, pointers, slotRoles = {}, emptyText, listLabel, note, strips } = state;
   const ringSize = 2 * (R + M);
@@ -105,7 +107,7 @@ export function RingBuffer({ state }: { state: RingBufferState }) {
   const marker = (role: Role | undefined) => `url(#${uid}-arrow-${role && ARROW_ROLES.includes(role) ? role : 'idle'})`;
 
   return (
-    <div className="ring-wrap">
+    <div className="ring-wrap" ref={scrollRef}>
       <svg
         className="ring-buffer"
         viewBox={`0 0 ${width} ${height}`}

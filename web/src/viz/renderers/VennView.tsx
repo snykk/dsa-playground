@@ -1,5 +1,6 @@
 import { useId, type ReactElement } from 'react';
 import type { Frame, Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import type { StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
@@ -129,6 +130,7 @@ const SLOTS: Record<number, Record<number, Array<[number, number]>>> = Object.fr
  * running total sits under the table.
  */
 export function VennView({ state }: { state: VennState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const uid = useId().replace(/:/g, '');
   const k = state.sets.length;
   const circles = CIRCLES[k] ?? [];
@@ -144,7 +146,7 @@ export function VennView({ state }: { state: VennState }) {
   );
 
   return (
-    <div className="venn-wrap">
+    <div className="venn-wrap" ref={scrollRef}>
       <div className="venn-panels">
         <svg className="venn" viewBox={`0 0 ${W} ${H}`} style={{ width: 310, maxWidth: '100%' }} role="img" aria-label={state.label}>
           <defs>

@@ -8,7 +8,7 @@ Read them in this order.
 
 | # | Section | What it adds | Level |
 |---|---------|--------------|--------|
-| 1 | [Trees](Trees/) | A hierarchy with one root. Search trees, range-query structures, multiway trees for disks and string trees. | 17 topics |
+| 1 | [Trees](Trees/) | A hierarchy with one root. Search trees, range-query structures, multiway trees for disks and string trees. | 19 topics |
 | 2 | [Heaps](Heaps/) | A tree with a priority order between parent and child. The smallest or largest element is at the root. | 3 topics |
 | 3 | [Graph](Graph/) | Vertices joined by arbitrary edges. How to store them and what direction and weight change. | 5 topics |
 

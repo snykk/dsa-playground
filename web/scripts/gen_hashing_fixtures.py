@@ -3,7 +3,8 @@
 The web visualizer re-implements the hashing topics in TypeScript: separate chaining
 (web/src/viz/algorithms/hashTable.ts: HashTable, HashSet, HashTableChaining), linear and
 quadratic probing (openAddressing.ts), the Bloom filter with its own MD5 (bloomFilter.ts,
-md5.ts) and the LRU / LFU caches (cache.ts). These fixtures pin each port to its reference
+md5.ts), the Count-Min Sketch with its FNV-1a and SplitMix64 hash (countMinSketch.ts),
+HyperLogLog (hyperLogLog.ts) and the LRU / LFU caches (cache.ts). These fixtures pin each port to its reference
 in Data_Structures/Hashing and Data_Structures/Advanced_Structures:
 
 - chaining: the result of every operation and the bucket contents after it, so the hash
@@ -12,7 +13,17 @@ in Data_Structures/Hashing and Data_Structures/Advanced_Structures:
 - Bloom filter: MD5 digests, m and k for many sizes, the bit positions of every item and
   the bits set after every operation;
 - caches: get results, the evicted key, the LRU list and dict order, the LFU buckets,
-  key_to_val and min_freq after every operation.
+  key_to_val and min_freq after every operation;
+- Count-Min Sketch: FNV-1a and hash64 values, row seeds, and for plain and conservative
+  updates the columns of every operation, the counters and the total after it and every
+  estimate. This section draws from its own random generator (CMS_RNG), so the sections
+  above keep their values.
+- HyperLogLog: for every add the hash, the register index and rank and whether the register
+  rose, the raw estimate, the registers at 0 and the estimate after it, and the final
+  registers. Its own generator (HLL_RNG) leaves every section above as it was. The estimates
+  are full doubles: linear counting goes through math.log, and for every p the visualizer
+  allows (4 to 6) and every count of empty registers, Python's math.log gives the same double
+  on macOS and on Linux (glibc), so the file regenerates identically on both.
 
 Run from anywhere:
 
@@ -35,6 +46,8 @@ for folder in (
     "Hashing/Hash_Set/Python",
     "Hashing/Collision_Handling/Python",
     "Hashing/Bloom_Filter/Python",
+    "Hashing/Count_Min_Sketch/Python",
+    "Hashing/HyperLogLog/Python",
     "Advanced_Structures/LRU_Cache/Python",
     "Advanced_Structures/LFU_Cache/Python",
 ):
@@ -42,8 +55,10 @@ for folder in (
 
 from bloom_filter import BloomFilter  # noqa: E402
 from collision_handling import HashTableChaining, HashTableOpenAddressing, HashTableQuadraticProbing  # noqa: E402
+from count_min_sketch import CountMinSketch, fnv1a64, hash64, row_seeds  # noqa: E402
 from hash_set import HashSet  # noqa: E402
 from hash_table import HashTable  # noqa: E402
+import hyperloglog  # noqa: E402
 from lfu_cache import LFUCache  # noqa: E402
 from lru_cache import LRUCache  # noqa: E402
 
@@ -322,6 +337,111 @@ def bloom_cases(count):
     return cases
 
 
+# ---------- Count-Min Sketch ----------
+
+CMS_RNG = random.Random(20261128)
+CMS_WORDS = ["cat", "dog", "owl", "fox", "bee", "ant", "emu", "yak", "ape", "elk", "a", "p", "x", "z9", "item-1", "_"]
+CMS_FIXED = [
+    (8, 3, 0, [["add", "cat", 3], ["add", "ant", 2], ["add", "emu", 1], ["add", "yak", 1], ["query", "ant"], ["query", "ape"], ["query", "fox"]]),
+    (5, 3, 0, [["add", "dog", 4], ["add", "owl", 3], ["add", "fox", 2], ["add", "bee", 2], ["add", "ant", 1], ["query", "dog"], ["query", "owl"]]),
+    (6, 2, 0, [["add", "a", 20], ["add", "b", 5], ["add", "c", 2], ["add", "d", 1], ["add", "e", 1], ["query", "a"], ["query", "p"], ["query", "x"]]),
+    (4, 1, 0, [["add", "cat", 1], ["add", "dog", 1], ["add", "owl", 1], ["add", "fox", 1], ["query", "cat"], ["query", "bee"]]),
+    (16, 4, 7, [["add", "cat", 5], ["add", "dog", 3], ["add", "owl", 3], ["add", "fox", 2], ["add", "bee", 2], ["query", "cat"], ["query", "bat"], ["query", "elk"]]),
+    (1, 2, 0, [["add", "cat", 2], ["add", "dog", 0], ["query", "dog"], ["query", "never"]]),
+    (3, 5, 2**64 - 1, [["query", "cat"], ["add", "cat", 0], ["add", "cat", 99], ["query", "cat"], ["query", "dog"]]),
+]
+
+
+def cms_hash_cases():
+    texts = ["", "a", "cat", "foobar", "item-1", "z9", "_", "never", "ABCDEFGH"]
+    seeds = [0, 1, 7, 2**64 - 1] + row_seeds(0, 3) + [CMS_RNG.getrandbits(64) for _ in range(3)]
+    out = []
+    for text in texts:
+        for seed in seeds[: 3 + len(text) % 8]:
+            data = text.encode("utf-8")
+            out.append([text, str(seed), f"{fnv1a64(data, seed):016x}", f"{hash64(data, seed):016x}"])
+    return out
+
+
+def cms_seed_cases():
+    return [[str(seed), [str(s) for s in row_seeds(seed, 5)]] for seed in (0, 1, 7, 99, 2**64 - 1, CMS_RNG.getrandbits(64))]
+
+
+def cms_case(width, depth, seed, ops, mode):
+    sketch = CountMinSketch(width, depth, seed)
+    steps = []
+    for op in ops:
+        columns = sketch.columns(op[1])
+        if op[0] == "add":
+            (sketch.add if mode == "plain" else sketch.add_conservative)(op[1], op[2])
+            estimate = None
+        else:
+            estimate = sketch.estimate(op[1])
+        steps.append({"columns": columns, "estimate": estimate, "table": [row[:] for row in sketch.table], "total": sketch.total})
+    return {"width": width, "depth": depth, "seed": str(seed), "mode": mode, "ops": ops, "steps": steps}
+
+
+def cms_cases(count):
+    """Scripts the visualizer accepts: width <= 16, depth <= 5, 20 operations, counts <= 99, N <= 999."""
+    cases = [cms_case(w, d, seed, ops, mode) for w, d, seed, ops in CMS_FIXED for mode in ("plain", "conservative")]
+    while len(cases) < count:
+        width, depth = CMS_RNG.randint(1, 16), CMS_RNG.randint(1, 5)
+        seed = CMS_RNG.choice([0, CMS_RNG.randint(1, 99), CMS_RNG.getrandbits(64)])
+        ops = []
+        for _ in range(CMS_RNG.randint(1, 20)):
+            item = CMS_RNG.choice(CMS_WORDS)
+            ops.append(["add", item, CMS_RNG.choice([0, 1, 1, 2, 3, 5, 9, 40])] if CMS_RNG.random() < 0.65 else ["query", item])
+        if sum(op[2] for op in ops if op[0] == "add") > 999:
+            continue
+        for mode in ("plain", "conservative"):
+            cases.append(cms_case(width, depth, seed, ops, mode))
+    return cases
+
+
+# ---------- HyperLogLog ----------
+
+HLL_RNG = random.Random(20261129)
+HLL_WORDS = ["cat", "dog", "owl", "fox", "bee", "ant", "emu", "yak", "ape", "elk", "a", "p", "x", "z9", "item-1", "_"]
+HLL_FIXED = [
+    (4, 0, ["cat", "dog", "owl", "ant", "emu", "pig", "rat", "cat", "eel", "dog"]),
+    (4, 0, ["ant", "bee", "ant", "ant", "bee", "owl", "bee", "ant"]),
+    (4, 0, [f"x{i}" for i in range(1, 61)]),
+    (6, 0, [f"u{i}" for i in range(1, 101)]),
+    (4, 326, [f"w{i}" for i in range(42)]),
+    (5, 2**64 - 1, ["cat", "cat", "cat"]),
+    (6, 7, [f"k{i}" for i in range(20)] + [f"k{i}" for i in range(20)]),
+    (4, 9, [f"y{i}" for i in range(100)]),
+    (5, 0, [f"z{i}" for i in range(100)]),
+]
+
+
+def hll_case(p, seed, items):
+    sketch = hyperloglog.HyperLogLog(p, seed)
+    steps = []
+    for item in items:
+        h = hyperloglog.hash64(item.encode("utf-8"), seed)
+        index, rank = hyperloglog.split_hash(h, p)
+        rose = sketch.add(item)
+        raw = sketch.raw_estimate()
+        zeros = sketch.zero_registers()
+        steps.append({"hash": f"{h:016x}", "index": index, "rank": rank, "rose": rose, "raw": raw, "zeros": zeros, "estimate": sketch.estimate()})
+    return {"p": p, "seed": str(seed), "items": items, "steps": steps, "registers": sketch.registers}
+
+
+def hll_cases(count):
+    """Scripts the visualizer accepts: p from 4 to 6, at most 100 items of up to 8 characters."""
+    cases = [hll_case(p, seed, items) for p, seed, items in HLL_FIXED]
+    while len(cases) < count:
+        p = HLL_RNG.randint(4, 6)
+        seed = HLL_RNG.choice([0, HLL_RNG.randint(1, 99), HLL_RNG.getrandbits(64)])
+        items = [HLL_RNG.choice(HLL_WORDS) for _ in range(HLL_RNG.randint(0, 12))]
+        start = HLL_RNG.randint(0, 999)
+        items += [f"r{i}" for i in range(start, start + HLL_RNG.randint(1, 48))]
+        HLL_RNG.shuffle(items)
+        cases.append(hll_case(p, seed, items))
+    return cases
+
+
 # ---------- caches ----------
 
 
@@ -413,10 +533,14 @@ def main():
         "quadratic": open_cases(HashTableQuadraticProbing, 60),
         "lru": cache_cases(lru_case, 50),
         "lfu": cache_cases(lfu_case, 60),
+        "countMinHash": cms_hash_cases(),
+        "countMinSeeds": cms_seed_cases(),
+        "countMin": cms_cases(60),
+        "hyperLogLog": hll_cases(30),
     }
     header = {
         "generator": "web/scripts/gen_hashing_fixtures.py",
-        "reference": "Data_Structures/Hashing (hash_table.py, hash_set.py, collision_handling.py, bloom_filter.py); Data_Structures/Advanced_Structures (lru_cache.py, lfu_cache.py)",
+        "reference": "Data_Structures/Hashing (hash_table.py, hash_set.py, collision_handling.py, bloom_filter.py, count_min_sketch.py, hyperloglog.py); Data_Structures/Advanced_Structures (lru_cache.py, lfu_cache.py)",
     }
     parts = []
     for key, cases in sections.items():

@@ -1,14 +1,14 @@
 # Data Structures
 
-Four areas that organize data in different ways: sequences in a line, key lookups by hash, trees and graphs with branching links, and structures built from the others to solve one job. What separates them is which operation each makes cheap. In all, 47 topics, each with Python, C++ and Go code.
+Four areas that organize data in different ways: sequences in a line, key lookups by hash, trees and graphs with branching links, and structures built from the others to solve one job. What separates them is which operation each makes cheap. In all, 51 topics, each with Python, C++ and Go code.
 
 ## Topics
 
 | # | Section | What it adds | Level |
 |---|---------|--------------|-------|
 | 1 | [Linear Data Structures](Linear/) | Elements in a sequence. Arrays, strings, linked lists, stacks and queues are the building blocks of everything else. | 15 topics |
-| 2 | [Hashing](Hashing/) | Find a key without searching. Hash tables and sets, collision handling, and the Bloom filter. | 4 topics |
-| 3 | [Non-Linear Data Structures](Non_Linear/) | Elements with branching links. Trees keep order and range queries, heaps give the minimum or maximum, and graphs model relations. | 25 topics |
+| 2 | [Hashing](Hashing/) | Find a key without searching. Hash tables and sets, collision handling, and three summaries that trade exactness for memory: the Bloom filter, the Count-Min Sketch and HyperLogLog. | 6 topics |
+| 3 | [Non-Linear Data Structures](Non_Linear/) | Elements with branching links. Trees keep order and range queries, heaps give the minimum or maximum, and graphs model relations. | 27 topics |
 | 4 | [Advanced Data Structures](Advanced_Structures/) | Disjoint set union, and the LRU and LFU caches. Each combines simpler structures to do one job in O(1) or near O(1). | 3 topics |
 
 No structure makes every operation cheap, so each area is a different trade.
@@ -29,7 +29,7 @@ Costs from the topic articles: array index O(1), array insert in the middle O(n)
 The [study guide](../STUDY_GUIDE.md) takes them in this order:
 
 1. **Linear.** Array first, then strings, linked lists, stacks and queues.
-2. **Hashing.** Hash tables and sets, then collision handling, then the Bloom filter.
+2. **Hashing.** Hash tables and sets, then collision handling, then the Bloom filter, the Count-Min Sketch and HyperLogLog.
 3. **Trees.** Binary tree, binary search tree, AVL tree and trie, then heaps. The priority queue in Linear is a heap in disguise, so read Heaps beside it.
 4. **Graphs.** Adjacency list and matrix, which BFS and DFS in [Algorithms](../Algorithms/) then use.
 5. **Advanced trees.** Segment tree, Fenwick tree, lazy propagation and treap, for range queries.

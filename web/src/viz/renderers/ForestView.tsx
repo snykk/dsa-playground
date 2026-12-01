@@ -1,6 +1,7 @@
 import type { Role } from '../core/types';
 import { Cell } from '../ui/atoms/Cell';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { CellGrid, CellRow, IndexRow } from '../ui/molecules/CellRow';
 import { Strips, type StripData } from '../ui/molecules/Strip';
@@ -82,6 +83,7 @@ function layout(nodes: ForestNodeView[]): { target: Map<number, Pt>; slots: numb
  * nodes glide to their new place. The parent / rank arrays sit underneath as cell rows.
  */
 export function ForestView({ state }: { state: ForestState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { nodes, edgeRoles = {}, rows = [] } = state;
   const { target, slots, depth } = layout(nodes);
   const pos = useTween(target);
@@ -148,7 +150,7 @@ export function ForestView({ state }: { state: ForestState }) {
           })}
       </svg>
       {rows.length > 0 && (
-        <div className="forest-arrays">
+        <div className="forest-arrays" ref={scrollRef}>
           <CellGrid label={rows.map((row) => `${row.label}: ${row.cells.map((c) => c.value).join(' ')}`).join('; ')}>
             <IndexRow count={nodes.length} label="element" />
             {rows.map((row) => (

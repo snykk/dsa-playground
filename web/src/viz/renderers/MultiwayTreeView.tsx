@@ -1,5 +1,6 @@
 import type { Frame, Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -298,6 +299,7 @@ function edgePoints(a: Pt, b: Pt, child: MwNode): Pt[] {
  * and a row of characters (the text or the word) can sit above the tree.
  */
 export function MultiwayTreeView({ state }: { state: MwState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const layout = layoutMultiway(state);
   const ext = union(extentOf(state), state.extent);
   const byId = new Map(state.nodes.map((n) => [n.id, n]));
@@ -395,7 +397,7 @@ export function MultiwayTreeView({ state }: { state: MwState }) {
   const textLeft = PAD + (text ? text.label.length * CHAR_W + 10 : 0);
 
   return (
-    <div className="mw-wrap">
+    <div className="mw-wrap" ref={scrollRef}>
       <svg
         className="mw-view"
         viewBox={`0 0 ${ext.width} ${height}`}

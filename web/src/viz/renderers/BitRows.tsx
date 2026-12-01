@@ -1,4 +1,5 @@
 import type { Frame, Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import type { StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
@@ -78,6 +79,7 @@ export function stabilizeBits<S extends BitRowsState>(frames: Array<Frame<S>>): 
  * slides into place. A 64-bit row uses narrow cells in the same total width.
  */
 export function BitRows({ state }: { state: BitRowsState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const base = state.baseWidth ?? state.width;
   const area = Math.max(base, 1) * NARROW_PITCH;
   const wide = state.width === 64;
@@ -93,7 +95,7 @@ export function BitRows({ state }: { state: BitRowsState }) {
   const heads = wide ? [63, 48, 32, 16, 0] : Array.from({ length: state.width }, (_, k) => state.width - 1 - k);
 
   return (
-    <div className="bitrows-wrap">
+    <div className="bitrows-wrap" ref={scrollRef}>
       <svg
         className="bit-rows"
         viewBox={`0 0 ${width} ${height}`}

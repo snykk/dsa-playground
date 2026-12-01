@@ -1,5 +1,6 @@
 import type { Frame } from '../core/types';
 import type { CombRow, CrtState } from '../algorithms/chineseRemainder';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
@@ -44,6 +45,7 @@ export function stabilizeCombs(frames: Array<Frame<CrtState>>): Array<Frame<CrtS
  * comb shares; a dashed guide marks the solution on every row.
  */
 export function CongruenceCombs({ state }: { state: CrtState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const layout = state.layout ?? { chars: Math.max(10, ...state.rows.map((r) => r.label.length), state.merged.label.length), rows: state.rows.length, verdict: state.verdict !== undefined };
   const labelW = monoW(layout.chars, 11) + 16;
   const x0 = labelW;
@@ -88,7 +90,7 @@ export function CongruenceCombs({ state }: { state: CrtState }) {
 
   return (
     <div className="cc-wrap">
-      <div className="cc-scroll">
+      <div className="cc-scroll" ref={scrollRef}>
         <svg className="nt-svg congruence-combs" viewBox={`0 0 ${width} ${height}`} style={{ width, maxWidth: '100%', minWidth: Math.min(width, 460) }} role="img" aria-label={describe}>
           {lines.map((w, k) => (
             <text key={`w${k}`} className={`cc-work${k === lines.length - 1 || k >= state.work.length ? ' last' : ''}`} x={0} y={12 + k * 16}>

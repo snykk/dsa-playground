@@ -52,7 +52,7 @@ For the crossing, `denom = -32`, the numerator of `t` is `-16`, so `t = 0.5` and
 | One pair of lines or segments | O(1) | O(1) |
 | n segments checked pairwise | O(n^2) | O(1) |
 
-A sweep-line algorithm (Bentley-Ottmann) reports all intersections in O((n + k) log n) for k intersections; it is not implemented here.
+Whether any two of n segments meet takes O(n log n) with the Shamos-Hoey sweep in [Sweep Line](../../Advanced_Geometry/Sweep_Line/), which applies the same test to neighbours only. Reporting all intersections (Bentley-Ottmann, O((n + k) log n) for k intersections) is not implemented here.
 
 ## When to Use
 
@@ -97,3 +97,4 @@ A sweep-line algorithm (Bentley-Ottmann) reports all intersections in O((n + k) 
 - [Point Line Circle](../Point_Line_Circle/README.md)
 - [Convex Hull](../../Advanced_Geometry/Convex_Hull/README.md)
 - [Rotating Calipers](../../Advanced_Geometry/Rotating_Calipers/README.md)
+- [Sweep Line](../../Advanced_Geometry/Sweep_Line/README.md): many segments at once, testing only neighbours

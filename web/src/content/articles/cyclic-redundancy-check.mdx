@@ -1,0 +1,279 @@
+---
+topic: Algorithms/Coding_Theory/Cyclic_Redundancy_Check
+title: Cyclic Redundancy Check
+lead: A cyclic redundancy check divides a message, read as a polynomial over GF(2), by a fixed generator and sends the remainder along. A receiver that divides again and gets a nonzero remainder knows the data changed. Every single-bit error and every burst of up to r bits shows; CRC-32, the one zlib uses, has r = 32.
+level: Intermediate
+updated: 2026-11-28
+facts:
+  - label: CRC-32 check value
+    value: '0xCBF43926'
+    hint: the CRC of the ASCII bytes 123456789
+  - label: Always detects
+    value: bursts of up to r bits
+    hint: and every single-bit error
+  - label: Table-driven CRC-32
+    value: 1 lookup per byte
+    hint: 256 entries; bitwise is 8 steps per byte
+  - label: Corrects
+    value: nothing
+    hint: and anyone can forge a CRC
+    tone: warn
+properties:
+  - { label: Detects every single-bit error, value: true }
+  - { label: Detects every burst of up to r bits, value: true }
+  - { label: Corrects errors, value: false }
+  - { label: Safe against deliberate changes, value: false }
+  - { label: Same results in Python, C++ and Go, value: true }
+prerequisites:
+  - Problem_Patterns/Bit_Manipulation
+related:
+  - Algorithms/Coding_Theory/Hamming_Code
+  - Algorithms/Coding_Theory/Galois_Field
+  - Algorithms/Coding_Theory/Reed_Solomon
+---
+
+## How it works
+
+Write the bits `1101` as the polynomial `x^3 + x^2 + 1`. Over GF(2) a coefficient is 0 or 1 and `1 + 1 = 0`, so adding two polynomials is XOR of their bits, with no carries, and subtracting is the same as adding. A CRC is the remainder of a division in that arithmetic.
+
+<Steps>
+  <Step title="Pick a generator">
+    A generator `G(x)` of degree `r` fixes the CRC: `1011` is `x^3 + x + 1` and gives 3 check bits; CRC-32's generator has degree 32. As a list of bits it includes its leading 1, the `x^r` term.
+  </Step>
+  <Step title="Append r zeros and divide">
+    Appending `r` zero bits multiplies the message by `x^r`. Divide by hand: wherever the leading bit is 1, put the generator under it and XOR; where it is 0, skip. The `r` bits left over are the remainder, the CRC.
+  </Step>
+  <Step title="Send the message and its CRC">
+    Adding the remainder back cancels it, so the codeword `M(x) x^r + R(x)` is a multiple of `G(x)`: its own remainder is 0.
+  </Step>
+  <Step title="Divide again at the receiver">
+    A flipped bit adds an error polynomial `E(x)`. The remainder of what arrives is the remainder of `E(x)`, so the error shows unless `G(x)` divides `E(x)`. Choosing the generator is choosing which errors can never be multiples of it.
+  </Step>
+</Steps>
+
+<Equation label="Undetected" expr="received = C(x) + E(x), C(x) mod G(x) = 0" result="the error goes unseen exactly when G(x) divides E(x)" />
+
+### The shift register
+
+The long division costs O(n r). A register of `r` bits gets the same remainder in one step per bit, without appending zeros: shift it left, and XOR the generator (without its `x^r` term) in when the bit falling out of the top, XORed with the incoming message bit, is 1. Feeding the bit into that feedback does what the appended zeros did `r` steps later. The tests check that the two forms agree on every message of up to 10 bits for five generators, and on 500 random messages.
+
+### Six parameters make a standard CRC
+
+Real CRCs add settings to the register, the **Rocksoft model** of the catalogue of standard CRCs: `width` (the degree `r`), `poly` (the generator without its `x^width` term), `init` (the register before the first bit), `refin` (read each byte from its lowest bit), `refout` (reverse the register at the end) and `xorout` (XOR it in at the end). Each standard publishes a `check` value, its CRC of the nine ASCII bytes `123456789`.
+
+<DataTable
+  columns={['Name', 'width', { label: 'poly', kind: 'mono' }, { label: 'init', kind: 'mono' }, 'refin, refout', { label: 'xorout', kind: 'mono' }, { label: 'check', kind: 'mono' }]}
+  highlight={5}
+  rows={[
+    ['CRC-5/USB', '5', '0x05', '0x1F', 'yes, yes', '0x1F', '0x19'],
+    ['CRC-8/SMBUS', '8', '0x07', '0x00', 'no, no', '0x00', '0xF4'],
+    ['CRC-16/ARC', '16', '0x8005', '0x0000', 'yes, yes', '0x0000', '0xBB3D'],
+    ['CRC-16/CCITT-FALSE', '16', '0x1021', '0xFFFF', 'no, no', '0x0000', '0x29B1'],
+    ['CRC-16/XMODEM', '16', '0x1021', '0x0000', 'no, no', '0x0000', '0x31C3'],
+    ['CRC-32', '32', '0x04C11DB7', '0xFFFFFFFF', 'yes, yes', '0xFFFFFFFF', '0xCBF43926'],
+    ['CRC-32/BZIP2', '32', '0x04C11DB7', '0xFFFFFFFF', 'no, no', '0xFFFFFFFF', '0xFC891918'],
+    ['CRC-32C', '32', '0x1EDC6F41', '0xFFFFFFFF', 'yes, yes', '0xFFFFFFFF', '0xE3069283'],
+    ['CRC-64/XZ', '64', '0x42F0E1EBA9EA3693', 'all ones', 'yes, yes', 'all ones', '0x995DC9BBDF1939FA'],
+  ]}
+/>
+
+Every check value comes out of the code in all three languages. The Python tests also compare CRC-32 with `zlib.crc32`, the two `0x1021` CRCs with `binascii.crc_hqx`, and CRC-64/XZ with the check field of an `.xz` file; the Go tests compare CRC-32, CRC-32C and CRC-64/XZ with `hash/crc32` and `hash/crc64`.
+
+### CRC-32, bit by bit and with a table
+
+zlib's CRC-32 is the reflected form: the register shifts right, each byte enters at the low end, and the generator reads `0xEDB88320`, which is `0x04C11DB7` with its 32 bits in the opposite order. Bit by bit that is 8 steps per byte. But 8 steps only ever look at the register's low byte, so their effect can be computed once for each of the 256 byte values: `table[i]` is the register after 8 steps from `i`. Each byte then costs one lookup: `crc = (crc >> 8) XOR table[(crc XOR byte) AND 0xFF]`.
+
+<Callout title="Chaining and checking">
+The CRC-32 functions take the CRC of the data before, so `crc32(b, crc32(a))` equals `crc32(a + b)`, as `zlib.crc32` does; the parametrised `Crc` object does the same with `update` and `value`. A receiver can also check a whole codeword at once: the CRC-32 of a message followed by its CRC, least significant byte first, is always `0x2144DF1C`.
+</Callout>
+
+## See it in action
+
+Run **README trace**: the message `11010011101100` gets three zeros, the generator `1011` slides under each position, XORs where the leading bit is 1 and is skipped where it is 0, and the three bits left, `100`, are the CRC. **CRC-8 of one byte** divides by the CRC-8/SMBUS generator, and **Parity: generator x + 1** shows the one-bit CRC that is a parity bit. **CRC-32 of 123456789** switches to the table-driven CRC-32: the register as four bytes, the index made from its low byte and the data byte, the table entry, and the new register, ending at `0xCBF43926`.
+
+<ArticleViz ids={['cyclic-redundancy-check']} />
+
+## Worked example
+
+Divide `11010011101100` by `1011` (`x^3 + x + 1`). The message gets three zeros, then the generator is XORed in under every leading 1, at positions 0, 1, 2, 3, 7, 8, 9, 10 and 11; positions 4, 5, 6, 12 and 13 hold 0 when the division reaches them and are skipped.
+
+<ArrayDiagram
+  legend={{ l: 'the appended zeros, where the remainder ends up', p: 'the bits the last XOR changed', f: 'the remainder: the CRC' }}
+  rows={[
+    { label: 'message times x^3', values: [1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0], tones: '..............lll', note: 'Three zeros appended. Position 0 holds a 1, so the generator goes under positions 0 to 3.' },
+    { label: 'after the XOR at 0', values: [0, 1, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0], tones: 'p.pp..........lll', note: '`1101 XOR 1011 = 0110`: the leading 1 cancels. The next XORs go at 1, 2 and 3.' },
+    { label: 'after the XOR at 3', values: [0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0], tones: '...p.pp.......lll', note: 'Positions 4, 5 and 6 now hold 0: the quotient gets 0 there and nothing is XORed.' },
+    { label: 'after the XOR at 7', values: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0], tones: '.......p.pp...lll', note: 'Then XORs at 8, 9 and 10.' },
+    { label: 'after the XOR at 11', values: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], tones: '..............fff', note: 'Positions 12 and 13 hold 0. The last three bits, `100`, are the remainder; the quotient is `11110001111100`.' },
+  ]}
+/>
+
+The codeword `11010011101100 100` divides by `1011` with remainder `000`. The table-driven CRC-32 of `123456789` starts like this:
+
+<DataTable
+  columns={['Byte', { label: 'Register before', kind: 'mono' }, { label: 'Index', kind: 'mono' }, { label: 'table[index]', kind: 'mono' }, { label: 'Register after', kind: 'mono' }]}
+  rows={[
+    ['`1` = 0x31', '0xFFFFFFFF', '0xFF XOR 0x31 = 0xCE', '0x7CDCEFB7', '0x7C231048'],
+    ['`2` = 0x32', '0x7C231048', '0x48 XOR 0x32 = 0x7A', '0xB0D09822', '0xB0ACBB32'],
+    ['`3` = 0x33', '0xB0ACBB32', '0x32 XOR 0x33 = 0x01', '0x77073096', '0x77B79C2D'],
+    ['...', '', '', '', ''],
+    ['`9` = 0x39', '0x651F2550', '0x50 XOR 0x39 = 0x69', '0x346ED9FC', '0x340BC6D9'],
+  ]}
+/>
+
+The register after each byte is `(before >> 8) XOR table[index]`, and the last one, `0x340BC6D9`, XOR `0xFFFFFFFF` gives `0xCBF43926`, the published check value. The bitwise CRC reaches `0x7C231048` after the first byte too, in 8 steps.
+
+## What it detects, and what it does not
+
+With a generator of degree `r` and a constant term 1, these guarantees follow from "unseen only when `G` divides `E`". The tests check each one by running the code: exhaustively on the 8-bit CRC whose generator is `x^8 + x^2 + x + 1`, and by sampling on real CRC-16 and CRC-32 codewords.
+
+<DataTable
+  columns={['Error', 'Always detected?', 'Checked by running']}
+  rows={[
+    ['one flipped bit', 'yes: `G` has two terms or more, so it divides no `x^i`', 'every bit of a 255-bit CRC-8 codeword and of a 68-byte CRC-32 codeword'],
+    ['two flipped bits', 'yes, in a codeword no longer than the period of `G`, the smallest `e` with `G` dividing `x^e + 1`', 'CRC-8 has period 127: all 8001 pairs in 127 bits are caught; at 128 bits the first and last bit slip through'],
+    ['an odd number of flips', 'yes, when `x + 1` divides `G`', 'all 32768 odd-weight errors on a 16-bit CRC-8 codeword'],
+    ['a burst of at most `r` bits', 'yes: the burst is `x^i` times a polynomial of degree below `r`', 'all 7423 bursts of 1 to 8 bits at every position of a 64-bit CRC-8 codeword'],
+    ['a burst of `r + 1` bits', 'misses 1 in `2^(r-1)`: only `G` itself', '1 of the 128 bursts of 9 bits'],
+    ['a longer burst', 'misses 1 in `2^r`', '`2^(b-10)` of the `2^(b-2)` bursts of `b` bits, for `b` from 10 to 16'],
+  ]}
+/>
+
+The periods matter in practice. CRC-32's generator is primitive, with period `2^32 - 1`, so it catches two flips anywhere in a codeword of up to `2^32 - 1` bits. Both 16-bit generators have period 32767: in a CRC-16/CCITT-FALSE codeword of 4094 data bytes and 2 CRC bytes, 32768 bits, flips at the first and the last bit go unseen. And `x + 1` divides `G` exactly when `G` has an even number of terms: true for CRC-8/SMBUS, the 16-bit CRCs, CRC-32C and CRC-64/XZ, but not for CRC-32, whose generator has 15 terms.
+
+<Callout tone="warning" title="A CRC detects; it does not correct, and it does not authenticate">
+The receiver learns the remainder of the error, not its position, and different errors can leave the same remainder: in a 255-bit CRC-8 codeword a flip at bit `i` looks exactly like a flip at bit `i + 127`. And anyone can give a message any CRC-32 by appending four chosen bytes, because the CRC is linear in the message bits: `crc32_forge` runs four table steps backwards from the target. `Pay Alice 100 euros.` and `Pay Mallory 900 euros.` followed by the bytes `9C D2 2A 88` both have the CRC-32 `0x894D9C4C`.
+</Callout>
+
+## Pseudocode
+
+```text
+long_division(message, generator):        # bits, highest power first
+    r = len(generator) - 1
+    bits = message + [0] * r              # the message times x^r
+    for i in 0 .. n-1:
+        if bits[i] == 1:
+            quotient[i] = 1
+            bits[i .. i+r] ^= generator   # subtracting is XOR
+    return quotient, bits[n .. n+r-1]     # the remainder is the CRC
+
+crc32_table_driven(data, value = 0):
+    crc = value XOR 0xFFFFFFFF
+    for byte in data:
+        crc = (crc >> 8) XOR CRC32_TABLE[(crc XOR byte) AND 0xFF]
+    return crc XOR 0xFFFFFFFF
+
+CRC32_TABLE[i] = 8 steps from i of:  crc = (crc >> 1) XOR 0xEDB88320 if crc is odd, else crc >> 1
+```
+
+## Implementation
+
+The three languages write bits highest power first, give a generator with its leading 1, and expose the same operations:
+
+- **Long division** (`long_division`, `longDivision`, `LongDivision`): the quotient and the remainder.
+- **Shift register** (`shift_register`, `shiftRegister`, `ShiftRegister`): the remainder from a register of up to 64 bits.
+- **The parametrised CRC**: `CrcParams` and the nine standards above, a running `Crc` (`update`, `value`; `NewCrc`, `Update`, `Value` in Go) and `checksum` (`Checksum`), for widths from 1 to 64.
+- **CRC-32**: `crc32_bitwise` and `crc32_table_driven` (`crc32Bitwise`, `CRC32TableDriven`, ...) with the CRC of the data before as an optional start, the 256-entry table, and `crc32_forge`, the four bytes that give any chosen CRC-32.
+
+**Errors.** A generator shorter than 2 bits or starting with 0, and a bit other than 0 or 1, raise `ValueError` in Python, throw `std::invalid_argument` in C++ and return an error wrapping `ErrGenerator` or `ErrNotBit` in Go. A width outside 1 to 64 and a `poly`, `init`, `xorout` or `check` wider than the CRC are reported the same way (`ErrWidth`, `ErrValue` in Go), never masked: `poly = 0x1FF does not fit in 8 bits`. C++ and Go keep the register in a 64-bit word and set the mask of a 64-bit CRC apart, since `1 << 64` is undefined in C++ and 0 in Go; CRC-32 uses `uint32_t` and `uint32`.
+
+**The same answers.** The C++ and Go tests pin 52 values computed by the Python code: the CRC of `123456789`, of no bytes and of random data for every standard, more CRC-32 values, nine long divisions, four forged suffixes and seven table entries. All three check the long division against the shift register, the check values, the incremental use at every split and the detection guarantees.
+
+<TopicCode topic="Algorithms/Coding_Theory/Cyclic_Redundancy_Check" />
+
+## Complexity analysis
+
+<ComplexityTable
+  rows={[
+    { case: 'long division', time: 'O(n r)', space: 'O(n + r)', when: 'One XOR of r + 1 bits per 1 in the quotient.' },
+    { case: 'shift register, parametrised CRC', time: 'O(n)', space: 'O(1)', when: 'One register step per bit: 8 per byte.' },
+    { case: 'CRC-32, bitwise', time: 'O(8 n)', space: 'O(1)', when: 'Eight steps per byte.' },
+    { case: 'CRC-32, table-driven', time: 'O(n)', space: 'O(1) + table', when: 'One lookup per byte; the 256 entries cost 2048 steps once.' },
+  ]}
+/>
+
+The Python tests count the work through module-level helpers: the table-driven CRC-32 of `n` bytes makes exactly `n` lookups and no register step, the bitwise one `8 n` steps, the table 2048 steps once and none per call, and the long division one XOR per 1 in the quotient. On the machine these numbers were measured on, Python's table-driven CRC-32 takes about 110 nanoseconds per byte and the bitwise one about ten times as long. `zlib.crc32`, written in C, is more than a hundred times faster than both: the one to use on real data.
+
+## Variants and comparisons
+
+<DataTable
+  columns={['Method', 'Check bits', 'Always detects', 'Corrects']}
+  highlight={3}
+  rows={[
+    ['one parity bit (a CRC with G = x + 1)', '1', 'an odd number of flips', 'nothing'],
+    ['sum of the bytes, mod 256', '8', 'one changed byte, but not two bytes swapped', 'nothing'],
+    ['CRC-8/SMBUS', '8', 'bursts of up to 8 bits, odd numbers of flips, two flips within 127 bits', 'nothing'],
+    ['CRC-32', '32', 'bursts of up to 32 bits, two flips within 2^32 - 1 bits', 'nothing'],
+    ['Hamming code, SECDED', 'r + 1', 'two flips per block', 'one flip per block'],
+    ['Reed-Solomon over bytes', 'n - k bytes', 'more damaged bytes, usually', '(n - k)/2 bytes'],
+  ]}
+/>
+
+A sum of bytes cannot see two bytes trade places, because addition ignores order; the CRC multiplies each byte by a different power of `x`, so it does see it. A CRC and a Hamming code are close relatives: `x^3 + x + 1` on 7-bit codewords gives 16 codewords at minimum distance 3, and the 7 single flips leave 7 different remainders, which is the cyclic Hamming(7, 4) code.
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'Every single-bit error and every burst of up to `r` bits is caught, with `r` check bits.',
+    'A shift register with a few XOR gates in hardware, or one table lookup per byte in software.',
+    'Streams: the CRC is updated piece by piece and gives the same value as one call.',
+    'Standard CRCs are pinned by a published check value, so two implementations can be compared.',
+  ]}
+  cons={[
+    'It only detects; it cannot say which bit changed.',
+    'It is linear, so anyone can forge a message with a chosen CRC by appending four bytes.',
+    'Six parameters must match exactly: the same polynomial with another `init` or bit order is another CRC.',
+    'The two-bit guarantee ends at the period of the generator: 32767 bits for the 16-bit CRCs.',
+  ]}
+/>
+
+## Applications
+
+- **Files and streams.** zlib's `crc32` is this CRC-32, and gzip stores it in each file's trailer, least significant byte first; the tests read it back from `gzip.compress`.
+- **PNG.** Every chunk ends with the CRC-32 of its type and data: the last chunk of every PNG file is `IEND` with CRC `0xAE426082`, which the tests compute.
+- **Ethernet frames.** The frame check sequence is CRC-32 with the same parameters. Computed right-shifting over a frame and its FCS, the CRC comes out as `0x2144DF1C`, the constant this code finds for every codeword.
+- **xz files.** The `.xz` format can store CRC-64/XZ of the data; the tests find it in the output of Python's `lzma`.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Mixing the normal and the reflected form.** `0x04C11DB7` with a left-shifting register and `0xEDB88320` with a right-shifting one are the same CRC-32; one with the other is not.
+- **Forgetting `init` or `xorout`.** CRC-32/BZIP2 has CRC-32's polynomial, `init` and `xorout` but no reflection, and gives `0xFC891918`.
+- **Calling one CRC "CRC-16/CCITT".** With the polynomial `0x1021`, `init` `0xFFFF` gives `0x29B1` and `init` 0 gives `0x31C3`.
+- **Appending the CRC in the wrong byte order.** zlib's CRC-32 goes least significant byte first; then a whole codeword checks to `0x2144DF1C`.
+- **Expecting CRC-32 to catch every odd number of flips.** Its generator has no `x + 1` factor; CRC-32C's has.
+- **Chaining with the raw register.** Pass the previous CRC as the start value; the function turns it back into its register.
+- **Using a CRC to detect tampering.** Use a cryptographic hash or a message authentication code.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why append r zeros before dividing?">
+    They make room for the remainder. Dividing `M(x) x^r` leaves `r` bits that can be added back in place of the zeros, and the sum is then a multiple of the generator, so the receiver's remainder is 0.
+  </FaqItem>
+  <FaqItem question="Why is 0xEDB88320 the same polynomial as 0x04C11DB7?">
+    It is the same 32 bits in the opposite order. zlib's CRC-32 reads each byte from its lowest bit and shifts right, so the generator is stored reflected; reflecting the input and the output gives exactly the left-shifting CRC with `0x04C11DB7`, and the tests check both against each other.
+  </FaqItem>
+  <FaqItem question="What do init and xorout change?">
+    Not what is detected: they add a constant that cancels when the receiver compares. `init` makes leading zero bytes count, and `xorout` sets the final value; for CRC-32 both are `0xFFFFFFFF`, and the CRC of no bytes is 0.
+  </FaqItem>
+  <FaqItem question="How does one table lookup replace 8 steps?">
+    Eight right shifts only ever examine the low byte of the register, and what they XOR in depends on that byte alone. So `table[i]` stores the result of 8 steps from `i`, and the register becomes `(crc >> 8) XOR table[low byte XOR data byte]`. The tests check it for every byte value.
+  </FaqItem>
+  <FaqItem question="Can a CRC correct an error?">
+    Not as used here: the check only accepts or rejects. On short codewords the remainder can name one flipped bit, as with `x^3 + x + 1` on 7 bits, a cyclic Hamming code, but past the period different flips leave the same remainder.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+<PracticeProblems
+  problems={[
+    { name: 'Reverse Bits', site: 'LeetCode 190', url: 'https://leetcode.com/problems/reverse-bits/', idea: 'Reverse the 32 bits of a word: what refin and refout do, and what turns 0x04C11DB7 into 0xEDB88320.' },
+    { name: 'Binary Prefix Divisible By 5', site: 'LeetCode 1018', url: 'https://leetcode.com/problems/binary-prefix-divisible-by-5/', idea: 'Keep only the remainder as each bit arrives, the shift register idea, with integers mod 5 instead of polynomials.' },
+    { name: 'Xor Pyramid Peak', site: 'CSES 2419', url: 'https://cses.fi/problemset/task/2419', idea: 'Each row up is the row below times 1 + x over GF(2), so the top is the XOR of the numbers whose coefficient in (1 + x)^(n-1) is 1.' },
+    { name: 'XOR Sum of Arrays', site: 'AtCoder abc274_h', url: 'https://atcoder.jp/contests/abc274/tasks/abc274_h', idea: 'Compare XORs of subarrays with a hash that is linear over XOR, as a CRC is: polynomials over GF(2) reduced by a fixed polynomial.' },
+  ]}
+/>

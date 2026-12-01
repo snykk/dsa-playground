@@ -1,4 +1,5 @@
 import type { QuickselectState } from '../algorithms/quickselect';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
@@ -28,6 +29,7 @@ function barPath(x: number, base: number, height: number, w: number): string {
  * classified bar, and the lt / i / gt pointers. Rank k is boxed in the index row.
  */
 export function QuickselectBars({ state }: { state: QuickselectState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { items, roles, marks, range, pivot, pivotId, pointers, k, copy, strips } = state;
   const n = items.length;
   const width = Math.max(2 * PAD + n * SLOT, 240);
@@ -50,7 +52,7 @@ export function QuickselectBars({ state }: { state: QuickselectState }) {
   const label = n ? `Array ${items.map((it) => it.value).join(', ')}${range ? `; range ${range.lo} to ${range.hi}` : ''}${pivot !== null ? `; pivot ${pivot}` : ''}${k !== null ? `; rank k = ${k}` : ''}` : 'Empty list';
 
   return (
-    <div className="qs-wrap">
+    <div className="qs-wrap" ref={scrollRef}>
       <svg className="qs-bars" viewBox={`0 0 ${width} ${height}`} style={{ width, maxWidth: '100%', minWidth: Math.min(width, 420) }} role="img" aria-label={label}>
         {range && (
           <g className="qs-range" style={{ transform: `translateX(${left(range.lo)}px)` }}>

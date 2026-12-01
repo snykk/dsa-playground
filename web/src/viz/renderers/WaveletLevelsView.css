@@ -1,0 +1,126 @@
+/* WaveletLevelsView organism: the levels of a wavelet tree as rows of cells with their bits, the
+ * prefix counts of zeros between the cells, node brackets under each row and the lines that
+ * carry every value one level down. Drawn in SegmentTreeView's style: role fills with the ink
+ * for text on them, idle cells on the stage colour, and text in a role's colour on the stage. */
+.wl-scroll {
+  overflow-x: auto;
+}
+.wl-view {
+  display: block;
+  margin: 0 auto;
+}
+.wl-view text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Row titles on the left: the level, the bit it reads, the counts. */
+.wl-view .wl-head text,
+.wl-view .wl-sub {
+  text-anchor: end;
+}
+.wl-view .wl-title {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.wl-view .wl-sub {
+  fill: var(--text-2);
+  font-size: 11px;
+}
+.wl-view .wl-head.strong .wl-title,
+.wl-view .wl-head.strong .wl-sub {
+  fill: var(--role-text);
+}
+
+/* The range a walk follows: a light band behind the cells, bits and counts of a row. */
+.wl-view .wl-band rect {
+  fill: color-mix(in srgb, var(--role) 12%, transparent);
+  stroke: color-mix(in srgb, var(--role) 55%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+
+/* One value: a cell with the value, its bit under it. */
+.wl-view .wl-cell rect {
+  fill: var(--role);
+  stroke: var(--viz-surface);
+  stroke-width: 1.5;
+  transition: fill 0.2s ease;
+}
+.wl-view .wl-cell.role-idle rect {
+  fill: var(--viz-surface);
+  stroke: var(--viz-neutral);
+}
+.wl-view .wl-cell .wl-value {
+  fill: var(--viz-ink-on-fill);
+  font-size: 12px;
+  font-weight: 700;
+}
+.wl-view .wl-cell.role-idle .wl-value {
+  fill: var(--text);
+}
+.wl-view .wl-cell.role-active rect,
+.wl-view .wl-cell.role-done rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: viz-pop 0.35s ease;
+}
+.wl-view .wl-cell .wl-bit {
+  fill: var(--text);
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+/* Prefix counts of zeros at the boundaries; the ones a step reads in a filled pill of the
+ * role's colour, with the ink for text on it, so they read the same on a band. */
+.wl-view .wl-zero text {
+  fill: var(--text-2);
+  font-size: 10.5px;
+}
+.wl-view .wl-zero.strong rect {
+  fill: var(--role);
+}
+.wl-view .wl-zero.strong text {
+  fill: var(--viz-ink-on-fill);
+  font-weight: 700;
+}
+
+/* Node brackets under a row, with the values each node covers. */
+.wl-view .wl-node path {
+  fill: none;
+  stroke: var(--viz-neutral);
+  stroke-width: 1.4;
+}
+.wl-view .wl-node text {
+  fill: var(--text-2);
+  font-size: 10px;
+}
+.wl-view .wl-node.strong path {
+  stroke: var(--role);
+  stroke-width: 2.2;
+}
+.wl-view .wl-node.strong text {
+  fill: var(--role-text);
+  font-weight: 700;
+}
+
+/* A value moving one level down. */
+.wl-view .wl-link {
+  stroke: var(--viz-neutral);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+.wl-view .wl-link.strong {
+  stroke: var(--role);
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.wl-note {
+  margin: 0.25rem 0 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
