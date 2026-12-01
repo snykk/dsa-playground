@@ -72,7 +72,7 @@ Binary search is the one to master.
 
 ## Phase 2: Core Structures (Weeks 4-6)
 
-**Goal:** Make hash tables, trees, heaps and graphs feel natural, and traverse a graph. (23 topics)
+**Goal:** Make hash tables, trees, heaps and graphs feel natural, and traverse a graph. (25 topics)
 
 **Why this order:** Hashing and trees come first, heaps reuse the tree idea, and the graph layouts must exist before BFS and DFS can run on them.
 
@@ -183,7 +183,7 @@ Coin Change is the first problem where greedy fails; LCS opens 2D tables; the re
 
 ## Phase 4: Advanced Algorithms and Structures (Weeks 11-15)
 
-**Goal:** Learn the topics that separate passing interviews from solving contest problems. (55 topics)
+**Goal:** Learn the topics that separate passing interviews from solving contest problems. (57 topics)
 
 **Why this order:** Graph algorithms reuse the Phase 2 structures, strings reuse the trie, range structures come before the specialist trees, and bitmask DP needs bit manipulation.
 
@@ -279,7 +279,7 @@ Bit manipulation first, because bitmask DP stores a subset in an integer.
 
 ## Phase 5: Competitive Programming (Week 16 onward)
 
-**Goal:** Pick up the techniques that win contests, plus the utilities around them. (36 topics)
+**Goal:** Pick up the techniques that win contests, plus the utilities around them. (40 topics)
 
 **Why this order:** Decompositions need segment trees and DFS, number theory comes before matrix exponentiation and FFT, and the utilities are used together with all of it.
 

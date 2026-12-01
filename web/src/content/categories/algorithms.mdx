@@ -5,7 +5,7 @@ lead: "Twelve areas that group the repository's algorithms by the problem they s
 updated: 2026-11-13
 facts:
   - label: Topics
-    value: "97"
+    value: "101"
     hint: each with Python, C++ and Go code
   - label: Areas
     value: "12"
@@ -36,11 +36,11 @@ contents:
   - folder: Advanced_Algorithms
     note: Backtracking (N-Queens, Sudoku, graph coloring, rat in a maze) and specialized techniques such as LCA, HLD, Mo's algorithm and decompositions.
   - folder: Computational_Geometry
-    note: Points, lines and circles first, then convex hull, closest pair of points and rotating calipers.
+    note: Points, lines, circles and polygons first, then convex hull, closest pair of points, rotating calipers and the sweep line.
   - folder: Randomized_Algorithms
     note: Randomness for speed or for streams. Randomized quickselect and reservoir sampling.
   - folder: Coding_Theory
-    note: Error-correcting codes. Arithmetic in the Galois field GF(2^8), then Reed-Solomon codes built on it.
+    note: Codes that detect or repair damaged data. The Hamming code and the cyclic redundancy check, then arithmetic in the Galois field GF(2^8) and the Reed-Solomon codes built on it.
 prerequisites:
   - Complexity_Analysis
   - Data_Structures/Linear/Array
@@ -75,9 +75,9 @@ The areas also depend on each other:
     ['String Algorithms', 'find and compare text', 'KMP, Z, Aho-Corasick, suffix array', 'O(n + m) for KMP'],
     ['Mathematical', 'numbers and matrices', 'Euclid, sieve, modular power, FFT, Gaussian elimination', 'O(log min(a, b)) for Euclid'],
     ['Advanced', 'search with pruning, or decomposition', 'backtracking, Mo, HLD, centroid', 'exponential in the worst case for backtracking'],
-    ['Computational Geometry', 'points, lines, shapes', 'convex hull, closest pair', 'varies by problem'],
+    ['Computational Geometry', 'points, lines, shapes', 'convex hull, closest pair, sweep line', 'varies by problem'],
     ['Randomized', 'randomness for speed or streams', 'quickselect, reservoir sampling', 'O(n) expected for quickselect'],
-    ['Coding Theory', 'error-correcting codes', 'GF(2^8), Reed-Solomon', 'varies by code'],
+    ['Coding Theory', 'error-detecting and error-correcting codes', 'Hamming, CRC, GF(2^8), Reed-Solomon', 'varies by code'],
   ]}
   caption="One cost per area, taken from its README and topic articles. Most areas hold many costs."
 />

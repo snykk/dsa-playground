@@ -1,6 +1,6 @@
 # Algorithms
 
-Twelve areas that group the repository's algorithms by the problem they solve or the technique they use. Some answer one question each, such as sorting and searching, and others are paradigms, such as greedy, dynamic programming and divide and conquer, that you apply to many problems. In all, 81 topics, each with Python, C++ and Go code.
+Twelve areas that group the repository's algorithms by the problem they solve or the technique they use. Some answer one question each, such as sorting and searching, and others are paradigms, such as greedy, dynamic programming and divide and conquer, that you apply to many problems. In all, 101 topics, each with Python, C++ and Go code.
 
 ## Topics
 
@@ -15,9 +15,9 @@ Twelve areas that group the repository's algorithms by the problem they solve or
 | 7 | [String Algorithms](String_Algorithms/) | Pattern matching with naive, Rabin-Karp, KMP and Boyer-Moore, then Z, string hashing, Aho-Corasick, suffix arrays and palindromes. | 10 topics |
 | 8 | [Mathematical Algorithms](Mathematical_Algorithms/) | Number theory, such as gcd, sieves, modular power and Euler's totient, and advanced math, namely combinatorics, matrix exponentiation, Gaussian elimination, the FFT and the NTT. | 12 topics |
 | 9 | [Advanced Algorithms](Advanced_Algorithms/) | Backtracking (N-Queens, Sudoku, graph coloring, rat in a maze) and specialized techniques such as LCA, HLD, Mo's algorithm and decompositions. | 9 topics |
-| 10 | [Computational Geometry](Computational_Geometry/) | Points, lines and circles first, then convex hull, closest pair of points and rotating calipers. | 5 topics |
+| 10 | [Computational Geometry](Computational_Geometry/) | Points, lines, circles and polygons first, then convex hull, closest pair of points, rotating calipers and the sweep line. | 7 topics |
 | 11 | [Randomized Algorithms](Randomized_Algorithms/) | Randomness for speed or for streams. Randomized quickselect and reservoir sampling. | 2 topics |
-| 12 | [Coding Theory](Coding_Theory/) | Error-correcting codes. Arithmetic in the Galois field GF(2^8), then Reed-Solomon codes built on it. | 2 topics |
+| 12 | [Coding Theory](Coding_Theory/) | Codes that detect or repair damaged data. The Hamming code and the cyclic redundancy check, then arithmetic in the Galois field GF(2^8) and the Reed-Solomon codes built on it. | 4 topics |
 
 Every folder answers one of two questions. Some answer what problem you are solving (sorting, searching, shortest paths, pattern matching). Others answer how you solve it (greedy, dynamic programming, divide and conquer, randomization, backtracking). The first kind is a toolbox for a known problem, the second a method for a new one.
 
@@ -32,11 +32,11 @@ Every folder answers one of two questions. Some answer what problem you are solv
 | Dynamic Programming | each subproblem once | Fibonacci, knapsack, LCS, edit distance, bitmask DP | states times work per state |
 | Graph Algorithms | paths, trees, order, flow | BFS, DFS, Dijkstra, Kruskal, topological sort | O(V + E) for BFS and DFS |
 | String Algorithms | find and compare text | KMP, Z, Aho-Corasick, suffix array | O(n + m) for KMP |
-| Mathematical | numbers and matrices | Euclid, sieve, modular power, FFT | O(log min(a, b)) for Euclid |
+| Mathematical | numbers and matrices | Euclid, sieve, modular power, FFT, Gaussian elimination | O(log min(a, b)) for Euclid |
 | Advanced | search with pruning, or decomposition | backtracking, Mo, HLD, centroid | exponential in the worst case for backtracking |
-| Computational Geometry | points, lines, shapes | convex hull, closest pair | varies by problem |
+| Computational Geometry | points, lines, shapes | convex hull, closest pair, sweep line | varies by problem |
 | Randomized | randomness for speed or streams | quickselect, reservoir sampling | O(n) expected for quickselect |
-| Coding Theory | error-correcting codes | GF(2^8), Reed-Solomon | varies by code |
+| Coding Theory | error-detecting and error-correcting codes | Hamming, CRC, GF(2^8), Reed-Solomon | varies by code |
 
 No comparison sort beats Omega(n log n). Most areas hold many costs; this table gives one per area.
 

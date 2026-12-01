@@ -25,7 +25,7 @@ export const entries: VizInfo[] = [
     title: 'Polygon Area and Point in Polygon',
     group: 'Geometry',
     blurb: 'The shoelace sum adds one signed triangle per edge; then a ray from each point counts the edges it crosses, with signs for the winding number.',
-    topics: [`${BASIC}/Polygon_Area_and_Point_in_Polygon`, BASIC],
+    topics: [`${BASIC}/Polygon_Area_and_Point_in_Polygon`, BASIC, 'Algorithms/Computational_Geometry'],
   },
   {
     id: 'convex-hull',
@@ -60,7 +60,7 @@ export const entries: VizInfo[] = [
     title: 'Sweep Line: Segment Intersection (Shamos-Hoey)',
     group: 'Geometry',
     blurb: 'A vertical line stops at every segment end; the segments it crosses stay ordered by height, and only neighbours are tested for an intersection.',
-    topics: [`${ADV}/Sweep_Line`, ADV],
+    topics: [`${ADV}/Sweep_Line`, ADV, 'Algorithms/Computational_Geometry'],
   },
   {
     id: 'sweep-line-rectangles',
