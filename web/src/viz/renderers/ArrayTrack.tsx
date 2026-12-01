@@ -1,5 +1,6 @@
 import type { Frame, Role } from '../core/types';
 import { Cell } from '../ui/atoms/Cell';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import './ArrayTrack.css';
@@ -171,6 +172,7 @@ function describe(state: ArrayTrackState): string {
  * Cell atom; the motion is a CSS transition on each keyed element.
  */
 export function ArrayTrack({ state }: { state: ArrayTrackState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { blocks, items, pointers = [], note, strips } = state;
   const ext = union(extentOf(state), state.extent);
   const g = geometry(ext);
@@ -179,7 +181,7 @@ export function ArrayTrack({ state }: { state: ArrayTrackState }) {
   const missing = [...new Set(pointers.filter((p) => p.role === 'bad' && p.slot >= length).map((p) => p.slot))];
 
   return (
-    <div className="track-wrap">
+    <div className="track-wrap" ref={scrollRef}>
       <div className="track" style={{ width: g.width, height: g.height }} role="img" aria-label={describe(state)}>
         {ext.parking && (
           <span className="track-index track-parking" style={{ transform: `translate(${g.x(-1)}px, ${g.y(0) + CH + 1}px)` }}>

@@ -1,4 +1,5 @@
 import type { MatPanelView, MatPowState } from '../algorithms/matrixPower';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { StableStrips } from './StableStrips';
 import '../ui/molecules/Strip.css';
 import '../ui/roles.css';
@@ -109,6 +110,7 @@ function describe(state: MatPowState): string {
  * moves to another slot, so a returned power glides into the factor slot of its caller.
  */
 export function MatrixPowerView({ state }: { state: MatPowState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const g = geometry(state);
   const items = state.slots.flatMap((p, s) => (p ? [{ panel: p, x: g.slotX(s) }] : []));
   const opY = g.top + TITLE + ((state.layout?.rows ?? 2) * CELL_H) / 2;
@@ -116,7 +118,7 @@ export function MatrixPowerView({ state }: { state: MatPowState }) {
   const bitsX = bits ? (g.width - bits.bits.length * g.bitW) / 2 : 0;
   return (
     <div className="mv-wrap">
-      <div className="mv-scroll">
+      <div className="mv-scroll" ref={scrollRef}>
         <svg
           className="matrix-power-view"
           viewBox={`0 0 ${g.width} ${g.height}`}

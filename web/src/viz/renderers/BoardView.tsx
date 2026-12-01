@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Frame, Role } from '../core/types';
 import { Token } from '../ui/atoms/Token';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
@@ -113,6 +114,7 @@ function Queen({ cx, cy }: { cx: number; cy: number }) {
  * first). The cursor on the current square glides between steps.
  */
 export function BoardView({ state }: { state: BoardState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { rows, cols, cells, checker, blocks, bands = [], lines = [], path, cursor, stack, strips } = state;
   const uid = useId().replace(/:/g, '');
   const w = LABEL + cols * CS + PAD;
@@ -132,7 +134,7 @@ export function BoardView({ state }: { state: BoardState }) {
   const reserve = state.stackRows ?? Math.min(stack.length, STACK_SHOWN);
 
   return (
-    <div className="board-wrap">
+    <div className="board-wrap" ref={scrollRef}>
       <div className="board-panels">
         <svg className="board" viewBox={`0 0 ${w} ${h}`} style={{ width: w, maxWidth: '100%' }} role="img" aria-label={state.label}>
           <defs>

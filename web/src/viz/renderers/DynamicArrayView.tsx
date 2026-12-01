@@ -1,5 +1,6 @@
 import type { Frame, Role } from '../core/types';
 import { Cell } from '../ui/atoms/Cell';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import './DynamicArrayView.css';
@@ -106,6 +107,7 @@ const at = (x: number, y: number) => ({ transform: `translate(${x}px, ${y}px)` }
  * capacity that holds no element.
  */
 export function DynamicArrayView({ state }: { state: DynamicArrayState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { blocks, values, markers = [], note, strips } = state;
   const own = extentOf(state);
   const ext = state.extent ? { cols: Math.max(own.cols, state.extent.cols), rows: Math.max(own.rows, state.extent.rows) } : own;
@@ -117,7 +119,7 @@ export function DynamicArrayView({ state }: { state: DynamicArrayState }) {
   const stacked = new Map<string, number>();
 
   return (
-    <div className="dyn-array-wrap">
+    <div className="dyn-array-wrap" ref={scrollRef}>
       <div className="dyn-array" style={{ width, height }} role="img" aria-label={describe(state)}>
         {blocks.map((b) => (
           <div key={b.id} className={`dyn-block role-${b.role ?? 'idle'}`} style={at(0, rowY(b.row))}>

@@ -53,6 +53,17 @@ describe('syncScrollStop', () => {
     expect(b.attrs.has('data-scroll-stop')).toBe(false);
   });
 
+  it('adds none to a box that does not scroll (its content shows past its edge), and takes its own away', () => {
+    const b = box(900, 300);
+    syncScrollStop(b, false);
+    expect(b.attrs.has('tabindex')).toBe(false);
+    syncScrollStop(b);
+    expect(b.attrs.get('tabindex')).toBe('0');
+    syncScrollStop(b, false);
+    expect(b.attrs.has('tabindex')).toBe(false);
+    expect(b.attrs.has('data-scroll-stop')).toBe(false);
+  });
+
   it('leaves a box with a tabindex of its own alone', () => {
     const kept = box(300, 300, { tabindex: '0' });
     syncScrollStop(kept);

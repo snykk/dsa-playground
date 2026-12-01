@@ -1,4 +1,5 @@
 import type { Frame, Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
 import './JobSlots.css';
@@ -80,6 +81,7 @@ function cardXY(c: JobCardView): { x: number; y: number } {
  * into their slot or the tray.
  */
 export function JobSlots({ state }: { state: JobSlotsState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const ext = state.extent ?? extentOf(state);
   const width = X0 + ext.cols * P + PAD;
   const height = TY + CH + 26;
@@ -90,7 +92,7 @@ export function JobSlots({ state }: { state: JobSlotsState }) {
   const skipped = state.cards.filter((c) => c.at.row === 'tray').length;
 
   return (
-    <div className="js-wrap">
+    <div className="js-wrap" ref={scrollRef}>
       <svg
         className="job-slots"
         viewBox={`0 0 ${width} ${height}`}

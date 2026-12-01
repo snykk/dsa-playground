@@ -1,4 +1,5 @@
 import type { Frame, Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import '../ui/roles.css';
 import './AmortizedView.css';
 
@@ -112,6 +113,7 @@ function yTicks(lo: number, hi: number): number[] {
  * the bank, or the potential and the amortized costs).
  */
 export function AmortizedView({ state }: { state: AmortizedState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const e = state.extent ?? extentOf(state);
   const coinH = state.coins ? 26 : 0;
   const rowH = coinH + CH + 22;
@@ -143,7 +145,7 @@ export function AmortizedView({ state }: { state: AmortizedState }) {
     .sort((a, b) => (a.c.key < b.c.key ? -1 : a.c.key > b.c.key ? 1 : 0));
 
   return (
-    <div className="amz-wrap">
+    <div className="amz-wrap" ref={scrollRef}>
       <svg
         className="amz-view"
         viewBox={`0 0 ${width} ${height}`}

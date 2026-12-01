@@ -1,4 +1,5 @@
 import type { FftCell, FftState } from '../algorithms/fft';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { StableStrips } from './StableStrips';
 import '../ui/molecules/Strip.css';
 import '../ui/roles.css';
@@ -138,11 +139,12 @@ function describe(state: FftState): string {
  * (the pointwise product, the rounding) are shown as a table in the same columns.
  */
 export function FftView({ state }: { state: FftState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const g = geometry(state);
   const bf = state.butterfly;
   return (
     <div className="fv-wrap">
-      <div className="fv-scroll">
+      <div className="fv-scroll" ref={scrollRef}>
         <svg className="fft-view" viewBox={`0 0 ${g.width} ${g.height}`} style={{ width: g.width, maxWidth: '100%', minWidth: Math.min(g.width, 520) }} role="img" aria-label={describe(state)}>
           <defs>
             <marker id="fv-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">

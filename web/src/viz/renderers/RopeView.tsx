@@ -1,5 +1,6 @@
 import type { Frame, Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -183,6 +184,7 @@ function describe(state: RopeViewState): string {
  * the code builds anew appear in their place.
  */
 export function RopeView({ state }: { state: RopeViewState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const levels = Math.max(state.extent?.levels ?? 0, layoutRope(state).levels);
   const layout = layoutRope(state, levels);
   const width = Math.max(state.extent?.width ?? 0, layout.width) + RIGHT;
@@ -201,7 +203,7 @@ export function RopeView({ state }: { state: RopeViewState }) {
   const edges = state.edges ?? {};
 
   return (
-    <div className="rope-view-wrap">
+    <div className="rope-view-wrap" ref={scrollRef}>
       <svg
         className="rope-view"
         viewBox={`0 0 ${width} ${height}`}

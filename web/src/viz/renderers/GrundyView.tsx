@@ -1,4 +1,5 @@
 import type { GrundyState } from '../algorithms/gameTheory';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { StableStrips } from './StableStrips';
 import '../ui/molecules/Strip.css';
 import '../ui/roles.css';
@@ -22,13 +23,14 @@ const MEX_Y = ROW_Y + CH + 76;
  * scan below tries 0, 1, 2, ... until a value is missing from the reachable set.
  */
 export function GrundyView({ state }: { state: GrundyState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const cx = (i: number) => LEFT + i * (CW + GAP) + CW / 2;
   const width = LEFT + (state.n + 1) * (CW + GAP) + 16;
   const height = MEX_Y + CH + 12;
   const describe = `Grundy numbers: ${state.cells.map((c, i) => `${i}: ${c.value ?? '?'}`).join(', ')}`;
   return (
     <div className="gr-wrap">
-      <div className="gr-scroll">
+      <div className="gr-scroll" ref={scrollRef}>
         <svg className="grundy-view" viewBox={`0 0 ${width} ${height}`} style={{ width, maxWidth: '100%', minWidth: Math.min(width, 480) }} role="img" aria-label={describe}>
           <defs>
             <marker id="gr-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">

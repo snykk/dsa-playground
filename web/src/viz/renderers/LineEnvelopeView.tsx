@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { Frame, Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
@@ -87,6 +88,7 @@ const glyphOf = (role: Role | undefined) => (role === 'good' ? SYM.check : role 
  * dots on the lines it compares, and the deque of lines as cells under the plot, front first.
  */
 export function LineEnvelopeView({ state }: { state: EnvelopeState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { window: w, lines, hull, probe, marks = [], deque } = state;
   const sx = (x: number) => PL + ((x - w.x0) / (w.x1 - w.x0)) * PW;
   const sy = (y: number) => PT + ((w.y1 - y) / (w.y1 - w.y0)) * PH;
@@ -128,7 +130,7 @@ export function LineEnvelopeView({ state }: { state: EnvelopeState }) {
   };
 
   return (
-    <div className="env-wrap">
+    <div className="env-wrap" ref={scrollRef}>
       <svg className="env-view" viewBox={`0 0 ${width} ${height}`} style={{ width, maxWidth: '100%' }} role="img" aria-label={state.label}>
         <defs>
           <clipPath id={clipId}>

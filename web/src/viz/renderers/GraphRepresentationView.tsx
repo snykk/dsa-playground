@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Frame, Role } from '../core/types';
 import { NodeGlyph } from '../ui/atoms/NodeGlyph';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { useTween, type Pt } from '../ui/hooks/useTween';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
@@ -298,9 +299,10 @@ function EdgeCells({ cells, ext }: { cells: RepCellView[]; ext: { count: number;
  * list is rebuilt, so the reader sees what each operation touches in the stored form.
  */
 export function GraphRepresentationView({ state }: { state: GraphRepState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const s = state.store;
   return (
-    <div className="grep-wrap">
+    <div className="grep-wrap" ref={scrollRef}>
       <div className="grep-row">
         <figure className="grep-panel grep-graph">
           <figcaption className="grep-title">the graph</figcaption>

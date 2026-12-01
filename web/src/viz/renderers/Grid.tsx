@@ -1,4 +1,5 @@
 import type { Role } from '../core/types';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
@@ -16,9 +17,10 @@ export interface GridState {
 
 /** Organism: a table of values (DP tables, distance matrices) with role-highlighted cells. */
 export function Grid({ state }: { state: GridState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   return (
     <div>
-      <div className="dp-wrap">
+      <div className="dp-wrap" ref={scrollRef}>
         <table className="dp-table">
           <thead>
             <tr>

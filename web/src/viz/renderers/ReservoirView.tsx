@@ -1,4 +1,5 @@
 import type { ReservoirState, ResToken } from '../algorithms/reservoir';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips } from '../ui/molecules/Strip';
 import '../ui/roles.css';
 import { SYM } from '../ui/symbols';
@@ -54,6 +55,7 @@ function Token({ token, x, y, extra }: { token: ResToken; x: number; y: number; 
  * shows how often each item was kept over many runs, against the expected runs * k / n.
  */
 export function ReservoirView({ state }: { state: ReservoirState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const { stream, k, slots, floating, evicted, draw, chance, tally, current, strips } = state;
   const r = rows(state);
   const cols = Math.max(stream.length + (state.layout?.tally ? 2 : 0), k + 2, draw ? draw.i : 0, 4);
@@ -68,7 +70,7 @@ export function ReservoirView({ state }: { state: ReservoirState }) {
   const label = `Stream ${stream.map((s) => s.text).join(' ')}; reservoir ${slots.map((s) => (s ? s.text : 'empty')).join(', ')}${draw ? `; drew j = ${draw.j} from 0..${draw.i - 1}` : ''}`;
 
   return (
-    <div className="rv-wrap">
+    <div className="rv-wrap" ref={scrollRef}>
       <svg className="reservoir-view" viewBox={`0 0 ${width} ${r.height}`} style={{ width, maxWidth: '100%', minWidth: Math.min(width, 460) }} role="img" aria-label={label}>
         <g className="rv-labels">
           <text x={LEFT - 10} y={r.idx}>

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { Frame, Role } from '../core/types';
 import { Cell } from '../ui/atoms/Cell';
 import { useReducedMotion } from '../ui/hooks/useReducedMotion';
+import { useScrollStop } from '../ui/hooks/useScrollStop';
 import { Strips, type StripData } from '../ui/molecules/Strip';
 import { SYM } from '../ui/symbols';
 import '../ui/roles.css';
@@ -236,6 +237,7 @@ function describe(state: StringOpsState): string {
  * reads, copies or creates.
  */
 export function StringOpsView({ state }: { state: StringOpsState }) {
+  const scrollRef = useScrollStop<HTMLDivElement>();
   const ext = union(extentOf(state), state.extent);
   const { boxes, x, width, height } = layout(ext);
   const ghost = new Set(state.rows.filter((r) => r.ghost).map((r) => r.row));
@@ -243,7 +245,7 @@ export function StringOpsView({ state }: { state: StringOpsState }) {
   const stack = stacking(state.markers ?? []);
 
   return (
-    <div className="string-ops">
+    <div className="string-ops" ref={scrollRef}>
       <div className="so-stage" style={{ width, height }} role="img" aria-label={describe(state)}>
         {state.rows.map((r) => {
           const box = boxes.get(r.row);
