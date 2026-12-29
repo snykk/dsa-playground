@@ -55,6 +55,10 @@
   --viz-good-text: #077007;
   --viz-bad-text: #c33535;
   --viz-surface: #ffffff;
+  /* Text of a part that no longer takes part (discarded, finished, a ghost). Its shapes fade by
+   * opacity, at most 40% of the neutral fill behind a label; the text takes this ink instead,
+   * which keeps 4.5:1 on that fill and on every surface, in both themes. */
+  --viz-text-faded: color-mix(in srgb, var(--text) 68%, transparent);
 
   --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;

@@ -184,6 +184,15 @@ export function BoardView({ state }: { state: BoardState }) {
               rx={5}
             />
           ))}
+          {/* The band's tint would dull a solid square under its ink, so those squares keep their own face. */}
+          {bands.length > 0 &&
+            cells.flatMap((row, r) =>
+              row.map((cell, c) =>
+                cell.role && !cell.soft && SOLID.includes(cell.role) ? (
+                  <rect key={`f${r}-${c}`} className={`board-face role-${cell.role}`} x={x(c) + 2} y={y(r) + 2} width={CS - 4} height={CS - 4} rx={3} />
+                ) : null,
+              ),
+            )}
           {blocks &&
             Array.from({ length: Math.floor((Math.max(rows, cols) - 1) / blocks) }, (_, k) => (k + 1) * blocks).map((at) => (
               <g key={`blk${at}`} className="board-block">

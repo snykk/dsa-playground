@@ -103,8 +103,11 @@
   stroke: var(--text-2);
   stroke-width: 2;
 }
-.kd-plane .kd-point.role-muted {
+.kd-plane .kd-point.role-muted circle {
   opacity: 0.4;
+}
+.kd-plane .kd-point.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .kd-plane .kd-point text {
   text-anchor: start;
@@ -141,8 +144,11 @@
 .kd-tree .node text.node-label {
   font-size: 12px;
 }
-.kd-tree .node.role-muted {
+.kd-tree .node.role-muted circle {
   opacity: 0.4;
+}
+.kd-tree .node.role-muted text {
+  fill: var(--viz-text-faded);
 }
 
 .kd-note {

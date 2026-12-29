@@ -153,6 +153,10 @@ const markerFor = (tone?: string) => `url(#${uid}-arrow-${tone && markerTones.in
     text-anchor: middle;
     dominant-baseline: central;
   }
+  /* A muted node's badge is text: it takes the muted ink, which keeps 4.5:1 (diagrams.css). */
+  .tone-m .badge {
+    fill: var(--dg-ink);
+  }
   .edge {
     stroke: var(--axis);
     stroke-width: 2;

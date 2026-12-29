@@ -40,8 +40,12 @@
   stroke: var(--role);
   stroke-width: 2;
 }
-.matrix-power-view .mv-matrix.role-muted {
+.matrix-power-view .mv-matrix.role-muted rect,
+.matrix-power-view .mv-matrix.role-muted path {
   opacity: 0.45;
+}
+.matrix-power-view .mv-matrix.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .matrix-power-view .mv-matrix.role-muted .mv-frame {
   stroke-dasharray: 4 3;
@@ -133,8 +137,11 @@
 .matrix-power-view .mv-bit.role-compare text {
   fill: var(--viz-ink-on-fill);
 }
-.matrix-power-view .mv-bit.role-muted {
+.matrix-power-view .mv-bit.role-muted rect {
   opacity: 0.35;
+}
+.matrix-power-view .mv-bit.role-muted text {
+  fill: var(--viz-text-faded);
 }
 
 .matrix-power-view .mv-op {

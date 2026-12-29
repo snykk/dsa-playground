@@ -27,7 +27,7 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
-  transition: opacity 0.3s ease;
+  transition: fill 0.3s ease;
 }
 .search-bars .search-bar.role-compare .search-value,
 .search-bars .search-bar.role-good .search-value,
@@ -40,7 +40,7 @@
   opacity: 0.25;
 }
 .search-bars .search-bar.role-muted .search-value {
-  opacity: 0.45;
+  fill: var(--viz-text-faded);
 }
 .search-bars .search-glyph {
   fill: var(--role-text);

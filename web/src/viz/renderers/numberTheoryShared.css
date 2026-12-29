@@ -44,8 +44,11 @@
   stroke: var(--viz-compare);
   stroke-width: 2;
 }
-.nt-cell.role-muted {
+.nt-cell.role-muted rect {
   opacity: 0.45;
+}
+.nt-cell.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .nt-cell.role-active rect {
   transform-box: fill-box;

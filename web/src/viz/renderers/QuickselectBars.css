@@ -76,7 +76,7 @@
   opacity: 0.25;
 }
 .qs-bars .qs-bar.role-muted .qs-value {
-  opacity: 0.45;
+  fill: var(--viz-text-faded);
 }
 .qs-bars .qs-glyph {
   fill: var(--role-text);

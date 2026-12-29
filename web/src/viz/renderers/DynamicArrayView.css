@@ -14,7 +14,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  transition: transform 0.38s ease, opacity 0.3s ease;
+  transition: transform 0.38s ease;
 }
 
 .dyn-name {
@@ -62,9 +62,6 @@
 
 .dyn-value .cell {
   font-weight: 600;
-}
-.dyn-value.ghost {
-  opacity: 0.35;
 }
 
 .dyn-marker span {

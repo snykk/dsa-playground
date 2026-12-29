@@ -43,10 +43,6 @@
   transform-origin: center;
   animation: viz-pop 0.4s ease;
 }
-.ring-buffer .rb-item.ghost,
-.ring-buffer .rb-cell.ghost {
-  opacity: 0.35;
-}
 
 .ring-buffer text {
   text-anchor: middle;
@@ -68,6 +64,16 @@
   fill: var(--role-text);
   font-size: 11px;
   text-anchor: start;
+}
+/* An item that has left the queue: a pale fill, so its value reads on every role. */
+.ring-buffer .rb-item.ghost rect,
+.ring-buffer .rb-cell.ghost rect {
+  opacity: 0.25;
+}
+.ring-buffer .rb-item.ghost .rb-value,
+.ring-buffer .rb-item.ghost .rb-glyph,
+.ring-buffer .rb-cell.filled.ghost .rb-value {
+  fill: var(--viz-text-faded);
 }
 .ring-buffer .rb-empty {
   fill: var(--text-3);

@@ -79,6 +79,9 @@
   stroke-width: 2;
   stroke-dasharray: 6 4;
 }
+.board .board-face {
+  fill: var(--role);
+}
 .board .board-block line {
   stroke: var(--text-2);
   stroke-width: 2.5;
@@ -130,8 +133,12 @@
   fill: var(--viz-ink-on-fill);
   font-weight: 700;
 }
-.board .board-mark.role-muted {
+.board .board-mark.role-muted .board-queen {
   opacity: 0.5;
+}
+.board .board-mark.role-muted .board-text,
+.board .board-mark.role-muted .board-tried {
+  fill: var(--viz-text-faded);
 }
 .board .board-queen path,
 .board .board-queen rect,
@@ -217,7 +224,7 @@
   font-weight: 700;
 }
 .board-stack .viz-token.role-muted {
-  opacity: 0.5;
+  color: var(--viz-text-faded);
   border-style: dashed;
 }
 .board-stack .board-stack-more {

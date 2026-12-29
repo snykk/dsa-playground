@@ -24,18 +24,23 @@ export function Grid({ state }: { state: GridState }) {
         <table className="dp-table">
           <thead>
             <tr>
-              <th scope="col">{state.corner ?? ''}</th>
-              {state.colHeaders.map((h, c) => (
-                <th key={c} scope="col">
-                  {h}
-                </th>
-              ))}
+              {/* A header must name something: an empty corner or header is a plain cell (axe: empty-table-header). */}
+              {state.corner ? <th scope="col">{state.corner}</th> : <td className="blank" />}
+              {state.colHeaders.map((h, c) =>
+                h ? (
+                  <th key={c} scope="col">
+                    {h}
+                  </th>
+                ) : (
+                  <td key={c} className="blank" />
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
             {state.cells.map((row, r) => (
               <tr key={r}>
-                <th scope="row">{state.rowHeaders[r]}</th>
+                {state.rowHeaders[r] ? <th scope="row">{state.rowHeaders[r]}</th> : <td className="blank" />}
                 {row.map((v, c) => {
                   const role = state.roles[`${r},${c}`];
                   return (

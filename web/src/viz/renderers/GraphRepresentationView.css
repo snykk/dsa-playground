@@ -109,9 +109,6 @@
 .gr-cells .gr-cell.role-muted rect {
   stroke-dasharray: 4 3;
 }
-.gr-cells .gr-cell.ghost {
-  opacity: 0.35;
-}
 .gr-cells .gr-cell-label {
   fill: var(--viz-ink-on-fill);
   font-family: var(--font-mono);
@@ -125,6 +122,13 @@
 }
 .gr-cells .gr-cell.role-muted .gr-cell-label {
   fill: var(--text-3);
+}
+/* A cell being removed: a pale fill, so its label reads on every role. */
+.gr-cells .gr-cell.ghost rect {
+  opacity: 0.25;
+}
+.gr-cells .gr-cell.ghost .gr-cell-label {
+  fill: var(--viz-text-faded);
 }
 .gr-cells .gr-cell-glyph {
   fill: var(--text);

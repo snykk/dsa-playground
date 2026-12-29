@@ -10,7 +10,7 @@
   text-anchor: end;
 }
 .ok-svg .mr-row.empty .mr-label {
-  opacity: 0.4;
+  fill: var(--viz-text-faded);
 }
 .ok-svg .mr-row.role-active .mr-label,
 .ok-svg .mr-row.role-done .mr-label,
@@ -36,7 +36,7 @@
   font-size: 12px;
 }
 .ok-svg .mr-row.role-muted .mr-value {
-  opacity: 0.5;
+  fill: var(--viz-text-faded);
 }
 .ok-svg .mr-glyph {
   fill: var(--role-text);
@@ -72,18 +72,24 @@
   fill: var(--role);
   stroke: var(--role);
 }
-.ok-svg .mr-bit:not(.role-idle):not(.role-muted) text {
+.ok-svg .mr-bit:not(.role-idle):not(.role-muted):not(.fallen) text {
   fill: var(--viz-ink-on-fill);
   font-weight: 700;
 }
-.ok-svg .mr-bit.role-muted {
+.ok-svg .mr-bit.role-muted rect {
   opacity: 0.35;
+}
+.ok-svg .mr-bit.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .ok-svg .mr-bit.role-muted rect {
   stroke-dasharray: 3 2;
 }
-.ok-svg .mr-bit.fallen {
+.ok-svg .mr-bit.fallen rect {
   opacity: 0.25;
+}
+.ok-svg .mr-bit.fallen text {
+  fill: var(--viz-text-faded);
 }
 .ok-svg .mr-bit.role-active rect,
 .ok-svg .mr-bit.role-bad rect {

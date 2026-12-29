@@ -19,13 +19,14 @@
 .track-block,
 .track-item,
 .track-ptr {
-  transition:
-    transform 0.38s ease,
-    opacity 0.25s ease;
+  transition: transform 0.38s ease;
 }
-.track-block.ghost,
-.track-item.ghost {
-  opacity: 0.35;
+/* A block left behind: its slots fade, its text stays readable (an item that leaves: Cell.css). */
+.track-block.ghost .track-slot {
+  border-color: color-mix(in srgb, var(--axis) 40%, transparent);
+}
+.track-block.ghost span {
+  color: var(--viz-text-faded);
 }
 .track-item {
   z-index: 1;

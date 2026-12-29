@@ -54,7 +54,7 @@
 }
 .bit-rows .bitrows-row.muted text,
 .bit-rows .bitrows-row.role-muted text {
-  opacity: 0.5;
+  fill: var(--viz-text-faded);
 }
 .bit-rows .bitrows-rule {
   stroke: var(--text-2);
@@ -112,13 +112,17 @@
   stroke: var(--role);
   stroke-width: 2;
 }
-.bit-rows .bitrows-bit:not(.role-idle):not(.role-muted) text {
+.bit-rows .bitrows-bit:not(.role-idle):not(.role-muted):not(.muted) text {
   fill: var(--viz-ink-on-fill);
   font-weight: 700;
 }
-.bit-rows .bitrows-bit.muted,
-.bit-rows .bitrows-bit.role-muted {
+.bit-rows .bitrows-bit.muted rect,
+.bit-rows .bitrows-bit.role-muted rect {
   opacity: 0.45;
+}
+.bit-rows .bitrows-bit.muted text,
+.bit-rows .bitrows-bit.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .bit-rows .bitrows-bit.role-active rect {
   transform-box: fill-box;

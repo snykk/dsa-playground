@@ -67,8 +67,11 @@
   transform-origin: center;
   animation: viz-pop 0.3s ease;
 }
-.ok-svg .ok-box.role-muted {
+.ok-svg .ok-box.role-muted rect {
   opacity: 0.45;
+}
+.ok-svg .ok-box.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .ok-svg .ok-box.ghost rect {
   stroke-dasharray: 3 3;
@@ -137,7 +140,7 @@
   font-weight: 700;
 }
 .ok-svg .ok-line.role-muted {
-  opacity: 0.55;
+  fill: var(--viz-text-faded);
 }
 .ok-svg .ok-line-glyph {
   fill: var(--role-text);

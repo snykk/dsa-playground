@@ -26,6 +26,14 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+/* An empty corner or header: sized like a header, drawn as nothing. */
+.dp-table td.blank {
+  min-width: 0;
+  height: auto;
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+}
 .dp-table td.empty {
   color: transparent;
 }

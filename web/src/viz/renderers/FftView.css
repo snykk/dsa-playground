@@ -84,8 +84,11 @@
   transform-origin: center;
   animation: viz-pop 0.3s ease;
 }
-.fft-view .fv-cell.role-muted {
+.fft-view .fv-cell.role-muted rect {
   opacity: 0.4;
+}
+.fft-view .fv-cell.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .fft-view .fv-cell.pending rect {
   fill: none;
