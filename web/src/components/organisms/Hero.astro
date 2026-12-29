@@ -72,6 +72,48 @@ const base = import.meta.env.BASE_URL;
   .hero-demo {
     margin-top: 32px;
     position: relative;
+    /* The player's parts that change height with the width (they wrap): the legend and the
+       controls. Measured on the quick sort demo; see the placeholder below. */
+    --demo-legend: 21.4px;
+    --demo-controls: 36px;
+  }
+  @media (max-width: 609.98px) {
+    .hero-demo {
+      --demo-controls: 75px;
+    }
+  }
+  @media (max-width: 559.98px) {
+    .hero-demo {
+      --demo-legend: 48.9px;
+    }
+  }
+  @media (max-width: 399.98px) {
+    .hero-demo {
+      --demo-controls: 106.4px;
+    }
+  }
+  @media (max-width: 305.98px) {
+    .hero-demo {
+      --demo-legend: 76.3px;
+    }
+  }
+  /* The demo's caption keeps the height of two lines, so the page below does not move as the
+     looping demo's captions change between one line and two. */
+  .hero-demo :global(.viz-caption) {
+    min-height: calc(2lh + 20px);
+  }
+  /* While the demo loads, its placeholder already has the player's height, so nothing below it
+     moves when the player appears (Lighthouse counted a layout shift of 0.08 here). The sum
+     follows the compact player: 54.1px of padding and margins, the stage (quick sort's 440 x 232
+     picture over the width, from 160 to 397px tall), the legend, the two-line caption (69.5px)
+     and the controls. The placeholder's own padding, border and line of text are 76.4px, and a
+     percentage of padding-top is a share of the placeholder's content width. */
+  .hero-demo :global(.viz-loading)::after {
+    content: '';
+    display: block;
+    padding-top: calc(
+      clamp(160px, 24.95px + 52.727%, 397px) + var(--demo-legend) + var(--demo-controls) + 69.5px + 54.1px - 76.4px
+    );
   }
   /* A soft glow of the accent rising from behind the demo: the light peaks at the demo's top
      edge and fades over the buttons and the pitch above it (the demo's own card hides the rest).
