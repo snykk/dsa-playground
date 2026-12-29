@@ -1,0 +1,15 @@
+---
+/** The site's mark in the current text color (always aria-hidden; the name beside it is the label). */
+import { LOGO_PATH, LOGO_SIZE } from '../../lib/logo';
+
+interface Props {
+  /** Width and height in px. */
+  size?: number;
+}
+
+const { size = 26 } = Astro.props;
+---
+
+<svg viewBox={`0 0 ${LOGO_SIZE} ${LOGO_SIZE}`} width={size} height={size} fill="currentColor" aria-hidden="true">
+  <path d={LOGO_PATH} />
+</svg>

@@ -7,6 +7,7 @@
  * site's own fonts in ogFonts.ts, a fixed-width fake in the tests), so a card looks the same on
  * every machine that builds it and needs no installed fonts and no network.
  */
+import { LOGO_PATH, LOGO_SIZE } from './logo';
 import type { DocNode } from './repo';
 
 export const OG_WIDTH = 1200;
@@ -195,12 +196,7 @@ export function cardSvg(card: OgCard, fonts: CardFonts, address: string): string
   const axisY = sheet.y + 3 * cell;
   const logo = 44;
   const brand = [
-    `<g transform="translate(${pad} ${axisY - logo}) scale(${(logo / 32).toFixed(4)})">`,
-    `<rect width="32" height="32" rx="7" fill="${C.compare}"/>`,
-    '<rect x="7" y="17" width="4" height="8" rx="1" fill="#fff"/>',
-    '<rect x="14" y="11" width="4" height="14" rx="1" fill="#fff"/>',
-    `<rect x="21" y="7" width="4" height="18" rx="1" fill="${C.done}"/>`,
-    '</g>',
+    `<path transform="translate(${pad} ${axisY - logo}) scale(${(logo / LOGO_SIZE).toFixed(4)})" fill="${C.ink}" d="${LOGO_PATH}"/>`,
     `<path fill="${C.ink}" d="${fonts.heading.outline('DSA Playground', 28, pad + logo + 16, axisY - logo / 2 + 10)}"/>`,
   ].join('');
 
