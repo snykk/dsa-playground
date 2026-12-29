@@ -96,8 +96,11 @@
   transform-origin: center;
   animation: viz-pop 0.3s ease;
 }
-.judge-view .jv-cell.role-muted {
+.judge-view .jv-cell.role-muted rect {
   opacity: 0.4;
+}
+.judge-view .jv-cell.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .judge-view .jv-cell text.jv-cell-note,
 .judge-view .jv-cell text.jv-index {

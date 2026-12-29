@@ -64,9 +64,13 @@
   stroke-linejoin: round;
 }
 
-/* Vertices come from NodeGlyph; a removed vertex fades behind its dashed outline. */
-.rt-view .rt-node.removed .node {
-  opacity: 0.5;
+/* Vertices come from NodeGlyph; a removed vertex fades behind its dashed outline, its label
+   stays readable. */
+.rt-view .rt-node.removed .node circle {
+  opacity: 0.4;
+}
+.rt-view .rt-node.removed .node text {
+  fill: var(--viz-text-faded);
 }
 .rt-view .rt-sub {
   fill: var(--text-2);
@@ -113,7 +117,7 @@
   stroke: var(--grid);
   stroke-dasharray: 4 3;
 }
-.rt-view .rt-cell.role-muted {
+.rt-view .rt-cell.role-muted rect {
   opacity: 0.4;
 }
 .rt-view .rt-celltext {
@@ -125,6 +129,9 @@
 .rt-view .rt-cell.role-muted .rt-celltext {
   fill: var(--text);
   font-weight: 500;
+}
+.rt-view .rt-cell.role-muted .rt-celltext {
+  fill: var(--viz-text-faded);
 }
 .rt-view .rt-cell.role-active rect,
 .rt-view .rt-cell.role-good rect,

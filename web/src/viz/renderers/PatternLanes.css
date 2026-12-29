@@ -50,15 +50,21 @@
   fill: var(--role);
   stroke: var(--role);
 }
-.pattern-lanes .lanes-cell:not(.role-idle):not(.role-muted) text {
+.pattern-lanes .lanes-cell:not(.role-idle):not(.role-muted):not(.ghost) > text {
   fill: var(--viz-ink-on-fill);
   font-weight: 700;
 }
-.pattern-lanes .lanes-cell.role-muted {
+.pattern-lanes .lanes-cell.role-muted rect {
   opacity: 0.45;
 }
-.pattern-lanes .lanes-cell.ghost {
-  opacity: 0.4;
+.pattern-lanes .lanes-cell.role-muted > text {
+  fill: var(--viz-text-faded);
+}
+.pattern-lanes .lanes-cell.ghost rect {
+  opacity: 0.25;
+}
+.pattern-lanes .lanes-cell.ghost > text {
+  fill: var(--viz-text-faded);
 }
 .pattern-lanes .lanes-cell.ghost rect {
   stroke-dasharray: 4 3;

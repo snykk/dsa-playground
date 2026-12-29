@@ -56,7 +56,7 @@
   stroke-dasharray: 3 3;
 }
 .mo-view .mo-cell.role-muted text:not(.mo-index) {
-  opacity: 0.45;
+  fill: var(--viz-text-faded);
   text-decoration: line-through;
 }
 .mo-view .mo-cell text {

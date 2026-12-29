@@ -38,8 +38,11 @@
   stroke-dasharray: 3 4;
   opacity: 0.55;
 }
-.tree-view .node.role-muted {
-  opacity: 0.55;
+.tree-view .node.role-muted circle {
+  opacity: 0.4;
+}
+.tree-view .node.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .tree-view .t-sub,
 .tree-view .t-tag,
@@ -86,8 +89,11 @@
   stroke: var(--viz-neutral);
   stroke-width: 2.5;
 }
-.tree-view .t-pill.role-muted {
-  opacity: 0.55;
+.tree-view .t-pill.role-muted rect {
+  opacity: 0.4;
+}
+.tree-view .t-pill.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .tree-view .t-pill.outlined rect {
   stroke: var(--text);
@@ -153,8 +159,15 @@
 .tree-view .t-rb.role-compare .t-rb-halo {
   stroke-dasharray: 6 4;
 }
-.tree-view .t-rb.role-muted {
-  opacity: 0.55;
+.tree-view .t-rb.role-muted circle {
+  opacity: 0.4;
+}
+.tree-view .t-rb.role-muted text {
+  fill: var(--viz-text-faded);
+}
+/* A faded black disc is mid grey in the light theme: only the full ink reads on it. */
+.tree-view .t-rb-black.role-muted .t-rb-label {
+  fill: var(--text);
 }
 
 /* The row under the tree (an array, one cell per column). */

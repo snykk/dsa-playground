@@ -83,10 +83,13 @@
   opacity: 0.6;
 }
 .strassen-view .sv-cell.pad text {
-  opacity: 0.55;
+  fill: var(--viz-text-faded);
 }
-.strassen-view .sv-cell.role-muted {
+.strassen-view .sv-cell.role-muted rect {
   opacity: 0.4;
+}
+.strassen-view .sv-cell.role-muted text {
+  fill: var(--viz-text-faded);
 }
 
 .strassen-view .sv-quads line {

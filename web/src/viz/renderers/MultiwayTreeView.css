@@ -58,9 +58,13 @@
   stroke-dasharray: 4 3;
   stroke: var(--viz-neutral);
 }
-.mw-view .mw-frame.role-muted,
-.mw-view .mw-frame.ghost {
+.mw-view .mw-frame.role-muted rect,
+.mw-view .mw-frame.ghost rect {
   opacity: 0.45;
+}
+.mw-view .mw-frame.role-muted text,
+.mw-view .mw-frame.ghost text {
+  fill: var(--viz-text-faded);
 }
 .mw-view .mw-empty {
   fill: var(--text-3);
@@ -79,8 +83,12 @@
   stroke: var(--viz-neutral);
   stroke-width: 1.5;
 }
-.mw-view .mw-cell.role-muted {
+.mw-view .mw-cell.role-muted rect {
   opacity: 0.45;
+}
+.mw-view .mw-cell.role-muted .mw-key,
+.mw-view .mw-cell.role-muted .mw-sub {
+  fill: var(--viz-text-faded);
 }
 .mw-view .mw-cell.ghost rect {
   fill: none;
@@ -105,9 +113,7 @@
   font-family: var(--font-mono);
 }
 .mw-view .mw-cell.role-idle .mw-key,
-.mw-view .mw-cell.role-muted .mw-key,
-.mw-view .mw-cell.role-idle .mw-sub,
-.mw-view .mw-cell.role-muted .mw-sub {
+.mw-view .mw-cell.role-idle .mw-sub {
   fill: var(--text);
 }
 .mw-view .mw-cell.role-idle .mw-sub {
@@ -163,8 +169,12 @@
 .mw-view .mw-ring:not(.role-idle):not(.role-muted) {
   stroke: var(--role);
 }
-.mw-view .mw-dot.ghost {
-  opacity: 0.35;
+.mw-view .mw-dot.ghost circle {
+  opacity: 0.25;
+}
+.mw-view .mw-dot.ghost text,
+.mw-view .mw-dot.ghost .node text {
+  fill: var(--viz-text-faded);
 }
 .mw-view .mw-dot .node text.node-label {
   font-size: 11px;
@@ -197,8 +207,8 @@
   fill: var(--role-text);
   font-weight: 800;
 }
-.mw-view .mw-elabel.role-muted {
-  opacity: 0.4;
+.mw-view .mw-elabel.role-muted text {
+  fill: var(--viz-text-faded);
 }
 
 /* ---------- text row ---------- */
@@ -218,8 +228,11 @@
   fill: var(--viz-surface);
   stroke: var(--grid);
 }
-.mw-view .mw-tcell.role-muted {
+.mw-view .mw-tcell.role-muted rect {
   opacity: 0.45;
+}
+.mw-view .mw-tcell.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .mw-view .mw-tchar {
   fill: var(--viz-ink-on-fill);
@@ -227,8 +240,7 @@
   font-size: 13px;
   font-weight: 700;
 }
-.mw-view .mw-tcell.role-idle .mw-tchar,
-.mw-view .mw-tcell.role-muted .mw-tchar {
+.mw-view .mw-tcell.role-idle .mw-tchar {
   fill: var(--text);
 }
 .mw-view .mw-tindex {

@@ -41,9 +41,6 @@
   fill: var(--role-text);
   font-weight: 700;
 }
-.chain-view .c-box.ghost {
-  opacity: 0.35;
-}
 .chain-view .c-box.role-active rect,
 .chain-view .c-box.role-good rect,
 .chain-view .c-box.role-bad rect {
@@ -81,6 +78,15 @@
   stroke-width: 4px;
   font-variant-numeric: tabular-nums;
 }
+/* A ghost (a node being removed, or the place it left) keeps a pale fill, so its label reads on
+   every role. */
+.chain-view .c-box.ghost rect {
+  opacity: 0.25;
+}
+.chain-view .c-box.ghost .c-label,
+.chain-view .c-box.ghost .c-badge {
+  fill: var(--viz-text-faded);
+}
 
 .chain-view .c-link,
 .chain-view .c-link line {
@@ -112,8 +118,13 @@
   stroke: var(--axis);
   stroke-dasharray: 3 4;
 }
-.chain-view .c-link.ghost {
+/* Fade the arrow only: the group of a link to None also holds the word. */
+.chain-view path.c-link.ghost,
+.chain-view .c-link.ghost line {
   opacity: 0.35;
+}
+.chain-view .c-link.ghost .c-null {
+  fill: var(--viz-text-faded);
 }
 .chain-view .c-null {
   fill: var(--text-2);
