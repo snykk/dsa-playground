@@ -1,7 +1,11 @@
 ---
 import type { MarkdownHeading } from '@astrojs/markdown-remark';
 
-/** "On this page" list from the README's h2/h3 headings; hidden on narrower screens. */
+/**
+ * "On this page" list from the page's h2/h3 headings; hidden on narrower screens. While the
+ * reader scrolls, the entry of the section being read is marked and an accent piece glides to it
+ * along the rail (lib/contents.ts decides which entry; without the script nothing is marked).
+ */
 interface Props {
   headings: MarkdownHeading[];
 }
@@ -22,13 +26,102 @@ const { headings } = Astro.props;
   </ol>
 </aside>
 
+<script>
+  import { entryAt, listScroll, readingLine } from '../../lib/contents';
+
+  const toc = document.querySelector<HTMLElement>('.toc');
+  const list = toc?.querySelector('ol');
+  const entries = [...(list?.querySelectorAll<HTMLAnchorElement>('a') ?? [])].flatMap((link) => {
+    const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    return target ? [{ link, target }] : [];
+  });
+
+  if (toc && list && entries.length > 0) {
+    const page = document.documentElement;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let marked = -1;
+    let queued = false;
+    // The entry that was followed keeps the mark until the reader scrolls on: near the end of
+    // the page its heading cannot come to the top, where it would be the one being read.
+    let followed: { index: number; at: number } | null = null;
+
+    /** Puts the accent piece beside the marked entry. */
+    const place = () => {
+      const { offsetTop, offsetHeight } = entries[marked].link;
+      list.style.setProperty('--mark-top', `${offsetTop}px`);
+      list.style.setProperty('--mark-height', `${offsetHeight}px`);
+    };
+
+    const mark = (index: number) => {
+      if (index === marked) return;
+      const first = marked < 0;
+      entries[marked]?.link.removeAttribute('aria-current');
+      entries[index].link.setAttribute('aria-current', 'location');
+      marked = index;
+      place();
+      // The first mark appears in its place; only later ones glide there.
+      if (first) requestAnimationFrame(() => list.classList.add('is-gliding'));
+      const { link } = entries[index];
+      const top = link.offsetTop + list.offsetTop;
+      const next = listScroll(toc.scrollTop, toc.clientHeight, { top, bottom: top + link.offsetHeight });
+      if (next !== toc.scrollTop) toc.scrollTo({ top: next, behavior: first || still.matches ? 'auto' : 'smooth' });
+    };
+
+    const update = () => {
+      queued = false;
+      if (toc.clientHeight === 0) return; // not shown at this width
+      if (followed && Math.abs(scrollY - followed.at) > 4) followed = null;
+      if (followed) return mark(followed.index);
+      const line = readingLine({
+        height: innerHeight,
+        landing: parseFloat(getComputedStyle(page).scrollPaddingTop) || 0,
+        scrolled: scrollY,
+        scrollable: page.scrollHeight - innerHeight,
+      });
+      mark(entryAt(entries.map((e) => e.target.getBoundingClientRect().top), line));
+    };
+    const queue = () => {
+      if (!queued) requestAnimationFrame(update);
+      queued = true;
+    };
+
+    /** A link to a heading was followed, here or in the text, or the page opened on one. */
+    const follow = () => {
+      const index = entries.findIndex((e) => e.link.hash === location.hash);
+      // The browser scrolls after this event; the position it ends at is read in the next frame.
+      requestAnimationFrame(() => {
+        followed = index < 0 ? null : { index, at: scrollY };
+        update();
+      });
+    };
+    addEventListener('hashchange', follow);
+    // Following the entry that the address already names changes no hash.
+    list.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('a')) setTimeout(follow);
+    });
+
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    // The page grows as its visualizations load, and the list rewraps with the fonts.
+    const sizes = new ResizeObserver(() => {
+      if (marked >= 0) place();
+      queue();
+    });
+    sizes.observe(document.body);
+    sizes.observe(list);
+    if (location.hash) follow();
+    else update();
+  }
+</script>
+
 <style>
   .toc {
     position: sticky;
     top: var(--header-h);
     height: calc(100vh - var(--header-h));
     overflow-y: auto;
-    padding: 28px 16px;
+    /* The rail stands in the left padding, so the text keeps its place. */
+    padding: 28px 16px 28px 2px;
     font-size: 13px;
   }
   h2 {
@@ -36,11 +129,40 @@ const { headings } = Astro.props;
     font-weight: 700;
     color: var(--text-2);
     margin: 0 0 8px;
+    padding-left: 14px;
   }
   ol {
+    position: relative;
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 0 0 0 14px;
+  }
+  /* The rail, and on it the piece beside the entry being read. */
+  ol::before,
+  ol::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 1px;
+    background: var(--border-strong);
+  }
+  ol::before {
+    top: 0;
+    bottom: 0;
+  }
+  ol::after {
+    top: 0;
+    width: 3px;
+    margin-left: -1px;
+    height: var(--mark-height, 0);
+    border-radius: 2px;
+    background: var(--accent);
+    transform: translateY(var(--mark-top, 0));
+  }
+  ol.is-gliding::after {
+    transition:
+      transform 0.25s ease,
+      height 0.25s ease;
   }
   li {
     margin: 4px 0;
@@ -49,11 +171,22 @@ const { headings } = Astro.props;
     padding-left: 12px;
   }
   a {
+    display: block;
     color: var(--text-2);
     text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  a[aria-current] {
+    color: var(--text);
   }
   a:hover {
     color: var(--link);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ol.is-gliding::after,
+    a {
+      transition: none;
+    }
   }
   @media (max-width: 1279px) {
     .toc {
