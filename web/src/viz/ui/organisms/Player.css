@@ -1,11 +1,4 @@
 /* Player organism: section frame, stage and caption. */
-.viz-loading,
-.viz-load-error {
-  padding: 24px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius);
-  color: var(--text-2);
-}
 .viz {
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -73,7 +66,7 @@
 
 /* On paper the player is a figure: the open algorithm's name, the current frame, its legend
  * and caption. Input, controls, pseudocode and state need a screen. Colors print as shown,
- * since the roles carry meaning; a player that never loaded is left out. */
+ * since the roles carry meaning; a player that never loaded is left out (styles/base.css). */
 @media print {
   .viz {
     padding: 0;
@@ -85,9 +78,7 @@
   .viz-input,
   .viz-manual-link,
   .viz-panels,
-  .viz-keys,
-  .viz-loading,
-  .viz-load-error {
+  .viz-keys {
     display: none;
   }
   .viz-stage {
