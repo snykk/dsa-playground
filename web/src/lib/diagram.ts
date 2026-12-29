@@ -121,3 +121,8 @@ export function layoutTree(root: TreeNode): { placed: PlacedNode[]; slots: numbe
   visit(root, 0);
   return { placed, slots: slot, depth: maxDepth };
 }
+
+/** Whether a grid's corner, row label or column label has nothing to say. The number 0 is a label. */
+export function isBlankLabel(label: string | number | undefined): boolean {
+  return label === undefined || label === '';
+}
