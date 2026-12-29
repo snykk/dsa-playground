@@ -139,6 +139,10 @@ const edgeClass = (tone?: string) => `edge${tone ? ` edge-${tone}` : ''}`;
     font: 600 11px var(--font-mono);
     dominant-baseline: central;
   }
+  /* A muted node's badge is text: it takes the muted ink, which keeps 4.5:1 (diagrams.css). */
+  .tone-m .badge {
+    fill: var(--dg-ink);
+  }
   .edge {
     stroke: var(--axis);
     stroke-width: 2;

@@ -1,5 +1,5 @@
 ---
-import { toneAt, toneClass } from '../../lib/diagram';
+import { isBlankLabel, toneAt, toneClass } from '../../lib/diagram';
 import { formatInline } from '../../lib/inline';
 import DiagramLegend from './DiagramLegend.astro';
 
@@ -37,11 +37,12 @@ const gapBefore = (i: number) => Boolean(blocks && i > 0 && i % blocks === 0);
         colLabels && (
           <thead>
             <tr>
-              {rowLabels && <th class="corner">{corner}</th>}
+              {/* A header must name something: an empty corner or label is a plain cell (axe: empty-table-header). */}
+              {rowLabels && (isBlankLabel(corner) ? <td class="blank" /> : <th class="corner">{corner}</th>)}
               {colLabels.map((c, i) => (
                 <Fragment>
                   {gapBefore(i) && <th class="spacer" aria-hidden="true" />}
-                  <th scope="col">{c}</th>
+                  {isBlankLabel(c) ? <td class="blank" /> : <th scope="col">{c}</th>}
                 </Fragment>
               ))}
             </tr>
@@ -58,7 +59,7 @@ const gapBefore = (i: number) => Boolean(blocks && i > 0 && i % blocks === 0);
                 </tr>
               )}
               <tr>
-                {rowLabels && <th scope="row">{rowLabels[r] ?? ''}</th>}
+                {rowLabels && (isBlankLabel(rowLabels[r]) ? <td class="blank" /> : <th scope="row">{rowLabels[r]}</th>)}
                 {Array.from({ length: cols }, (_, c) => (
                   <Fragment>
                     {gapBefore(c) && <td class="spacer" aria-hidden="true" />}
@@ -102,8 +103,22 @@ const gapBefore = (i: number) => Boolean(blocks && i > 0 && i % blocks === 0);
     font: 600 14px var(--font-mono);
     white-space: nowrap;
   }
-  td.dark:not(.tone-p):not(.tone-l):not(.tone-f):not(.tone-r) {
+  td.dark:not(.tone-p):not(.tone-l):not(.tone-f):not(.tone-r):not(.tone-m) {
     background: var(--surface-3);
+  }
+  /* A muted dark square fades its fill like the other shapes (see .tone-m in diagrams.css). */
+  td.dark.tone-m {
+    background: color-mix(in srgb, var(--surface-3) 40%, transparent);
+  }
+  /* An empty corner or label: sized like a header, drawn as nothing. */
+  td.blank {
+    width: auto;
+    min-width: 22px;
+    height: auto;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: none;
   }
   .spacer,
   tr.spacer-row td {

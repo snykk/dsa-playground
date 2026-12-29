@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutTree, toneAt, toneClass, treeFromLevelOrder, type TreeNode } from './diagram';
+import { isBlankLabel, layoutTree, toneAt, toneClass, treeFromLevelOrder, type TreeNode } from './diagram';
 
 describe('tones', () => {
   it('maps tone characters to classes and ignores unknown ones', () => {
@@ -50,5 +50,12 @@ describe('layoutTree', () => {
     expect(slots).toBe(3);
     const xs = placed.filter((p) => !(p.node.children ?? []).length).map((p) => p.x);
     expect(new Set(xs).size).toBe(xs.length);
+  });
+});
+
+describe('isBlankLabel', () => {
+  it('is true for a missing or empty label only: an index 0 is a label', () => {
+    expect([undefined, ''].map(isBlankLabel)).toEqual([true, true]);
+    expect([0, '0', 7, 'i', ' '].map(isBlankLabel)).toEqual([false, false, false, false, false]);
   });
 });

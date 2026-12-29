@@ -29,8 +29,14 @@
   --dg-stroke: var(--viz-done);
   --dg-ink: var(--viz-ink-on-bright);
 }
+/* Muted: out of play. Its shapes fade to 40%, as the whole element did before. Its text still
+ * names a value, so its ink keeps 68%, just above the 65% that 4.5:1 (WCAG 1.4.3) needs on the
+ * darkest light surface; the dark theme needs less. Parts that do not take these variables get
+ * the same split in their diagram. */
 .dg-tone.tone-m {
-  opacity: 0.4;
+  --dg-fill: color-mix(in srgb, var(--surface) 40%, transparent);
+  --dg-stroke: color-mix(in srgb, var(--border-strong) 40%, transparent);
+  --dg-ink: color-mix(in srgb, var(--text) 68%, transparent);
 }
 
 .dg-figure {
