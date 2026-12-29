@@ -1,5 +1,6 @@
 ---
 import { GITHUB_REPO, joinBase } from '../../lib/repo';
+import Logo from '../atoms/Logo.astro';
 import Icon from '../atoms/Icon.astro';
 import IconButton from '../atoms/IconButton.astro';
 import ThemeToggle from '../molecules/ThemeToggle.astro';
@@ -25,7 +26,7 @@ const links = [
     </IconButton>
   </span>
   <a class="brand" href={joinBase(base, '')}>
-    <img src={`${joinBase(base, '')}favicon.svg`} alt="" width="26" height="26" />
+    <Logo />
     <span class="brand-name">DSA Playground</span>
   </a>
   <nav class="header-nav" aria-label="Primary">
@@ -81,9 +82,8 @@ const links = [
     text-decoration: none;
     white-space: nowrap;
   }
-  .brand img {
-    width: 26px;
-    height: 26px;
+  .brand :global(svg) {
+    flex: none;
   }
   .header-nav {
     display: flex;
