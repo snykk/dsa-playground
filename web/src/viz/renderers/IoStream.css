@@ -20,8 +20,11 @@
   fill: color-mix(in srgb, var(--viz-compare) 20%, var(--viz-surface));
   stroke: var(--viz-compare);
 }
-.ok-svg .io-byte.role-muted {
+.ok-svg .io-byte.role-muted rect {
   opacity: 0.38;
+}
+.ok-svg .io-byte.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .ok-svg .io-eof rect {
   fill: var(--surface-2);
@@ -142,8 +145,11 @@
   fill: var(--viz-ink-on-fill);
   font-weight: 700;
 }
-.ok-svg .io-chip.role-muted {
+.ok-svg .io-chip.role-muted rect {
   opacity: 0.4;
+}
+.ok-svg .io-chip.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .ok-svg .io-index {
   fill: var(--viz-active-text);

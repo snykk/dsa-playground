@@ -15,8 +15,11 @@
 .timeline .tl-lane.role-muted .tl-bar {
   opacity: 0.35;
 }
-.timeline .tl-lane.role-muted .node {
-  opacity: 0.55;
+.timeline .tl-lane.role-muted .node circle {
+  opacity: 0.4;
+}
+.timeline .tl-lane.role-muted .node text {
+  fill: var(--viz-text-faded);
 }
 .timeline .tl-conflict {
   stroke: var(--viz-ink-on-fill);
@@ -28,13 +31,18 @@
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+/* Inside the bar the text has the ink of the conflict hatch, so it clears a gap in it. */
 .timeline .tl-text.inside {
   fill: var(--viz-ink-on-fill);
   font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--role);
+  stroke-width: 6px;
 }
 .timeline .tl-lane.role-idle .tl-text.inside,
 .timeline .tl-lane.role-muted .tl-text.inside {
   fill: var(--text);
+  stroke: none;
 }
 .timeline .tl-tick line {
   stroke: var(--grid);

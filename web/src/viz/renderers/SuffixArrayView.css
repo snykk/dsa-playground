@@ -82,16 +82,20 @@
   height: 25px;
   padding-right: 6px;
   border-radius: 6px;
-  transition:
-    opacity 0.25s ease,
-    background-color 0.25s ease;
+  transition: background-color 0.25s ease;
 }
 .sa-row:not(.role-idle):not(.role-muted) .sa-body {
   background: color-mix(in srgb, var(--role) 14%, transparent);
   box-shadow: inset 3px 0 0 var(--role);
 }
-.sa-row.role-muted .sa-body {
-  opacity: 0.4;
+.sa-row.role-muted .sa-rank,
+.sa-row.role-muted .sa-start,
+.sa-row.role-muted .cell:not([class*='role-']) {
+  color: var(--viz-text-faded);
+}
+.sa-row.role-muted .cell:not([class*='role-']) {
+  background: color-mix(in srgb, var(--viz-surface) 40%, transparent);
+  border-color: color-mix(in srgb, var(--grid) 40%, transparent);
 }
 .sa-cells {
   display: flex;

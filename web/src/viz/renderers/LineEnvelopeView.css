@@ -166,7 +166,7 @@
   opacity: 0.6;
 }
 .env-view .env-cell.role-muted text {
-  opacity: 0.5;
+  fill: var(--viz-text-faded);
   text-decoration: line-through;
 }
 .env-view .env-cell text.env-glyph {

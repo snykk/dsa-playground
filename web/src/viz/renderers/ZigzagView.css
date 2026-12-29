@@ -115,8 +115,11 @@
   stroke: var(--viz-compare);
   stroke-width: 2;
 }
-.zigzag-view .zz-num.role-muted {
+.zigzag-view .zz-num.role-muted rect {
   opacity: 0.35;
+}
+.zigzag-view .zz-num.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .zigzag-view .zz-marks text {
   fill: var(--viz-compare-text);

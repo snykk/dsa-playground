@@ -38,9 +38,11 @@
   stroke: var(--role);
   stroke-width: 2;
 }
-.reservoir-view .rv-cell.role-muted rect,
-.reservoir-view .rv-cell.role-muted text {
+.reservoir-view .rv-cell.role-muted rect {
   opacity: 0.4;
+}
+.reservoir-view .rv-cell.role-muted text {
+  fill: var(--viz-text-faded);
 }
 .reservoir-view .rv-cell.role-muted rect {
   stroke-dasharray: 3 3;
@@ -80,16 +82,14 @@
   transform-origin: center;
   animation: viz-pop 0.3s ease;
 }
-.reservoir-view .rv-token.evicted {
-  opacity: 0.55;
-}
 .reservoir-view .rv-token.evicted rect {
+  opacity: 0.55;
   fill: var(--viz-surface);
   stroke: var(--viz-neutral);
   stroke-dasharray: 4 3;
 }
 .reservoir-view .rv-token.evicted text {
-  fill: var(--text-2);
+  fill: var(--viz-text-faded);
   text-decoration: line-through;
 }
 .reservoir-view .rv-slot rect {

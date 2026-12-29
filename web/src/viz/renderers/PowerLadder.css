@@ -47,8 +47,11 @@
   fill: var(--viz-ink-on-fill);
   font-weight: 700;
 }
-.power-ladder .pl-bit.gone {
+.power-ladder .pl-bit.gone rect {
   opacity: 0.38;
+}
+.power-ladder .pl-bit.gone text {
+  fill: var(--viz-text-faded);
 }
 .power-ladder .pl-bitslabel {
   text-anchor: start;
