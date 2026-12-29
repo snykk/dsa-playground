@@ -15,6 +15,22 @@ Before v1.0.0:
 
 Changes on `master` that are not in a release yet.
 
+## [v0.11.1] - 2026-12-29
+
+Text that stays readable when a part of a picture fades, and a mark of the site's own.
+
+### Changed
+
+- **The site has a new logo**, two pointers that start at opposite ends and meet in the middle, in the header, the browser tab and the link previews. It replaces three bars in a rounded blue tile. ([e1c0403](https://github.com/snykk/dsa-playground/commit/e1c0403a5db1bc21e8e65818062e6fa9d917db57))
+
+### Fixed
+
+- **Faded text in the visualizations was hard to read.** Discarded, finished and removed parts faded together with their labels, down to 1.2:1 against the 4.5:1 that text needs, on 74 pages. The shapes still fade, and the text now measures at least 4.5:1 in both themes on every frame sampled. A test fails for any new style sheet that fades its text. ([44e552a](https://github.com/snykk/dsa-playground/commit/44e552a19882c6bd50d0fa68f4db749b761de9e0))
+- **Muted cells and nodes in the article figures had the same fault**, with text as low as 2.3:1. ([82bb3fe](https://github.com/snykk/dsa-playground/commit/82bb3fe9bbe7ee9422618a599397c71e6d31cdf2))
+- **Four other texts in the visualizations were too faint**: digits under Sudoku's highlighted row, an interval's label on the hatching in Job Scheduling, the readouts of Amortized Analysis, and the check marks in the pattern lanes. ([44e552a](https://github.com/snykk/dsa-playground/commit/44e552a19882c6bd50d0fa68f4db749b761de9e0))
+- **Screen readers announced headers without a name** in grids and tables whose corner, row or column has no label. Those cells are plain cells now, and look the same. ([5a4ef43](https://github.com/snykk/dsa-playground/commit/5a4ef43c37c2b69da70b074f56bbf7ee6e39e793))
+- **The home page moved while its demo loaded.** The demo's place now has the player's height from the start, so the layout shift is 0 at the five widths measured. ([a19e42d](https://github.com/snykk/dsa-playground/commit/a19e42d4ea06b0a5cc1b58100b670759f81eb628))
+
 ## [v0.11.0] - 2026-12-01
 
 Eight new topics on range queries, stream summaries, geometry and error detection, and scrolling pictures that a keyboard can reach.
@@ -373,6 +389,7 @@ Data structures and algorithms implemented in Python, C++ and Go.
 - **`make test`** runs the Python, C++ and Go suites, and GitHub Actions CI runs them on every push.
 - **STUDY_GUIDE.md**: a structured learning path.
 
+[v0.11.1]: https://github.com/snykk/dsa-playground/compare/v0.11.0...v0.11.1
 [v0.11.0]: https://github.com/snykk/dsa-playground/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/snykk/dsa-playground/compare/v0.9.0...v0.10.0
 [v0.9.0]: https://github.com/snykk/dsa-playground/compare/v0.8.1...v0.9.0
