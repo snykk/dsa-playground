@@ -29,17 +29,24 @@ const GAP = 38;
 const PAD = 12;
 const doubly = kind === 'doubly';
 const circular = kind === 'circular';
-const nodeW = BOX_W + PORT + (doubly ? PORT : 0);
+/** Characters of the mono font are 0.6 em wide: 8.4 px in values, 7.2 px in pointer names. */
+const boxW = values.map((v) => Math.max(BOX_W, String(v).length * 8.4 + 16));
+const nodeW = boxW.map((w) => w + PORT + (doubly ? PORT : 0));
+/** How far a pointer's name reaches past its node, on each side. */
+const past = (i: number) => (pointers[i] ? Math.max(0, (pointers[i].length * 7.2 - (nodeW[i] ?? 0)) / 2) : 0);
+const last = values.length - 1;
 const hasPointers = Object.keys(pointers).length > 0;
 const nullW = circular ? 0 : GAP + 34;
-/** A circular list draws its return arrow left of the first node, so it needs room there. */
-const left = PAD + (circular ? 22 : 0);
-const width = left + PAD + Math.max(values.length, 1) * nodeW + Math.max(values.length - 1, 0) * GAP + nullW;
+/** A circular list draws its return arrow around both ends, clear of the names under them. */
+const ringLeft = Math.max(16, past(0) + 8);
+const ringRight = Math.max(16, past(last) + 8);
+const left = PAD + (circular ? ringLeft + 6 : past(0));
+const xs = values.map((_, i) => left + nodeW.slice(0, i).reduce((sum, w) => sum + w + GAP, 0));
+const lastX = values.length ? xs[last] + nodeW[last] : left;
+const width = lastX + (circular ? Math.max(PAD, ringRight - PORT / 2 + 3) : PAD + Math.max(nullW, past(last)));
 const top = PAD;
 const height = PAD * 2 + BOX_H + (hasPointers ? 34 : 0) + (circular ? 30 : 0);
-const xOf = (i: number) => left + i * (nodeW + GAP);
 const midY = top + BOX_H / 2;
-const lastX = xOf(values.length - 1) + nodeW;
 ---
 
 <figure class="dg-figure list-diagram">
@@ -58,22 +65,22 @@ const lastX = xOf(values.length - 1) + nodeW;
             </marker>
           </defs>
           {values.map((v, i) => {
-            const x = xOf(i);
+            const x = xs[i];
             const dataX = x + (doubly ? PORT : 0);
             return (
               <g class={toneClass(toneAt(tones, i))}>
-                <rect class="shape" x={x} y={top} width={nodeW} height={BOX_H} rx={7} />
+                <rect class="shape" x={x} y={top} width={nodeW[i]} height={BOX_H} rx={7} />
                 {doubly && <line class="divider" x1={x + PORT} y1={top} x2={x + PORT} y2={top + BOX_H} />}
-                <line class="divider" x1={dataX + BOX_W} y1={top} x2={dataX + BOX_W} y2={top + BOX_H} />
+                <line class="divider" x1={dataX + boxW[i]} y1={top} x2={dataX + boxW[i]} y2={top + BOX_H} />
                 {doubly && <circle class="port" cx={x + PORT / 2} cy={midY + 7} r={2.5} />}
-                <circle class="port" cx={dataX + BOX_W + PORT / 2} cy={midY - (doubly ? 7 : 0)} r={2.5} />
-                <text class="label" x={dataX + BOX_W / 2} y={midY}>
+                <circle class="port" cx={dataX + boxW[i] + PORT / 2} cy={midY - (doubly ? 7 : 0)} r={2.5} />
+                <text class="label" x={dataX + boxW[i] / 2} y={midY}>
                   {v}
                 </text>
                 {pointers[i] && (
                   <g>
-                    <line class="pointer" x1={x + nodeW / 2} y1={top + BOX_H + 22} x2={x + nodeW / 2} y2={top + BOX_H + 4} marker-end="url(#ld-arrow)" />
-                    <text class="pointer-label" x={x + nodeW / 2} y={top + BOX_H + 30}>
+                    <line class="pointer" x1={x + nodeW[i] / 2} y1={top + BOX_H + 22} x2={x + nodeW[i] / 2} y2={top + BOX_H + 4} marker-end="url(#ld-arrow)" />
+                    <text class="pointer-label" x={x + nodeW[i] / 2} y={top + BOX_H + 30}>
                       {pointers[i]}
                     </text>
                   </g>
@@ -82,12 +89,12 @@ const lastX = xOf(values.length - 1) + nodeW;
             );
           })}
           {values.slice(1).map((_, k) => {
-            const from = xOf(k) + nodeW - PORT / 2;
-            const to = xOf(k + 1);
+            const from = xs[k] + nodeW[k] - PORT / 2;
+            const to = xs[k + 1];
             return (
               <g>
                 <line class="link" x1={from} y1={midY - (doubly ? 7 : 0)} x2={to - 2} y2={midY - (doubly ? 7 : 0)} marker-end="url(#ld-arrow)" />
-                {doubly && <line class="link" x1={xOf(k + 1) + PORT / 2} y1={midY + 7} x2={xOf(k) + nodeW + 2} y2={midY + 7} marker-end="url(#ld-arrow)" />}
+                {doubly && <line class="link" x1={to + PORT / 2} y1={midY + 7} x2={xs[k] + nodeW[k] + 2} y2={midY + 7} marker-end="url(#ld-arrow)" />}
               </g>
             );
           })}
@@ -103,7 +110,7 @@ const lastX = xOf(values.length - 1) + nodeW;
             <path
               class="link"
               fill="none"
-              d={`M ${lastX - PORT / 2} ${midY} h 16 v ${BOX_H / 2 + 22 + (hasPointers ? 34 : 0)} H ${xOf(0) - 16} V ${midY} h 13`}
+              d={`M ${lastX - PORT / 2} ${midY} H ${lastX - PORT / 2 + ringRight} v ${BOX_H / 2 + 22 + (hasPointers ? 34 : 0)} H ${xs[0] - ringLeft} V ${midY} h ${ringLeft - 3}`}
               marker-end="url(#ld-arrow)"
             />
           )}

@@ -1,6 +1,7 @@
 ---
-import { layoutTree, toneClass, treeFromLevelOrder, type PlacedNode, type TreeNode } from '../../lib/diagram';
+import { toneClass, treeFromLevelOrder, type TreeNode } from '../../lib/diagram';
 import { formatInline } from '../../lib/inline';
+import { drawTree, KEY_W, keysOf, R } from '../../lib/treeDiagram';
 import DiagramLegend from './DiagramLegend.astro';
 
 /**
@@ -26,30 +27,7 @@ interface Props {
 
 const { root: given, levelOrder, tones, edgeTones, badges, legend, caption, label } = Astro.props;
 const root = given ?? (levelOrder ? treeFromLevelOrder(levelOrder, { tones, edgeTones, badges }) : null);
-
-const R = 18;
-const KEY_W = 30;
-const BOX_H = 36;
-const DY = 74;
-const PAD = 10;
-const BADGE_ROOM = 34;
-
-type Shape = { w: number; h: number; kind: 'circle' | 'pill' | 'keys' };
-const shapeOf = (n: TreeNode): Shape => {
-  if (Array.isArray(n.label)) return { w: Math.max(1, n.label.length) * KEY_W + 2, h: BOX_H, kind: 'keys' };
-  const text = n.label === undefined ? '' : String(n.label);
-  if (text.length <= 3) return { w: 2 * R, h: 2 * R, kind: 'circle' };
-  return { w: text.length * 8.6 + 20, h: BOX_H, kind: 'pill' };
-};
-
-const layout = root ? layoutTree(root) : { placed: [] as PlacedNode[], slots: 0, depth: 0 };
-const maxW = Math.max(2 * R, ...layout.placed.map((p) => shapeOf(p.node).w));
-const slotW = Math.max(maxW + 16, 48);
-const width = PAD * 2 + Math.max(layout.slots, 1) * slotW + BADGE_ROOM;
-const height = PAD * 2 + layout.depth * DY + BOX_H + 4;
-const cx = (p: PlacedNode) => PAD + p.x * slotW + slotW / 2;
-const cy = (p: PlacedNode) => PAD + 2 + BOX_H / 2 + p.depth * DY;
-const keys = (n: TreeNode) => (Array.isArray(n.label) ? n.label : []);
+const picture = root ? drawTree(root) : null;
 const edgeClass = (tone?: string) => `edge${tone ? ` edge-${tone}` : ''}`;
 ---
 
@@ -57,58 +35,45 @@ const edgeClass = (tone?: string) => `edge${tone ? ` edge-${tone}` : ''}`;
   {legend && <DiagramLegend legend={legend} />}
   <div class="dg-stage">
     {
-      root ? (
-        <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={label ?? 'Tree diagram'}>
-          {layout.placed
-            .filter((p) => p.parent)
-            .map((p) => {
-              const parent = p.parent as PlacedNode;
-              const x1 = cx(parent);
-              const y1 = cy(parent) + shapeOf(parent.node).h / 2;
-              const x2 = cx(p);
-              const y2 = cy(p) - shapeOf(p.node).h / 2;
-              return (
-                <g>
-                  <line class={edgeClass(p.node.edgeTone)} x1={x1} y1={y1} x2={x2} y2={y2} />
-                  {p.node.edge && (
-                    <text class="edge-label" x={(x1 + x2) / 2 + (x2 >= x1 ? 8 : -8)} y={(y1 + y2) / 2} text-anchor={x2 >= x1 ? 'start' : 'end'}>
-                      {p.node.edge}
+      picture ? (
+        <svg viewBox={`0 0 ${picture.width} ${picture.height}`} width={picture.width} height={picture.height} role="img" aria-label={label ?? 'Tree diagram'}>
+          {picture.edges.map((e) => (
+            <line class={edgeClass(e.tone)} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} />
+          ))}
+          {picture.edges.map(
+            (e) =>
+              e.label && (
+                <text class="edge-label" x={e.label.x} y={e.label.y} text-anchor={e.label.anchor}>
+                  {e.label.text}
+                </text>
+              ),
+          )}
+          {picture.nodes.map(({ node, shape: s, x, y, badge }) => (
+            <g class={toneClass(node.tone)}>
+              {s.kind === 'circle' && <circle class="shape" cx={x} cy={y} r={R} />}
+              {s.kind === 'pill' && <rect class="shape" x={x - s.w / 2} y={y - s.h / 2} width={s.w} height={s.h} rx={s.h / 2} />}
+              {s.kind === 'keys' && <rect class="shape" x={x - s.w / 2} y={y - s.h / 2} width={s.w} height={s.h} rx={6} />}
+              {s.kind === 'keys' ? (
+                keysOf(node).map((k, i) => (
+                  <g>
+                    {i > 0 && <line class="divider" x1={x - s.w / 2 + 1 + i * KEY_W} y1={y - s.h / 2} x2={x - s.w / 2 + 1 + i * KEY_W} y2={y + s.h / 2} />}
+                    <text class="label" x={x - s.w / 2 + 1 + i * KEY_W + KEY_W / 2} y={y}>
+                      {k}
                     </text>
-                  )}
-                </g>
-              );
-            })}
-          {layout.placed.map((p) => {
-            const s = shapeOf(p.node);
-            const x = cx(p);
-            const y = cy(p);
-            return (
-              <g class={toneClass(p.node.tone)}>
-                {s.kind === 'circle' && <circle class="shape" cx={x} cy={y} r={R} />}
-                {s.kind === 'pill' && <rect class="shape" x={x - s.w / 2} y={y - s.h / 2} width={s.w} height={s.h} rx={s.h / 2} />}
-                {s.kind === 'keys' && <rect class="shape" x={x - s.w / 2} y={y - s.h / 2} width={s.w} height={s.h} rx={6} />}
-                {s.kind === 'keys' ? (
-                  keys(p.node).map((k, i) => (
-                    <g>
-                      {i > 0 && <line class="divider" x1={x - s.w / 2 + 1 + i * KEY_W} y1={y - s.h / 2} x2={x - s.w / 2 + 1 + i * KEY_W} y2={y + s.h / 2} />}
-                      <text class="label" x={x - s.w / 2 + 1 + i * KEY_W + KEY_W / 2} y={y}>
-                        {k}
-                      </text>
-                    </g>
-                  ))
-                ) : (
-                  <text class="label" x={x} y={y}>
-                    {p.node.label ?? ''}
-                  </text>
-                )}
-                {p.node.badge && (
-                  <text class="badge" x={x + s.w / 2 + 4} y={y - s.h / 2 + 4}>
-                    {p.node.badge}
-                  </text>
-                )}
-              </g>
-            );
-          })}
+                  </g>
+                ))
+              ) : (
+                <text class="label" x={x} y={y}>
+                  {node.label ?? ''}
+                </text>
+              )}
+              {badge && (
+                <text class="badge" x={badge.x} y={badge.y} text-anchor={badge.anchor}>
+                  {badge.text}
+                </text>
+              )}
+            </g>
+          ))}
         </svg>
       ) : (
         <p class="empty">(empty tree)</p>
@@ -138,6 +103,10 @@ const edgeClass = (tone?: string) => `edge${tone ? ` edge-${tone}` : ''}`;
     fill: var(--text-2);
     font: 600 11px var(--font-mono);
     dominant-baseline: central;
+    /* An edge may pass behind the text. */
+    paint-order: stroke;
+    stroke: var(--surface);
+    stroke-width: 4px;
   }
   /* A muted node's badge is text: it takes the muted ink, which keeps 4.5:1 (diagrams.css). */
   .tone-m .badge {
@@ -166,6 +135,10 @@ const edgeClass = (tone?: string) => `edge${tone ? ` edge-${tone}` : ''}`;
     fill: var(--text-2);
     font: 600 12px var(--font-mono);
     dominant-baseline: central;
+    /* An edge may pass behind the text. */
+    paint-order: stroke;
+    stroke: var(--surface);
+    stroke-width: 4px;
   }
   .empty {
     margin: 0;
