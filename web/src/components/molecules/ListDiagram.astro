@@ -151,6 +151,17 @@ const lastX = xOf(values.length - 1) + nodeW;
     text-anchor: middle;
     fill: var(--text);
   }
+  /* In a muted node the shapes fade to 40% and the text takes the muted ink, which keeps 4.5:1
+     (diagrams.css): the port dot and the pointer arrow are shapes, the pointer's name is text. */
+  .tone-m .port {
+    fill: color-mix(in srgb, var(--text) 40%, transparent);
+  }
+  .tone-m .pointer {
+    opacity: 0.4;
+  }
+  .tone-m .pointer-label {
+    fill: var(--dg-ink);
+  }
   .empty {
     margin: 0;
     font-size: 14px;

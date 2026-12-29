@@ -102,8 +102,12 @@ const gapBefore = (i: number) => Boolean(blocks && i > 0 && i % blocks === 0);
     font: 600 14px var(--font-mono);
     white-space: nowrap;
   }
-  td.dark:not(.tone-p):not(.tone-l):not(.tone-f):not(.tone-r) {
+  td.dark:not(.tone-p):not(.tone-l):not(.tone-f):not(.tone-r):not(.tone-m) {
     background: var(--surface-3);
+  }
+  /* A muted dark square fades its fill like the other shapes (see .tone-m in diagrams.css). */
+  td.dark.tone-m {
+    background: color-mix(in srgb, var(--surface-3) 40%, transparent);
   }
   .spacer,
   tr.spacer-row td {
