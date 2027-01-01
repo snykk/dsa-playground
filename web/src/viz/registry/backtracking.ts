@@ -1,4 +1,4 @@
-/** Visualization registry: Backtracking (graph coloring, N-Queens, rat in a maze, Sudoku). */
+/** Visualization registry: Backtracking (graph coloring, N-Queens, rat in a maze, subsets and permutations, Sudoku). */
 import type { AnyVizSpec } from '../core/types';
 import type { VizInfo } from '../catalog';
 
@@ -11,6 +11,27 @@ export const entries: VizInfo[] = [
     group: 'Backtracking',
     blurb: 'Right, down, left, up from every cell: the path grows, backs off dead ends, and a visited cell is never entered twice.',
     topics: [`${B}/Rat_in_a_Maze`, B],
+  },
+  {
+    id: 'subsets-and-combinations',
+    title: 'Subsets and Combinations',
+    group: 'Backtracking',
+    blurb: 'The tree of choices grows depth first, each node adding only elements to the right of its last one; equal elements are skipped and hopeless branches cut.',
+    topics: [`${B}/Subsets_and_Permutations`, B],
+  },
+  {
+    id: 'permutations',
+    title: 'Permutations',
+    group: 'Backtracking',
+    blurb: 'Every node tries each element that is still unused; with duplicates, equal elements enter the path from left to right only.',
+    topics: [`${B}/Subsets_and_Permutations`],
+  },
+  {
+    id: 'next-permutation',
+    title: 'Next Permutation',
+    group: 'Backtracking',
+    blurb: 'Find the pivot before the tail that never goes up, swap it with the next larger element, and reverse the tail.',
+    topics: [`${B}/Subsets_and_Permutations`],
   },
   {
     id: 'n-queens',
@@ -37,6 +58,9 @@ export const entries: VizInfo[] = [
 
 export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'rat-in-a-maze': () => import('../specs/backtracking').then((m) => m.ratInMazeSpec),
+  'subsets-and-combinations': () => import('../specs/backtracking').then((m) => m.subsetsSpec),
+  permutations: () => import('../specs/backtracking').then((m) => m.permutationsSpec),
+  'next-permutation': () => import('../specs/backtracking').then((m) => m.nextPermutationSpec),
   'n-queens': () => import('../specs/backtracking').then((m) => m.nQueensSpec),
   'graph-coloring': () => import('../specs/backtracking').then((m) => m.graphColoringSpec),
   'sudoku-solver': () => import('../specs/backtracking').then((m) => m.sudokuSpec),

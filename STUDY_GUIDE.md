@@ -160,6 +160,7 @@ A greedy choice needs a proof; when it fails, DP is the usual fallback.
 ### Backtracking
 
 - [Rat in a Maze](Algorithms/Advanced_Algorithms/Backtracking/Rat_in_a_Maze/) (Beginner)
+- [Subsets and Permutations](Algorithms/Advanced_Algorithms/Backtracking/Subsets_and_Permutations/) (Intermediate)
 - [N-Queens Problem](Algorithms/Advanced_Algorithms/Backtracking/N_Queens_Problem/) (Intermediate)
 - [Graph Coloring](Algorithms/Advanced_Algorithms/Backtracking/Graph_Coloring/) (Intermediate)
 - [Sudoku Solver](Algorithms/Advanced_Algorithms/Backtracking/Sudoku_Solver/) (Intermediate)

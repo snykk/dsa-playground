@@ -120,5 +120,6 @@ The function sets overlap but are not identical; see each language README. TSP r
 
 - [Bit Manipulation](../../../Problem_Patterns/Bit_Manipulation/README.md)
 - [Meet in the Middle](../../../Problem_Patterns/Meet_in_the_Middle/README.md)
+- [Subsets and Permutations](../../../Algorithms/Advanced_Algorithms/Backtracking/Subsets_and_Permutations/README.md)
 - [Bitmask DP](../../../Algorithms/Dynamic_Programming/Advanced_DP/Bitmask_DP/README.md)
 - [Precomputation](../Precomputation/README.md)
