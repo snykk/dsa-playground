@@ -18,7 +18,8 @@ export const factSchema = z.object({
 });
 export type Fact = z.infer<typeof factSchema>;
 
-export const propertySchema = z.object({ label: z.string(), value: z.boolean() });
+// Strict, because an unquoted comma in a label ends it: YAML reads the rest as another key.
+export const propertySchema = z.object({ label: z.string(), value: z.boolean() }).strict();
 export type Property = z.infer<typeof propertySchema>;
 
 export const articleSchema = z.object({
