@@ -1,4 +1,4 @@
-/** Visualization registry: Number theory (Euclid, modular arithmetic and exponentiation, Miller-Rabin, the Chinese remainder theorem, the sieve, Euler's totient). */
+/** Visualization registry: Number theory (Euclid, modular arithmetic and exponentiation, Miller-Rabin, the Chinese remainder theorem, the sieve, Euler's totient, Pollard's rho). */
 import type { AnyVizSpec } from '../core/types';
 import type { VizInfo } from '../catalog';
 
@@ -75,6 +75,20 @@ export const entries: VizInfo[] = [
     blurb: 'Divide out each prime while p * p fits in what is left, then take 1/p off the result per prime; Euler\'s theorem turns phi into inverses.',
     topics: [`${NT}/Eulers_Totient`],
   },
+  {
+    id: 'pollards-rho',
+    title: "Pollard's rho: one factor",
+    group: 'Math',
+    blurb: 'A sequence that looks random modulo n, its hidden tail and loop modulo p, and the gcd that shows a factor when two values meet there.',
+    topics: [`${NT}/Pollards_Rho`, NT],
+  },
+  {
+    id: 'pollards-rho-factorize',
+    title: "Pollard's rho: full factorization",
+    group: 'Math',
+    blurb: 'Small primes by trial division, then Miller-Rabin and rho in turn: a tree of splits whose leaves are all prime, for any n below 2^64.',
+    topics: [`${NT}/Pollards_Rho`],
+  },
 ];
 
 export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
@@ -88,4 +102,6 @@ export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'sieve-of-eratosthenes': () => import('../specs/numberTheory').then((m) => m.sieveSpec),
   'eulers-totient-sieve': () => import('../specs/numberTheory').then((m) => m.totientSieveSpec),
   'eulers-totient-factor': () => import('../specs/numberTheory').then((m) => m.totientFactorSpec),
+  'pollards-rho': () => import('../specs/numberTheory').then((m) => m.pollardsRhoSpec),
+  'pollards-rho-factorize': () => import('../specs/numberTheory').then((m) => m.pollardsRhoFactorSpec),
 };

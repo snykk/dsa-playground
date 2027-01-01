@@ -97,3 +97,4 @@ Error: a composite survives one random witness with probability at most 1/4, so 
 - [Modular Exponentiation](../Modular_Exponentiation/README.md)
 - [Modular Arithmetic](../Modular_Arithmetic/README.md)
 - [Sieve of Eratosthenes](../Sieve_of_Eratosthenes/README.md)
+- [Pollard's Rho](../Pollards_Rho/README.md): finds the factors when this test says composite.
