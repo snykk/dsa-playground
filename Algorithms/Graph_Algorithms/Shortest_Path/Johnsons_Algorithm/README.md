@@ -196,4 +196,5 @@ The three return the same potentials, matrices, predecessors and negative cycles
 - [Bellman-Ford](../Bellman_Ford_Algorithm/): where the potentials come from; read it first
 - [Floyd-Warshall](../Floyd_Warshall_Algorithm/): all pairs on dense graphs
 - [A* Search](../A_Star_Search_Algorithm/): with a consistent heuristic it is Dijkstra on weights changed by a potential
+- [Min-Cost Max-Flow](../../Advanced_Graph/Network_Flow/Min_Cost_Max_Flow/): the same potentials, updated after every path
 - [Heaps](../../../../Data_Structures/Non_Linear/Heaps/): the priority queue

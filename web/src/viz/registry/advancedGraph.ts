@@ -28,6 +28,13 @@ export const entries: VizInfo[] = [
     topics: [`${FLOW}/Dinic`, FLOW],
   },
   {
+    id: 'min-cost-max-flow',
+    title: 'Min-cost max-flow (successive shortest paths)',
+    group: 'Graphs',
+    blurb: 'Dijkstra finds the cheapest path of every round with the help of potentials, and a backward entry gives the cost of an earlier choice back when a later path undoes it.',
+    topics: [`${FLOW}/Min_Cost_Max_Flow`],
+  },
+  {
     id: 'kuhn-matching',
     title: "Kuhn's algorithm (bipartite matching)",
     group: 'Graphs',
@@ -61,6 +68,7 @@ export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'ford-fulkerson': () => import('../specs/advancedGraph').then((m) => m.fordFulkersonSpec),
   'edmonds-karp': () => import('../specs/advancedGraph').then((m) => m.edmondsKarpSpec),
   dinic: () => import('../specs/advancedGraph').then((m) => m.dinicSpec),
+  'min-cost-max-flow': () => import('../specs/advancedGraph').then((m) => m.minCostFlowSpec),
   'kuhn-matching': () => import('../specs/advancedGraph').then((m) => m.kuhnSpec),
   'hopcroft-karp': () => import('../specs/advancedGraph').then((m) => m.hopcroftKarpSpec),
   'two-sat': () => import('../specs/advancedGraph').then((m) => m.twoSatSpec),

@@ -13,7 +13,7 @@ Read them in this order.
 | 3 | [Strongly Connected Components](Strongly_Connected_Components/) | Split a directed graph into maximal groups of mutually reachable vertices. Kosaraju uses two DFS passes, Tarjan one. | 2 topics |
 | 4 | [Bridges and Articulation Points](Tarjan_Bridges_Articulation/) | Find the edges and vertices whose removal disconnects an undirected graph, with discovery times and low-links in one DFS. | Advanced |
 | 5 | [2-SAT](2_SAT/) | Decide a formula of two-literal clauses by building an implication graph and running an SCC algorithm on it. | Advanced |
-| 6 | [Network Flow](Network_Flow/) | Maximum flow from a source to a sink with augmenting paths. Ford-Fulkerson finds any path, Edmonds-Karp the shortest, Dinic many shortest ones per BFS. | 3 topics |
+| 6 | [Network Flow](Network_Flow/) | Maximum flow from a source to a sink with augmenting paths. Ford-Fulkerson finds any path, Edmonds-Karp the shortest, Dinic many shortest ones per BFS. Min-cost max-flow finds the cheapest maximum flow when the edges have costs. | 4 topics |
 | 7 | [Bipartite Matching](Bipartite_Matching/) | The most pairs between two sides, along augmenting paths: Kuhn's DFS per vertex, or Hopcroft-Karp's shortest paths in phases. Konig's theorem gives a minimum vertex cover. | Advanced |
 
 Topological sort, strongly connected components and bridges are built on DFS, and 2-SAT is a thin layer over an SCC algorithm. An Eulerian path needs only degrees and connectivity, and its walk is a DFS over edges instead of vertices. Network flow stands apart: it changes a residual graph again and again instead of walking the graph once. Bipartite matching is its unit-capacity case, with faster algorithms of its own.
@@ -27,10 +27,10 @@ Topological sort, strongly connected components and bridges are built on DFS, an
 | Strongly connected components | directed graph | the components, in a topological order of the condensation or its reverse | DFS, twice or once | O(V + E) | Advanced |
 | Bridges and articulation points | undirected multigraph | the bridges and the cut vertices | one DFS with disc and low values | O(V + E) | Advanced |
 | 2-SAT | clauses with two literals each | satisfiable or not, plus an assignment | implication graph and Tarjan | O(n + m) | Advanced |
-| Network flow | directed graph with capacities | the maximum flow value, and with Dinic the flow on every edge and a minimum cut | augmenting paths in a residual graph | O(E f), O(V E^2) or O(V^2 E) | Advanced |
+| Network flow | directed graph with capacities, and costs for min-cost flow | the maximum flow value, and with Dinic the flow on every edge and a minimum cut; or the cheapest maximum flow | augmenting paths in a residual graph | O(E f), O(V E^2) or O(V^2 E); O(V E + f (V + E) log V) with costs | Advanced |
 | Bipartite matching | bipartite graph, no weights | a maximum matching, and a minimum vertex cover | augmenting paths, by DFS or by BFS layers and DFS | O(V E) or O(E sqrt(V)) | Advanced |
 
-For 2-SAT, n is the number of variables and m the number of clauses. For Ford-Fulkerson, f is the maximum flow and the capacities must be integers.
+For 2-SAT, n is the number of variables and m the number of clauses. For Ford-Fulkerson, f is the maximum flow and the capacities must be integers, as for min-cost flow.
 
 ## Choosing One
 
@@ -43,6 +43,7 @@ For 2-SAT, n is the number of variables and m the number of clauses. For Ford-Fu
 | Find the weak links of a network | [Bridges and Articulation Points](Tarjan_Bridges_Articulation/) | one DFS lists every bridge and articulation point |
 | Decide pairwise either-or constraints | [2-SAT](2_SAT/) | a conflict is exactly a variable in the same SCC as its negation |
 | Carry as much as possible from a source to a sink | [Network Flow](Network_Flow/) | augmenting paths reach the maximum, and a minimum cut proves it |
+| Carry it as cheaply as possible, with a price per unit on every edge | [Min-Cost Max-Flow](Network_Flow/Min_Cost_Max_Flow/) | the cheapest path first keeps every flow on the way the cheapest of its size |
 | Pair items of two kinds, each pair allowed or not | [Bipartite Matching](Bipartite_Matching/) | Hopcroft-Karp has a better bound than Ford-Fulkerson or Edmonds-Karp on the flow reduction, and a minimum vertex cover proves the answer |
 
 ## Common Pitfalls

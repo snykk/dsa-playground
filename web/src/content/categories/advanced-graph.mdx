@@ -32,7 +32,7 @@ contents:
   - folder: 2_SAT
     note: Decide a formula of two-literal clauses by building an implication graph and running an SCC algorithm on it.
   - folder: Network_Flow
-    note: Maximum flow from a source to a sink with augmenting paths. Ford-Fulkerson finds any path, Edmonds-Karp the shortest, Dinic many shortest ones per BFS.
+    note: Maximum flow from a source to a sink with augmenting paths. Ford-Fulkerson finds any path, Edmonds-Karp the shortest, Dinic many shortest ones per BFS. Min-cost max-flow finds the cheapest maximum flow when the edges have costs.
   - folder: Bipartite_Matching
     note: "The most pairs between two sides, along augmenting paths: Kuhn's DFS per vertex, or Hopcroft-Karp's shortest paths in phases. Konig's theorem gives a minimum vertex cover."
 prerequisites:
@@ -68,7 +68,7 @@ The first four sit close together. Topological sort, strongly connected componen
     ['Strongly connected components', 'directed graph', 'the components, in a topological order of the condensation or its reverse', 'DFS, twice or once', 'O(V + E)', 'Advanced'],
     ['Bridges and articulation points', 'undirected multigraph', 'the bridges and the cut vertices', 'one DFS with disc and low values', 'O(V + E)', 'Advanced'],
     ['2-SAT', 'clauses with two literals each', 'satisfiable or not, plus an assignment', 'implication graph and Tarjan', 'O(n + m)', 'Advanced'],
-    ['Network flow', 'directed graph with capacities', 'the maximum flow value, and with Dinic the flow on every edge and a minimum cut', 'augmenting paths in a residual graph', 'O(E f), O(V E^2) or O(V^2 E)', 'Advanced'],
+    ['Network flow', 'directed graph with capacities, and costs for min-cost flow', 'the maximum flow value, and with Dinic the flow on every edge and a minimum cut; or the cheapest maximum flow', 'augmenting paths in a residual graph', 'O(E f), O(V E^2) or O(V^2 E); O(V E + f (V + E) log V) with costs', 'Advanced'],
     ['Bipartite matching', 'bipartite graph, no weights', 'a maximum matching, and a minimum vertex cover', 'augmenting paths, by DFS or by BFS layers and DFS', 'O(V E) or O(E sqrt(V))', 'Advanced'],
   ]}
 />

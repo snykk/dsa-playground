@@ -1,8 +1,9 @@
 """Generate golden fixtures for the network-flow, 2-SAT, matching and Eulerian-path visualizations from the repository's Python code.
 
 The web visualizer re-implements Ford-Fulkerson, Edmonds-Karp, the 2-SAT solver, Kuhn's
-algorithm, Hopcroft-Karp and Dinic's algorithm in TypeScript (web/src/viz/algorithms/fordFulkerson.ts,
-edmondsKarp.ts, twoSat.ts, bipartiteMatching.ts and dinic.ts). These fixtures pin each port to its
+algorithm, Hopcroft-Karp, Dinic's algorithm and min-cost max-flow in TypeScript
+(web/src/viz/algorithms/fordFulkerson.ts, edmondsKarp.ts, twoSat.ts, bipartiteMatching.ts, dinic.ts
+and minCostFlow.ts). These fixtures pin each port to its
 reference in Algorithms/Graph_Algorithms/Advanced_Graph. Hierholzer's algorithm
 (eulerianPath.ts, from Eulerian_Path/Python/eulerian_path.py) is pinned the same way:
 
@@ -27,6 +28,11 @@ reference in Algorithms/Graph_Algorithms/Advanced_Graph. Hierholzer's algorithm
   _degree_check returned, the vertices and edge_ids that _hierholzer returned (the walk of the
   start's component, null when the degree check failed or there is no edge), eulerian_kind's
   answer and eulerian_path's walk or null.
+- mincost: for every network (n, the edges in order, source, sink), the potentials after every
+  round of Bellman-Ford; for every search the distances (null when not reached), the entry that
+  gave each vertex its distance, every heap event and the potentials after the search (null for
+  the last one, which misses the sink); and what min_cost_max_flow returned, or null when it
+  raised NegativeCycleError. Recorded by wrapping the module's helpers and its heap.
 
 The values that the functions keep to themselves (a DFS's parent dict, edmonds_karp's
 residual dict and the BFS parents, solve()'s comp list, the matching searches' stack, path
@@ -47,12 +53,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ADV = ROOT / "Algorithms" / "Graph_Algorithms" / "Advanced_Graph"
 for folder in ("Network_Flow/Ford_Fulkerson/Python", "Network_Flow/Edmonds_Karp/Python", "2_SAT/Python", "Bipartite_Matching/Python",
-               "Network_Flow/Dinic/Python"):
+               "Network_Flow/Dinic/Python", "Network_Flow/Min_Cost_Max_Flow/Python"):
     sys.path.insert(0, str(ADV / folder))
 sys.path.insert(0, str(ADV / "Eulerian_Path" / "Python"))
 
 import bipartite_matching as bm_module  # noqa: E402
 import dinic as dinic_module  # noqa: E402
+import min_cost_max_flow as mincost_module  # noqa: E402
 import edmonds_karp as ek_module  # noqa: E402
 import eulerian_path as eu_module  # noqa: E402
 import ford_fulkerson as ff_module  # noqa: E402
@@ -474,6 +481,100 @@ def random_euler(rng):
     return n, directed, edges
 
 
+def mincost_case(n, edges, source, sink):
+    """One run of min_cost_max_flow with its helpers and its heap wrapped."""
+    names = ("_relax_round", "_dijkstra", "_raise_potentials", "heappush", "heappop")
+    real = {name: getattr(mincost_module, name) for name in names}
+    relaxed, searches = [], []
+
+    def relax_round(edge_list, h):
+        dropped = real["_relax_round"](edge_list, h)
+        relaxed.append(list(h))
+        return dropped
+
+    def dijkstra(network, h, s, t):
+        searches.append({"events": [["push", 0, s]], "h": None})  # the entry the heap starts with
+        dist, via = real["_dijkstra"](network, h, s, t)
+        searches[-1].update(dist=[None if d == float("inf") else d for d in dist], via=list(via))
+        return dist, via
+
+    def raise_potentials(h, dist, t):
+        real["_raise_potentials"](h, dist, t)
+        searches[-1]["h"] = list(h)
+
+    def push(heap, item):
+        searches[-1]["events"].append(["push", *item])
+        real["heappush"](heap, item)
+
+    def pop(heap):
+        item = real["heappop"](heap)
+        searches[-1]["events"].append(["pop", *item])
+        return item
+
+    for name, wrapper in zip(names, (relax_round, dijkstra, raise_potentials, push, pop)):
+        setattr(mincost_module, name, wrapper)
+    try:
+        result = mincost_module.min_cost_max_flow(edges, n, source, sink)
+    except mincost_module.NegativeCycleError:
+        result = None
+    finally:
+        for name, function in real.items():
+            setattr(mincost_module, name, function)
+    return {
+        "n": n,
+        "edges": [list(e) for e in edges],
+        "source": source,
+        "sink": sink,
+        "relaxed": relaxed,
+        "searches": searches,
+        "result": None if result is None else {
+            "flow": result.flow,
+            "cost": result.cost,
+            "edgeFlows": result.edge_flows,
+            "rounds": [{"path": r.path, "amount": r.amount, "unitCost": r.unit_cost} for r in result.rounds],
+            "potentials": result.potentials,
+        },
+    }
+
+
+HAND_MINCOST = [
+    # The visualization's examples; the first is also the one of the README and the article. In the
+    # third, 1, 2, a, b, s and t are the vertices 0 to 5.
+    (4, [(0, 1, 3, 1), (0, 2, 2, 4), (1, 2, 2, 1), (1, 3, 3, 5), (2, 3, 3, 1), (2, 3, 1, 9)], 0, 3),
+    (4, [(0, 1, 2, 4), (0, 2, 3, 2), (1, 2, 2, -3), (1, 3, 1, 1), (2, 3, 4, 2)], 0, 3),
+    (6, [(4, 0, 1, 0), (4, 1, 1, 0), (0, 2, 1, 1), (0, 3, 1, 2), (1, 2, 1, 2), (1, 3, 1, 9), (2, 5, 1, 0), (3, 5, 1, 0)], 4, 5),
+    (5, [(0, 1, 2, 2), (1, 2, 3, -4), (2, 3, 3, 1), (3, 1, 1, 2), (3, 4, 2, 1)], 0, 4),
+    # A sink out of reach, self-loops, edges without capacity, parallel and opposite edges, ties, a
+    # network that takes as many rounds as it has units.
+    (4, [(0, 1, 5, 1), (3, 2, 5, 1)], 0, 3),
+    (2, [(0, 0, 4, 2), (0, 1, 3, 5), (1, 1, 2, 0), (0, 1, 0, -50), (1, 1, 0, -1)], 0, 1),
+    (2, [(0, 1, 2, 7), (0, 1, 3, 2), (0, 1, 1, 7), (1, 0, 5, -2)], 0, 1),
+    (4, [(0, 2, 1, 1), (2, 3, 1, 1), (0, 1, 1, 1), (1, 3, 1, 1)], 0, 3),
+    (6, [(0, 1, 1, 0), (2, 0, 1, 0), (1, 3, 1, 0), (2, 1, 1, 1), (0, 3, 1, 1),
+         (4, 2, 2, 0), (3, 5, 2, 0), (4, 3, 2, 3), (2, 5, 2, 3)], 4, 5),
+]
+
+
+def random_mincost(rng):
+    """
+    2 to 7 vertices and up to 14 edges, self-loops and repeats now and then. Half of the networks
+    have costs p[v] - p[u] + extra for a hidden p (negative ones, but no negative cycle), a third
+    costs from 0, and the rest any costs, where a negative cycle may turn up.
+    """
+    n = rng.randint(2, 7)
+    source, sink = rng.sample(range(n), 2)
+    hidden = [rng.randint(-6, 6) for _ in range(n)]
+    kind = rng.choice(["hidden", "hidden", "hidden", "plain", "plain", "any"])
+    edges = []
+    for _ in range(rng.randint(1, 14)):
+        u, v = rng.randrange(n), rng.randrange(n)
+        if u == v and rng.random() < 0.8:
+            v = (u + 1) % n
+        cost = {"hidden": hidden[v] - hidden[u] + rng.choice([0, 0, 1, 3, 5]), "plain": rng.randint(0, 6), "any": rng.randint(-3, 6)}[kind]
+        edges.append((u, v, rng.randint(0, 5), cost))
+    return n, edges, source, sink
+
+
 def main():
     rng = random.Random(20261115)
     flow = [flow_case(parse_edges(text), s, t) for text, s, t in HAND_FLOW]
@@ -492,9 +593,12 @@ def main():
     # Euler: a generator of its own, so the earlier sections keep their random cases.
     euler_rng = random.Random(20261124)
     sections["euler"] = [euler_case(*case) for case in HAND_EULER] + [euler_case(*random_euler(euler_rng)) for _ in range(160)]
+    # Min-cost max-flow: a generator of its own as well.
+    mincost_rng = random.Random(20270101)
+    sections["mincost"] = [mincost_case(*case) for case in HAND_MINCOST] + [mincost_case(*random_mincost(mincost_rng)) for _ in range(160)]
     header = {
         "generator": "web/scripts/gen_advancedGraph_fixtures.py",
-        "reference": "Algorithms/Graph_Algorithms/Advanced_Graph (Network_Flow/Ford_Fulkerson/Python/ford_fulkerson.py, Network_Flow/Edmonds_Karp/Python/edmonds_karp.py, 2_SAT/Python/two_sat.py, Bipartite_Matching/Python/bipartite_matching.py, Network_Flow/Dinic/Python/dinic.py, Eulerian_Path/Python/eulerian_path.py)",
+        "reference": "Algorithms/Graph_Algorithms/Advanced_Graph (Network_Flow/Ford_Fulkerson/Python/ford_fulkerson.py, Network_Flow/Edmonds_Karp/Python/edmonds_karp.py, 2_SAT/Python/two_sat.py, Bipartite_Matching/Python/bipartite_matching.py, Network_Flow/Dinic/Python/dinic.py, Eulerian_Path/Python/eulerian_path.py, Network_Flow/Min_Cost_Max_Flow/Python/min_cost_max_flow.py)",
     }
     parts = []
     for key, cases in sections.items():

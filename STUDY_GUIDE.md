@@ -202,7 +202,7 @@ Dijkstra first; the others each change one assumption.
 
 ### Advanced graphs
 
-Eulerian paths need only degrees and connectivity; SCC, bridges and 2-SAT reuse DFS; network flow is self-contained.
+Eulerian paths need only degrees and connectivity; SCC, bridges and 2-SAT reuse DFS; network flow is self-contained, and its last topic adds shortest paths.
 
 - [Eulerian Path and Circuit](Algorithms/Graph_Algorithms/Advanced_Graph/Eulerian_Path/) (Intermediate)
 - [Kosaraju's Algorithm](Algorithms/Graph_Algorithms/Advanced_Graph/Strongly_Connected_Components/Kosarajus_Algorithm/) (Advanced)
@@ -212,6 +212,7 @@ Eulerian paths need only degrees and connectivity; SCC, bridges and 2-SAT reuse 
 - [Ford-Fulkerson Method](Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Ford_Fulkerson/) (Advanced)
 - [Edmonds-Karp Algorithm](Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Edmonds_Karp/) (Advanced)
 - [Dinic's Algorithm](Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Dinic/) (Advanced)
+- [Min-Cost Max-Flow](Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Min_Cost_Max_Flow/) (Advanced)
 - [Bipartite Matching](Algorithms/Graph_Algorithms/Advanced_Graph/Bipartite_Matching/) (Advanced)
 
 ### String algorithms

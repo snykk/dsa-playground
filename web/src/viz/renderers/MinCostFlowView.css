@@ -1,0 +1,137 @@
+/* MinCostFlowView organism: the flow network above (beside, when there is room) its two tables. */
+.mcf-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 24px;
+}
+.mcf-net {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+.mcf-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+/* The picture shrinks on a phone, so its texts are a little larger than in FlowNetworkView. */
+.mcf-svg .flow-label,
+.mcf-svg .mcf-tag,
+.mcf-svg .node text.node-badge {
+  font-size: 13px;
+}
+.mcf-svg .mcf-tag {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+}
+.mcf-side {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.mcf-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.mcf-table {
+  border-collapse: separate;
+  border-spacing: 3px;
+  margin: 0 auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.mcf-table th {
+  height: 24px;
+  padding: 0 4px;
+  color: var(--text-2);
+  font-weight: 600;
+  text-align: center;
+}
+.mcf-vertices th {
+  min-width: 24px;
+}
+.mcf-vertices td {
+  width: 42px;
+  min-width: 42px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  background: var(--viz-surface);
+  color: var(--text);
+  text-align: center;
+}
+.mcf-vertices td.mcf-blank {
+  width: auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+}
+.mcf-table .mcf-unknown,
+.mcf-table .mcf-unknown td,
+.mcf-table .mcf-unknown th {
+  color: var(--text-3);
+}
+.mcf-vertices td.role-compare {
+  border: 2px solid var(--role);
+  background: color-mix(in srgb, var(--role) 16%, var(--viz-surface));
+}
+.mcf-vertices td.role-done {
+  border-color: var(--role);
+  background: color-mix(in srgb, var(--role) 16%, var(--viz-surface));
+}
+.mcf-vertices td.role-active {
+  border-color: var(--role);
+  background: var(--role);
+  color: var(--viz-ink-on-fill);
+  font-weight: 700;
+  animation: viz-pop 0.3s ease;
+}
+.mcf-rounds {
+  border-collapse: collapse;
+}
+.mcf-rounds thead th {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.mcf-rounds td {
+  height: 26px;
+  padding: 0 7px;
+  border-top: 1px solid var(--grid);
+  color: var(--text);
+  text-align: right;
+  white-space: nowrap;
+}
+.mcf-rounds tbody th {
+  border-top: 1px solid var(--grid);
+}
+.mcf-rounds td:nth-child(2) {
+  text-align: left;
+}
+.mcf-rounds tr.role-active td,
+.mcf-rounds tr.role-active th {
+  background: color-mix(in srgb, var(--role) 16%, var(--viz-surface));
+  color: var(--text);
+  font-weight: 700;
+}
+/* A phone: the table of rounds fits without scrolling for most networks. */
+@media (max-width: 480px) {
+  .mcf-rounds {
+    font-size: 12px;
+  }
+  .mcf-rounds thead th {
+    padding: 0 3px;
+    font-size: 11px;
+  }
+  .mcf-rounds td {
+    padding: 0 4px;
+  }
+}
