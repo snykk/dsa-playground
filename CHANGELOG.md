@@ -15,6 +15,32 @@ Before v1.0.0:
 
 Changes on `master` that are not in a release yet.
 
+## [v0.12.0] - 2027-01-01
+
+Six new topics on shortest paths, flow with costs, assignment, backtracking, factoring and geometry, and a contents list that follows the reader.
+
+### Added
+
+- **Six new topics, bringing the repository to 183.** Each has Python, C++ and Go code with tests (the C++ and Go tests pin outputs computed by the Python code), READMEs, an article with practice problems, and a visualization whose tracer is pinned to the Python code by golden fixtures (nine new visualizations, 233 in all):
+  - **Johnson's Algorithm**: all-pairs shortest paths on sparse graphs with negative edges. Bellman-Ford gives every vertex a potential, the potentials make every edge non-negative, and Dijkstra then runs from each vertex. ([3b7f4c1](https://github.com/snykk/dsa-playground/commit/3b7f4c169b621b4b7fa631d0431a1d127217c0d8))
+  - **Subsets and Permutations**: backtracking with nothing to reject, which visits every subset and every order, with duplicates skipped, and the next permutation in place. ([a35b82f](https://github.com/snykk/dsa-playground/commit/a35b82f04c35e1ef4bb72dba5ce1870097200d76))
+  - **Min-Cost Max-Flow**: the cheapest way to send the most flow, or a given amount, by successive shortest paths with Johnson's potentials. A network with a negative cycle is refused. ([b5fe940](https://github.com/snykk/dsa-playground/commit/b5fe94029d92a24b3e71fe6da5ccdbcfba22347e))
+  - **Hungarian Algorithm**: the assignment with the smallest or largest total in O(n^3), for a matrix of any shape, and a separate check that proves the result from the potentials. ([e546b8e](https://github.com/snykk/dsa-playground/commit/e546b8e4762e38f1428afdcae0965b90495443d4))
+  - **Pollard's Rho**: a factor of a large composite by Brent's cycle search, and the full factorization of any number below 2^64 together with a deterministic Miller-Rabin test. ([bc5d7ca](https://github.com/snykk/dsa-playground/commit/bc5d7ca8b1a66d862da0efad52d11bf077166785))
+  - **Bentley-Ottmann**: every intersection of n segments with one sweep, in exact fractions, including vertical, touching and overlapping segments. ([68e7bfd](https://github.com/snykk/dsa-playground/commit/68e7bfd1067b4a460799eb0d7babf84a0fab61f3), [39a358d](https://github.com/snykk/dsa-playground/commit/39a358dd72b464cc18defbd135616ef6f4357844))
+- **The contents list marks the section being read.** "On this page" follows the reader down the article. ([6a4f8f5](https://github.com/snykk/dsa-playground/commit/6a4f8f509f18e1fc0222fe707de5917645e0e295))
+
+### Changed
+
+- **Pages appear sooner.** The first paint no longer waits for the visualizations' styles; in our measurements it came after 1.06 to 1.15 s instead of 1.36 s. ([59adb81](https://github.com/snykk/dsa-playground/commit/59adb81212b6b15002ae623746257804cddfa6e6))
+- **The topic lists, overviews and the study guide include the new topics.** Pages that called a new topic missing now link to it: Bipartite Matching (the Hungarian algorithm), Euler's Totient (Pollard's rho), and Line Intersection and Sweep Line (Bentley-Ottmann). ([50f3cec](https://github.com/snykk/dsa-playground/commit/50f3cec8b031c3a888ec6aa5b9be07559b7ea051), [e546b8e](https://github.com/snykk/dsa-playground/commit/e546b8e4762e38f1428afdcae0965b90495443d4), [bc5d7ca](https://github.com/snykk/dsa-playground/commit/bc5d7ca8b1a66d862da0efad52d11bf077166785), [68e7bfd](https://github.com/snykk/dsa-playground/commit/68e7bfd1067b4a460799eb0d7babf84a0fab61f3))
+
+### Fixed
+
+- **Text in 18 article figures, on 14 pages, was covered or cut off.** It now shows whole. ([7c6aebb](https://github.com/snykk/dsa-playground/commit/7c6aebb8497ca3c51d51a1849b8b822b7b42a8c0))
+- **Labels with a comma in an article's header were cut at the comma**, on 14 articles. ([c8515f3](https://github.com/snykk/dsa-playground/commit/c8515f363c3c02f81eac5845ec13e3eca933f543))
+- **Long formulas in tables pushed the last columns out of view.** They wrap now, and at a width of 1300 px 32 of the 808 tables still scroll sideways, down from 54. ([2ac8f33](https://github.com/snykk/dsa-playground/commit/2ac8f33c723542d692c3a85e46d9a781822322f7))
+
 ## [v0.11.1] - 2026-12-29
 
 Text that stays readable when a part of a picture fades, and a mark of the site's own.
@@ -389,6 +415,7 @@ Data structures and algorithms implemented in Python, C++ and Go.
 - **`make test`** runs the Python, C++ and Go suites, and GitHub Actions CI runs them on every push.
 - **STUDY_GUIDE.md**: a structured learning path.
 
+[v0.12.0]: https://github.com/snykk/dsa-playground/compare/v0.11.1...v0.12.0
 [v0.11.1]: https://github.com/snykk/dsa-playground/compare/v0.11.0...v0.11.1
 [v0.11.0]: https://github.com/snykk/dsa-playground/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/snykk/dsa-playground/compare/v0.9.0...v0.10.0
