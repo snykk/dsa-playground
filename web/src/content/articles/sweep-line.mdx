@@ -28,6 +28,7 @@ prerequisites:
   - Algorithms/Computational_Geometry/Basic_Geometry/Line_Intersection
   - Data_Structures/Non_Linear/Trees/Segment_Tree
 related:
+  - Algorithms/Computational_Geometry/Advanced_Geometry/Bentley_Ottmann
   - Algorithms/Computational_Geometry/Basic_Geometry/Polygon_Area_and_Point_in_Polygon
   - Algorithms/Computational_Geometry/Advanced_Geometry/Closest_Pair_of_Points
   - Data_Structures/Non_Linear/Trees/Treap
@@ -194,7 +195,7 @@ Counted with the code on n segments in their own horizontal bands, so that no tw
   rows={[
     ['Shamos-Hoey (here)', 'O(n log n)', 'yes', 'whether any pair meets, and one pair; at most 3n pair tests'],
     ['All pairs with Line Intersection', 'O(n^2)', 'yes', 'every pair; simplest for a few hundred segments'],
-    ['Bentley-Ottmann', 'O((n + k) log n)', 'with rational crossing points', 'every one of the k intersections; the known extension, not in this repository'],
+    ['Bentley-Ottmann', 'O((n + k) log n)', 'yes, with rational crossing points', 'every one of the k intersections, each with all its segments; its own topic, and the one to read next'],
     ['Union by a sweep and a segment tree (here)', 'O(n log n)', 'yes', 'the covered length per slab, never per square'],
     ['Union over the compressed grid', 'O(n^3)', 'yes', 'every cell against every rectangle; the tests use it'],
     ['Inclusion-exclusion', 'O(2^n n)', 'yes', 'every subset; the tests use it for small n'],
@@ -264,7 +265,7 @@ Counted with the code on n segments in their own horizontal bands, so that no tw
     Two segments that do not cross keep their order everywhere they both exist. While no intersection has been found left of the line, the order at their common left x is the order at the line, and the sweep stops before that could change.
   </FaqItem>
   <FaqItem question="How do I report every intersection?">
-    That is the Bentley-Ottmann algorithm: crossing points become events too, and at each one the two segments swap places in the status. It runs in O((n + k) log n) for k intersections and needs rational coordinates for the crossings. It is not in this repository.
+    That is the Bentley-Ottmann algorithm: crossing points become events too, and at each one the two segments swap places in the status. It runs in O((n + k) log n) for k intersections and needs rational coordinates for the crossings. It is the topic after this one.
   </FaqItem>
 </Faq>
 

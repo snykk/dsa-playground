@@ -1,8 +1,8 @@
 ---
 category: Algorithms/Computational_Geometry/Advanced_Geometry
 title: Advanced Geometry
-lead: Four algorithms on points and segments, built on the cross product. Convex Hull wraps a polygon around the points, Rotating Calipers measures it in linear time, Closest Pair finds the two nearest points by divide and conquer, and Sweep Line finds whether any two segments intersect and measures a union of rectangles.
-updated: 2026-11-28
+lead: Five algorithms on points and segments, built on the cross product. Convex Hull wraps a polygon around the points, Rotating Calipers measures it, Closest Pair finds the two nearest points, Sweep Line finds whether any two segments intersect and measures a union of rectangles, and Bentley-Ottmann reports every intersection of n segments.
+updated: 2027-01-01
 facts:
   - label: Convex hull, Graham
     value: O(n log n)
@@ -20,6 +20,9 @@ facts:
   - label: Any two segments intersect
     value: O(n log n)
     hint: a sweep line testing only neighbours
+  - label: Every intersection
+    value: O((n + k) log n)
+    hint: k points, no overlaps; the same sweep, with crossings as events
 contents:
   - folder: Convex_Hull
     note: The smallest convex polygon around the points, by Graham's scan and Jarvis march. Collinear boundary points are left out.
@@ -29,6 +32,8 @@ contents:
     note: Split at a vertical line, solve both halves, then check a narrow strip. Duplicate points are legal input.
   - folder: Sweep_Line
     note: Events sorted by x and an ordered status. Whether any two segments intersect (Shamos-Hoey, touching counts), and the area of a union of rectangles with a segment tree.
+  - folder: Bentley_Ottmann
+    note: Crossings become events and swap the order of the status. Every intersection point of n segments, as exact fractions, with all the segments through it.
 prerequisites:
   - Algorithms/Computational_Geometry/Basic_Geometry/Point_Line_Circle
   - Algorithms/Divide_and_Conquer
@@ -41,15 +46,15 @@ related:
 
 ## The problem
 
-Given n points or segments in the plane, these algorithms answer global questions. What is the outer boundary? How wide is the set? Which two points are closest? Do any two segments cross? A check of all pairs costs O(n^2). Each topic here finds the answer faster by using the geometry.
+Given n points or segments in the plane, these algorithms answer global questions. What is the outer boundary? How wide is the set? Which two points are closest? Do any two segments cross, and where do all of them cross? A check of all pairs costs O(n^2). Each topic here finds the answer faster by using the geometry.
 
-The convex hull and rotating calipers belong together. The hull is the input that rotating calipers needs. Closest Pair is independent and uses divide and conquer, as in Merge Sort. Sweep Line uses the segment test of Line Intersection on neighbours only, and a segment tree for the union of rectangles.
+The convex hull and rotating calipers belong together. The hull is the input that rotating calipers needs. Closest Pair is independent and uses divide and conquer, as in Merge Sort. Sweep Line uses the segment test of Line Intersection on neighbours only, and a segment tree for the union of rectangles. Bentley-Ottmann extends that sweep to every crossing.
 
 What the code does with awkward input:
 
-- **Exact arithmetic.** The hull and the calipers compare cross products with exact zero. They use no tolerance, so integer input is handled exactly. The C++ and Go versions are exact while the cross products stay below 2^53. Sweep Line computes in 64-bit integers in C++ and Go, with coordinates up to 10^9.
+- **Exact arithmetic.** The hull and the calipers compare cross products with exact zero. They use no tolerance, so integer input is handled exactly. The C++ and Go versions are exact while the cross products stay below 2^53. Sweep Line computes in 64-bit integers in C++ and Go, with coordinates up to 10^9. Bentley-Ottmann keeps each crossing as a fraction and compares in 128 bits, with coordinates up to 10^6.
 - **Collinear points.** Both hull functions pop on `cross <= 0`, so points lying on a hull edge are not in the output. If all points are collinear, the result is the two end points.
-- **Duplicates.** The hull removes equal points first. Closest Pair accepts duplicates and returns distance 0 for them. In Sweep Line, two equal segments always intersect, and repeated rectangles are counted once.
+- **Duplicates.** The hull removes equal points first. Closest Pair accepts duplicates and returns distance 0 for them. In Sweep Line, two equal segments always intersect, and repeated rectangles are counted once. Bentley-Ottmann reports both ends of two equal segments.
 - **Few points.** Fewer than three distinct points are returned by the hull in a new list, sorted by (y, x) in Graham's scan and by (x, y) in Jarvis march. Closest Pair raises `ValueError` for fewer than two points.
 - **Orientation of the polygon.** The hull is counterclockwise. Graham's scan starts at the bottom-most point and Jarvis march at the leftmost point. Rotating calipers accepts either orientation.
 
@@ -64,14 +69,15 @@ What the code does with awkward input:
     ['Closest Pair', 'solve both halves, then check a strip around the dividing line', 'any points', 'smallest distance and the pair', 'O(n log n)'],
     ['Sweep Line, Shamos-Hoey', 'events by x, segments ordered by height at the line, test only neighbours', 'any segments', 'one intersecting pair, or none', 'O(n log n)'],
     ['Sweep Line, union', 'events at the rectangle edges, covered length from a segment tree', 'axis-parallel rectangles', 'the area covered', 'O(n log n)'],
+    ['Bentley-Ottmann', 'the sweep of Shamos-Hoey, with a stop at each crossing to swap the order there', 'any segments', 'every intersection point, with its segments', 'O((n + k) log n)'],
   ]}
 />
 
 ## See them side by side
 
-The two hull tabs share their input, so Graham's scan and Jarvis march run on the same points; the calipers take a hull in order, Closest Pair takes any points, duplicates included, and the sweep line takes segments.
+The two hull tabs share their input, so Graham's scan and Jarvis march run on the same points; the calipers take a hull in order, Closest Pair takes any points, duplicates included, and the two sweeps take segments.
 
-<ArticleViz ids={['convex-hull', 'jarvis-march', 'rotating-calipers', 'closest-pair', 'sweep-line-segments']} />
+<ArticleViz ids={['convex-hull', 'jarvis-march', 'rotating-calipers', 'closest-pair', 'sweep-line-segments', 'bentley-ottmann']} />
 
 ## One point set through all three
 
@@ -102,6 +108,7 @@ The other six points are not reported. `(2,0)`, `(4,2)` and `(0,2)` lie on an ed
     ['Closest pair', 'O(n log n)', 'O(n)', 'sorted by x and by y once; brute force below 4 points'],
     ['Brute force closest pair', 'O(n^2)', 'O(1)', 'all n(n-1)/2 pairs'],
     ['Shamos-Hoey sweep', 'O(n log n)', 'O(n)', '2n events, at most 3n pair tests'],
+    ['Bentley-Ottmann', 'O((n + k) log n)', 'O(n + k)', 'k intersection points, at most 2n + k events; no two segments overlapping'],
     ['Union of rectangles', 'O(n log n)', 'O(n)', '2n segment tree updates'],
   ]}
 />
@@ -118,6 +125,7 @@ The other six points are not reported. `(2,0)`, `(4,2)` and `(0,2)` lie on an ed
     ['The two nearest points', 'Closest Pair of Points', 'O(n log n) instead of all pairs'],
     ['A few points only', 'brute force', 'the setup of the faster methods is not worth it'],
     ['Whether any two of many segments cross or touch', 'Sweep Line (Shamos-Hoey)', 'O(n log n) instead of all pairs, with one pair as a witness'],
+    ['Every intersection of many segments, few of which cross', 'Bentley-Ottmann', 'O((n + k) log n); with few segments or very many crossings, test all pairs'],
     ['The area covered by overlapping rectangles', 'Sweep Line (union)', 'the covered length at the line, slab by slab'],
   ]}
 />
@@ -128,7 +136,7 @@ The other six points are not reported. `(2,0)`, `(4,2)` and `(0,2)` lie on an ed
 - **Geographic information systems.** The outline of a region, the farthest two sites and the nearest pair of facilities.
 - **Computer graphics.** Bounding polygons and the width of a shape in a direction.
 - **Clustering and air traffic.** Closest pair finds the pair most at risk of collision.
-- **Layouts and maps.** A sweep line checks that wires, roads or polygon edges never cross, and measures overlapping windows or tiles.
+- **Layouts and maps.** A sweep line checks that wires, roads or polygon edges never cross, and measures overlapping windows or tiles. Bentley-Ottmann finds every crossing, the first step of map overlay and polygon clipping.
 
 ## Common mistakes
 
@@ -140,13 +148,14 @@ The other six points are not reported. `(2,0)`, `(4,2)` and `(0,2)` lie on an ed
 - **Splitting the y-sorted list by x value in Closest Pair.** Repeated x values go to the wrong half. Split by membership.
 - **Ignoring duplicates.** Equal points make a zero-length hull edge, and two copies of a point are a closest pair at distance 0.
 - **Removing before inserting in a sweep.** Two segments that only touch where one ends and the other starts are then never compared.
+- **Rounding a crossing.** In Bentley-Ottmann a rounded crossing is beside its own segments, and the order of the status is wrong from there on. Keep it as a fraction.
 </Callout>
 
 ## Frequently asked questions
 
 <Faq>
   <FaqItem question="In what order should I read these?">
-    Convex Hull first, then Rotating Calipers, which needs the hull. Closest Pair of Points is independent. Take it after Merge Sort if divide and conquer is new to you. Sweep Line comes last; read Line Intersection and the Segment Tree before it.
+    Convex Hull first, then Rotating Calipers, which needs the hull. Closest Pair of Points is independent. Take it after Merge Sort if divide and conquer is new to you. Read Line Intersection and the Segment Tree before Sweep Line, and Bentley-Ottmann last, because it extends that sweep.
   </FaqItem>
   <FaqItem question="Why are collinear boundary points left out of the hull?">
     A point on an edge is not a corner. Both functions remove it so the result has only true vertices. If your problem needs points on the boundary, you need a variant that pops on `< 0` only.

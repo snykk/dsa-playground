@@ -52,7 +52,7 @@ For the crossing, `denom = -32`, the numerator of `t` is `-16`, so `t = 0.5` and
 | One pair of lines or segments | O(1) | O(1) |
 | n segments checked pairwise | O(n^2) | O(1) |
 
-Whether any two of n segments meet takes O(n log n) with the Shamos-Hoey sweep in [Sweep Line](../../Advanced_Geometry/Sweep_Line/), which applies the same test to neighbours only. Reporting all intersections (Bentley-Ottmann, O((n + k) log n) for k intersections) is not implemented here.
+Whether any two of n segments meet takes O(n log n) with the Shamos-Hoey sweep in [Sweep Line](../../Advanced_Geometry/Sweep_Line/), which applies the same test to neighbours only. Reporting all k intersections takes O((n + k) log n) with [Bentley-Ottmann](../../Advanced_Geometry/Bentley_Ottmann/).
 
 ## When to Use
 
@@ -98,3 +98,4 @@ Whether any two of n segments meet takes O(n log n) with the Shamos-Hoey sweep i
 - [Convex Hull](../../Advanced_Geometry/Convex_Hull/README.md)
 - [Rotating Calipers](../../Advanced_Geometry/Rotating_Calipers/README.md)
 - [Sweep Line](../../Advanced_Geometry/Sweep_Line/README.md): many segments at once, testing only neighbours
+- [Bentley-Ottmann](../../Advanced_Geometry/Bentley_Ottmann/README.md): every intersection of many segments, as exact fractions

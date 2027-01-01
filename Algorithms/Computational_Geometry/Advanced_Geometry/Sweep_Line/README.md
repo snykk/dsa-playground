@@ -1,6 +1,6 @@
 # Sweep Line
 
-A vertical line moves across the plane from left to right and stops only at events: the x coordinates where something starts or ends, taken in sorted order. It carries a status, the objects it crosses at the moment, kept in a structure ordered along the line. Each event changes the status a little and asks it one cheap question, so a problem about all pairs becomes n log n work. This folder has two applications, both exact with integer coordinates. The Shamos-Hoey test decides whether any two of n segments intersect, and returns one intersecting pair, with at most 3n pair tests instead of n(n - 1) / 2. The union of axis-parallel rectangles measures the area covered by at least one of them, with a segment tree over the compressed y coordinates as the status. Reporting every intersection (the Bentley-Ottmann algorithm) is a known extension of the first and is not implemented here.
+A vertical line moves across the plane from left to right and stops only at events: the x coordinates where something starts or ends, taken in sorted order. It carries a status, the objects it crosses at the moment, kept in a structure ordered along the line. Each event changes the status a little and asks it one cheap question, so a problem about all pairs becomes n log n work. This folder has two applications, both exact with integer coordinates. The Shamos-Hoey test decides whether any two of n segments intersect, and returns one intersecting pair, with at most 3n pair tests instead of n(n - 1) / 2. The union of axis-parallel rectangles measures the area covered by at least one of them, with a segment tree over the compressed y coordinates as the status. Reporting every intersection extends the first, and is the topic [Bentley-Ottmann](../Bentley_Ottmann/).
 
 ## Intuition
 
@@ -181,7 +181,7 @@ For the union, on n random rectangles with coordinates up to 10^6, the updates v
 - Checking that a set of segments has no crossing, touching or overlap at all: the edges of a polygon that should be simple, wires on a circuit layout, roads or boundaries on a map. One answer and a witness pair, in O(n log n).
 - The area, or with the same tree the perimeter, of the union of axis-parallel rectangles: overlapping windows, map tiles, bounding boxes.
 - Any problem about pairs of intervals or boxes where only neighbours at a moving line can interact: the skyline, intersecting horizontal and vertical segments, the closest pair of points by a sweep.
-- Not for reporting every intersection: Bentley-Ottmann extends this sweep with crossing events, O((n + k) log n) for k intersections, and is not in this repository; with few segments, testing all pairs is simpler.
+- Not for reporting every intersection: [Bentley-Ottmann](../Bentley_Ottmann/) extends this sweep with crossing events, in O((n + k) log n) for k intersections; with few segments, testing all pairs is simpler.
 - Not for a handful of segments: n(n - 1) / 2 tests with Line Intersection are fewer lines of code and fast enough below a few hundred.
 
 ## Sweep Line vs. Alternatives
@@ -190,7 +190,7 @@ For the union, on n random rectangles with coordinates up to 10^6, the updates v
 |--------|------|-------------------|-------|
 | Shamos-Hoey sweep (here) | O(n log n) | yes | one pair or none; at most 3n pair tests |
 | All pairs with Line Intersection | O(n^2) | yes | every pair, simplest; the tests use it as the reference |
-| Bentley-Ottmann sweep | O((n + k) log n) | needs rational crossing points | every intersection; not in this repository |
+| [Bentley-Ottmann](../Bentley_Ottmann/) sweep | O((n + k) log n) | yes, with rational crossing points | every intersection, with all the segments through it |
 | Union by a sweep with a segment tree (here) | O(n log n) | yes | the covered length at the line, never per square |
 | Union over the compressed grid | O(n^3) | yes | every grid cell against every rectangle; the tests use it |
 | Inclusion-exclusion | O(2^n n) | yes | the alternating sum over every subset; the tests use it for n <= 6 |
@@ -227,6 +227,7 @@ The three give the same answers: the same events in the same order, the same com
 ## Related
 
 - [Line Intersection](../../Basic_Geometry/Line_Intersection/): the exact test of two closed segments that the sweep calls on neighbours; read first.
+- [Bentley-Ottmann](../Bentley_Ottmann/): the same sweep, continued past every crossing, to report all of them; read next.
 - [Polygon Area and Point in Polygon](../../Basic_Geometry/Polygon_Area_and_Point_in_Polygon/): whether a polygon is simple is a sweep over its edges like this one, with adjacent edges allowed to share their vertex (a variant not implemented here).
 - [Closest Pair of Points](../Closest_Pair_of_Points/): the same problem shape, all pairs made n log n; its sweep-line version keeps the points near the line ordered by y.
 - [Segment Tree](../../../../Data_Structures/Non_Linear/Trees/Segment_Tree/): the structure behind the union's covered length.
