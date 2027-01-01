@@ -25,6 +25,8 @@ interface Props {
 
 const { columns, rows, caption, rowHeaders = true, highlight } = Astro.props;
 const cols: Column[] = columns.map((c) => (typeof c === 'string' ? { label: c } : c));
+/** A mono cell longer than this many characters may wrap; a shorter one, such as O((n + k) log n), stays on one line. */
+const MONO_LINE = 22;
 const yesNo = (cell: string): 'yes' | 'no' | undefined => (/^yes\b/i.test(cell) ? 'yes' : /^no\b/i.test(cell) ? 'no' : undefined);
 ---
 
@@ -50,7 +52,7 @@ const yesNo = (cell: string): 'yes' | 'no' | undefined => (/^yes\b/i.test(cell) 
             <tr class:list={{ highlight: r === highlight }}>
               {row.map((cell, i) => {
                 const col = cols[i] ?? { label: '' };
-                const cls = [col.align ?? 'left', { mono: col.kind === 'mono' }];
+                const cls = [col.align ?? 'left', { mono: col.kind === 'mono', long: col.kind === 'mono' && cell.length > MONO_LINE }];
                 const mark = col.kind === 'yesno' ? yesNo(cell) : undefined;
                 const body = mark ? (
                   <span class:list={['yn', mark]}>
@@ -125,6 +127,11 @@ const yesNo = (cell: string): 'yes' | 'no' | undefined => (/^yes\b/i.test(cell) 
     font-family: var(--font-mono);
     font-size: 14px;
     white-space: nowrap;
+  }
+  /* Prose in a mono column would push the last columns out of view if it never wrapped. */
+  .mono.long {
+    min-width: 22ch;
+    white-space: normal;
   }
   tr.highlight > * {
     background: color-mix(in srgb, var(--accent) 8%, var(--surface));

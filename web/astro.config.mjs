@@ -4,6 +4,7 @@ import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 import { codeContrast } from './src/lib/codeColors.ts';
+import { deferredVizStyles, vizStylesChunk } from './src/lib/deferredStyles.ts';
 
 // GitHub project pages serve the site from https://<owner>.github.io/<repo>/.
 // Override SITE_URL / SITE_BASE for a custom domain (e.g. SITE_BASE=/).
@@ -19,6 +20,7 @@ export default defineConfig({
     mdx(),
     // sitemap-index.xml at the base path, with every page but the 404 page (src/pages/robots.txt.ts points to it).
     sitemap({ filter: (page) => !new URL(page).pathname.endsWith('/404/') }),
+    deferredVizStyles(),
   ],
   // Topic articles (src/content/articles/*.mdx) use the same code style as the README pages.
   markdown: {
@@ -37,5 +39,6 @@ export default defineConfig({
   vite: {
     // The site reads READMEs and source files from the repository root.
     server: { fs: { allow: ['..'] } },
+    build: { rollupOptions: { output: { manualChunks: vizStylesChunk } } },
   },
 });
