@@ -131,6 +131,7 @@ Do not use it when:
 
 - the edges have no costs: [Dinic](../Dinic/) finds a maximum flow much faster;
 - every pair costs the same: that is [bipartite matching](../../Bipartite_Matching/);
+- every row of a full cost matrix gets one column: the [Hungarian algorithm](../../Hungarian_Algorithm/) does that in O(n^3), without a heap;
 - one unit takes one path: that is a [shortest path](../../../Shortest_Path/);
 - the flow is huge and the time must not depend on it: a polynomial method such as cost scaling or network simplex is needed, and neither is in this repository.
 
@@ -143,6 +144,7 @@ Do not use it when:
 | Successive shortest paths with Dijkstra (here) | cheapest path, potentials | O(V E + F (V + E) log V) | the usual choice; gives the cost of every amount |
 | Successive shortest paths with Bellman-Ford | cheapest path, no potentials | O(F V E) | shorter code, 7 to 16 times the steps in the table above |
 | Cycle cancelling | any maximum flow first, then push around negative cycles until none is left | O(V E^2 C U) for the simple version | accepts negative cycles; the tests use it to check the results |
+| [Hungarian algorithm](../../Hungarian_Algorithm/) | one row at a time, the same potentials | O(n^3) for an n x n matrix | assignment only: every capacity is 1 |
 | Dinic | many shortest paths by edge count per BFS | O(V^2 E) | maximum flow only, ignores costs |
 
 Here C is the largest absolute cost and U the largest capacity.
@@ -182,3 +184,4 @@ Each returns the flow, its cost, the flow on every edge, the rounds and the last
 - [Dijkstra's Algorithm](../../../Shortest_Path/Dijkstras_Algorithm/): the search of every round
 - [Bellman-Ford](../../../Shortest_Path/Bellman_Ford_Algorithm/): the first potentials
 - [Bipartite Matching](../../Bipartite_Matching/): pairs without costs
+- [Hungarian Algorithm](../../Hungarian_Algorithm/): the assignment problem on a full matrix of costs

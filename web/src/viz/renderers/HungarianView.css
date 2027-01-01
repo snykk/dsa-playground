@@ -1,0 +1,163 @@
+/* HungarianView organism: the cost matrix with its potentials and slacks, and two sums under it. */
+.hun-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.hun-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.hun-table {
+  border-collapse: separate;
+  border-spacing: 3px;
+  margin: 0 auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.hun-table th,
+.hun-table td {
+  box-sizing: border-box;
+  padding: 0;
+  color: var(--text);
+  text-align: center;
+  white-space: nowrap;
+}
+.hun-table th {
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.hun-table td.hun-potential,
+.hun-table td.hun-slack {
+  width: 48px;
+  min-width: 48px;
+  height: 26px;
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.hun-table td.hun-slack {
+  background: none;
+  font-size: 12px;
+}
+.hun-table td.hun-unknown {
+  color: var(--text-3);
+}
+.hun-table td.hun-cell {
+  width: 48px;
+  min-width: 48px;
+  height: 42px;
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  background: var(--viz-surface);
+}
+.hun-cost,
+.hun-reduced {
+  display: block;
+  line-height: 17px;
+}
+.hun-cost {
+  font-size: 15px;
+  font-weight: 600;
+}
+.hun-reduced {
+  color: var(--text-2);
+  font-size: 12px;
+}
+/* A cell that the potentials use up: what an assignment may take for free. */
+.hun-table td.hun-zero {
+  border: 2px dashed var(--viz-neutral);
+}
+.hun-zero .hun-reduced {
+  color: var(--text);
+  font-weight: 700;
+}
+/* Waiting rows, until their turn comes. */
+.hun-table td.role-muted,
+.hun-table .role-muted .hun-reduced {
+  color: var(--viz-text-faded);
+}
+.hun-table td.role-muted {
+  border-style: dotted;
+}
+.hun-table .role-muted .hun-cost {
+  font-weight: 400;
+}
+/* The tree: its rows, its columns and the zeros that lead from one to the other. */
+.hun-table :is(td, th).role-compare {
+  border-color: var(--role);
+  background: color-mix(in srgb, var(--role) 16%, var(--viz-surface));
+  color: var(--text);
+}
+.hun-table :is(td, th).role-done,
+.hun-table :is(td, th).role-active {
+  border-color: var(--role);
+  background: var(--role);
+  color: var(--viz-ink-on-fill);
+  font-weight: 700;
+}
+.hun-table td.role-done .hun-reduced,
+.hun-table td.role-active .hun-reduced {
+  color: var(--viz-ink-on-fill);
+}
+/* A potential that proves the answer is tinted only, so the chosen cells stand out. */
+.hun-table td.hun-potential.role-done {
+  background: color-mix(in srgb, var(--role) 16%, var(--viz-surface));
+  color: var(--text);
+}
+.hun-table td.role-active {
+  animation: viz-pop 0.3s ease;
+}
+.hun-sums {
+  display: grid;
+  gap: 4px;
+  max-width: 100%;
+  margin: 0;
+}
+.hun-sum {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.hun-sum dt {
+  flex: 0 0 92px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: right;
+}
+/* The longest text of the run lies under the current one, unseen, so the lines never jump. */
+.hun-sum dd {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.hun-sum dd > span {
+  grid-area: 1 / 1;
+}
+.hun-room {
+  visibility: hidden;
+}
+@media (max-width: 480px) {
+  .hun-table {
+    border-spacing: 2px;
+  }
+  .hun-table th {
+    padding: 0 1px;
+  }
+  .hun-table td.hun-potential,
+  .hun-table td.hun-slack,
+  .hun-table td.hun-cell {
+    width: 40px;
+    min-width: 40px;
+  }
+}

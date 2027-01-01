@@ -49,6 +49,13 @@ export const entries: VizInfo[] = [
     topics: [`${ADV}/Bipartite_Matching`],
   },
   {
+    id: 'hungarian-algorithm',
+    title: 'Hungarian algorithm (assignment problem)',
+    group: 'Graphs',
+    blurb: 'Rows enter a cost matrix one by one: potentials turn the cheapest cells into zeros, a tree of zeros leads to a free column, and the last potentials prove the total.',
+    topics: [`${ADV}/Hungarian_Algorithm`],
+  },
+  {
     id: 'two-sat',
     title: '2-SAT (implication graph + Tarjan)',
     group: 'Graphs',
@@ -71,6 +78,7 @@ export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'min-cost-max-flow': () => import('../specs/advancedGraph').then((m) => m.minCostFlowSpec),
   'kuhn-matching': () => import('../specs/advancedGraph').then((m) => m.kuhnSpec),
   'hopcroft-karp': () => import('../specs/advancedGraph').then((m) => m.hopcroftKarpSpec),
+  'hungarian-algorithm': () => import('../specs/advancedGraph').then((m) => m.hungarianSpec),
   'two-sat': () => import('../specs/advancedGraph').then((m) => m.twoSatSpec),
   hierholzer: () => import('../specs/advancedGraph').then((m) => m.hierholzerSpec),
 };

@@ -11,12 +11,14 @@ import { EDMONDS_KARP_CODE, edmondsKarpTrace, parseEdmondsKarp } from '../algori
 import { EULER_CODE, eulerTrace, parseEuler, type EulerInput } from '../algorithms/eulerianPath';
 import type { FlowInput } from '../algorithms/flowNetwork';
 import { FORD_FULKERSON_CODE, fordFulkersonTrace, parseFordFulkerson } from '../algorithms/fordFulkerson';
+import { HUNGARIAN_CODE, hungarianTrace, parseAssignment, type AssignmentInput } from '../algorithms/hungarian';
 import { MIN_COST_FLOW_CODE, minCostFlowTrace, parseCostNetwork, type CostNetwork } from '../algorithms/minCostFlow';
 import { parseTwoSat, TWO_SAT_CODE, twoSatTrace, type TwoSatInput } from '../algorithms/twoSat';
 import type { Example, VizSpec } from '../core/types';
 import { stabilizeStrips } from '../renderers/advancedGraphShared';
 import { FlowNetworkView, type FlowNetworkState } from '../renderers/FlowNetworkView';
 import { GraphView, type GraphState } from '../renderers/GraphView';
+import { HungarianView, type HungarianState } from '../renderers/HungarianView';
 import { ImplicationGraphView, type ImplicationState } from '../renderers/ImplicationGraphView';
 import { MinCostFlowView, type MinCostFlowState } from '../renderers/MinCostFlowView';
 import { SYM } from '../ui/symbols';
@@ -204,6 +206,44 @@ export const minCostFlowSpec: VizSpec<CostNetwork, MinCostFlowState> = {
     { role: 'idle', label: 'dashed: backward entry, the flow that can be taken back and its cost' },
   ],
   complexity: { time: 'O(F (V + E) log V) for a flow of F, after O(V E) for the first potentials', space: 'O(V + E)' },
+};
+
+// ---------------------------------------------------------------- the assignment problem
+
+/** Mostly small square matrices; some wide, some tall, some for the largest total. */
+function randomAssignment(): string {
+  const rows = rint(3, 5);
+  const columns = Math.random() < 0.6 ? rows : rint(2, 6);
+  const matrix = Array.from({ length: rows }, () => Array.from({ length: columns }, () => rint(1, 9)).join(' ')).join('; ');
+  return Math.random() < 0.25 ? `max: ${matrix}` : matrix;
+}
+
+export const hungarianSpec: VizSpec<AssignmentInput, HungarianState> = {
+  id: 'hungarian-algorithm',
+  title: 'Hungarian algorithm (assignment problem)',
+  inputKind: 'cost-matrix',
+  inputLabel: 'Cost matrix',
+  inputHelp:
+    'The numbers of each row (-99 to 99), with a semicolon between two rows. Write "max:" in front to look for the largest total instead of the smallest. ' +
+    'Every row needs the same number of entries. Up to 6 rows and 6 columns.',
+  examples: [
+    { label: 'Four workers, four jobs', value: '4 2 7 1; 3 2 1 6; 6 6 3 5; 5 7 2 1' },
+    { label: 'Two columns to spare', value: '2 3 5 2 4; 2 6 6 3 6; 1 9 8 5 9' },
+    { label: 'Largest total', value: 'max: 4 8 1; 3 9 3; 9 6 1' },
+    { label: 'More rows than columns', value: '2 1; 4 9; 3 9; 4 9' },
+  ],
+  randomInput: () => valid(randomAssignment, parseAssignment),
+  parse: parseAssignment,
+  trace: hungarianTrace,
+  render: (state) => <HungarianView state={state} />,
+  pseudocode: HUNGARIAN_CODE,
+  legend: [
+    { role: 'active', label: 'row being read; column reached; number that changes' },
+    { role: 'compare', label: 'in the tree of the new row' },
+    { role: 'done', label: 'chosen cell: the row has this column' },
+    { role: 'idle', label: 'small number: the reduced cost; dashed cell: it is 0' },
+  ],
+  complexity: { time: 'O(n^3); O(k^2 l) for sides k <= l', space: 'O(k + l) besides the matrix' },
 };
 
 // ---------------------------------------------------------------- 2-SAT

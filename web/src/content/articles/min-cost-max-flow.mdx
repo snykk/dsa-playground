@@ -33,6 +33,7 @@ prerequisites:
 related:
   - Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Dinic
   - Algorithms/Graph_Algorithms/Shortest_Path/Bellman_Ford_Algorithm
+  - Algorithms/Graph_Algorithms/Advanced_Graph/Hungarian_Algorithm
   - Algorithms/Graph_Algorithms/Advanced_Graph/Bipartite_Matching
   - Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow
 ---
@@ -175,7 +176,7 @@ Two workers and two jobs. Worker 1 does job a for 1 and job b for 2; worker 2 do
 
 The first round gives job a to worker 1, the cheapest pair of all. The second round sends worker 2 to job a, goes back from a to worker 1, and on to job b. It costs 2 - 1 + 2 = 3, and the total is 4. Keeping the first pair would leave worker 2 with job b, for 1 + 9 = 10.
 
-This is **weighted bipartite matching** as a flow. Because the capacities are integers, every round pushes a whole number of units, so nobody gets half a job. The same network takes a worker who can do three jobs (capacity 3 from the source) or a job that needs two workers (capacity 2 to the sink).
+This is **weighted bipartite matching** as a flow. Because the capacities are integers, every round pushes a whole number of units, so nobody gets half a job. The same network takes a worker who can do three jobs (capacity 3 from the source) or a job that needs two workers (capacity 2 to the sink). If everybody takes exactly one and every pair has a price, the Hungarian algorithm is faster.
 
 ## Pseudocode
 
@@ -279,6 +280,7 @@ That is 7 times fewer steps at V = 50 and 16 times fewer at V = 800.
     ['Successive shortest paths, Dijkstra', 'O(V E + F (V + E) log V)', 'yes', 'most networks with costs'],
     ['Successive shortest paths, Bellman-Ford', 'O(F V E)', 'yes', 'small networks, short code'],
     ['Cycle cancelling', 'O(V E^2 C U)', 'yes, and negative cycles', 'improving a flow that is already there'],
+    ['Hungarian algorithm', 'O(n^3)', 'yes', 'an n x n matrix, one column per row'],
     ['Dinic', 'O(V^2 E)', 'ignored', 'a maximum flow without costs'],
     ['Dijkstra alone', 'O((V + E) log V)', 'yes', 'one unit along one path'],
   ]}
