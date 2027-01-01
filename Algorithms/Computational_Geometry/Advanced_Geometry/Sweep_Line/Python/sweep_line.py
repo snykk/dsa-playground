@@ -13,7 +13,7 @@ other in that order at some event before the sweep passes the leftmost intersect
 it is enough to test a segment against its neighbours: the two around it when it is inserted at
 its left end, and the two that become neighbours when it is removed at its right end. That is
 at most 3n pair tests instead of n(n - 1) / 2, and O(n log n) time with an ordered status.
-Reporting every intersection (Bentley-Ottmann) is a known extension and is not here.
+Reporting every intersection is the topic Bentley-Ottmann, which extends this sweep.
 
 The rules, all exact:
 - Segments are closed. Touching at an endpoint, a T-junction, collinear overlap and a segment

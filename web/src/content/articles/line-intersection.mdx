@@ -28,6 +28,7 @@ related:
   - Algorithms/Computational_Geometry/Advanced_Geometry/Rotating_Calipers
   - Algorithms/Computational_Geometry/Basic_Geometry/Point_Line_Circle
   - Algorithms/Computational_Geometry/Advanced_Geometry/Sweep_Line
+  - Algorithms/Computational_Geometry/Advanced_Geometry/Bentley_Ottmann
 ---
 
 ## How line intersection works
@@ -151,7 +152,7 @@ When segments overlap along a line there are infinitely many common points. `seg
   ]}
 />
 
-For many segments, the Shamos-Hoey sweep of the Sweep Line topic decides whether any two of them meet in <BigO of="n log n" /> time, applying the same test to neighbours only. Reporting all of them, Bentley-Ottmann in <BigO of="(n + k) log n" /> time for k intersections, is not part of this repository.
+For many segments, the Shamos-Hoey sweep of the Sweep Line topic decides whether any two of them meet in <BigO of="n log n" /> time, applying the same test to neighbours only. The Bentley-Ottmann topic reports all k of them in <BigO of="(n + k) log n" /> time.
 
 ## Variants and design choices
 
@@ -224,7 +225,7 @@ For many segments, the Shamos-Hoey sweep of the Sweep Line topic decides whether
     Yes. Shared endpoints are still detected exactly, because the cross product with a repeated point is exactly zero. For other near-degenerate cases the result is only as exact as floating point, so scale decimals to integers if borderline cases matter.
   </FaqItem>
   <FaqItem question="How do I find all intersections among many segments?">
-    Checking all pairs costs O(n<sup>2</sup>). If you only need to know whether any two meet, and one such pair, the Shamos-Hoey sweep of the Sweep Line topic does it in O(n log n) with this same test. Listing every intersection takes Bentley-Ottmann, which is not implemented in this repository.
+    Checking all pairs costs O(n<sup>2</sup>). If you only need to know whether any two meet, and one such pair, the Shamos-Hoey sweep of the Sweep Line topic does it in O(n log n) with this same test. Listing all k intersections takes O((n + k) log n) with the Bentley-Ottmann topic; for few segments, or when a large part of the pairs cross, all pairs does less work.
   </FaqItem>
 </Faq>
 

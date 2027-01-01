@@ -13,7 +13,7 @@
  * height is its lower end; equal heights put the lower index first). An insert tests the new
  * segment against its neighbour below, then above; a removal tests the two neighbours it
  * leaves next to each other. At most 3n pair tests, O(n log n) time. Reporting every
- * intersection (Bentley-Ottmann) is not here.
+ * intersection is the topic Bentley-Ottmann.
  *
  * rectangleUnionSweep returns the area of the union of axis-parallel rectangles: events at
  * the left and right edges, and a segment tree over the compressed y coordinates that keeps

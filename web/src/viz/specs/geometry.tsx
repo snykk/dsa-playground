@@ -1,3 +1,4 @@
+import { BENTLEY_OTTMANN_CODE, bentleyOttmannTrace, parseBentleyOttmann } from '../algorithms/bentleyOttmann';
 import { CLOSEST_CODE, closestTrace, parseClosest } from '../algorithms/closestPair';
 import { GRAHAM_CODE, grahamTrace, JARVIS_CODE, jarvisTrace, parseHullPoints } from '../algorithms/convexHull';
 import { LI_CODE, liTrace, parseLi, type LiOp } from '../algorithms/lineIntersection';
@@ -7,6 +8,7 @@ import { CALIPER_CODE, calipersTrace, parseCalipers, type CaliperInput } from '.
 import { parseRectangles, parseSweepSegments, rectangleUnionTrace, SHAMOS_HOEY_CODE, shamosHoeyTrace, UNION_CODE, type Rect } from '../algorithms/sweepLine';
 import type { Example, VizSpec } from '../core/types';
 import { PlaneView, stabilizePlane, type PlaneState } from '../renderers/PlaneView';
+import { stabilizeSweepStatus, SweepStatusView, type SweepStatusState } from '../renderers/SweepStatusView';
 import { SYM } from '../ui/symbols';
 
 const rint = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -380,4 +382,53 @@ export const rectangleUnionSpec: VizSpec<Rect[], PlaneState> = {
     { role: 'bad', label: `ValueError: x1 > x2 or y1 > y2 (${SYM.cross})` },
   ],
   complexity: { time: 'O(n log n): 2n events, O(log n) tree nodes per update', space: 'O(n)' },
+};
+
+/* ---------- Bentley-Ottmann ---------- */
+
+function randomCrossingSegments(): string {
+  const n = rint(3, 6);
+  const out: string[] = [];
+  for (let k = 0; k < n; k++) {
+    const r = Math.random();
+    const y = rint(0, 9);
+    if (r < 0.12) {
+      const x = rint(1, 8);
+      out.push(`(${x},${rint(0, 3)}) (${x},${rint(5, 9)})`);
+    } else if (r < 0.3) out.push(`${pt(0, 9)} ${pt(0, 9)}`);
+    else out.push(`(${rint(0, 3)},${y}) (${rint(6, 10)},${rint(0, 9)})`);
+  }
+  return out.join('; ');
+}
+
+export const bentleyOttmannSpec: VizSpec<Array<[XY, XY]>, SweepStatusState> = {
+  id: 'bentley-ottmann',
+  title: 'Bentley-Ottmann',
+  inputKind: 'bentley-segments',
+  inputLabel: 'Segments',
+  inputHelp:
+    'Segments as two points each, separated by semicolons: "(0,0) (8,4); (0,3) (3,2)". Whole numbers from -99 to 99; 1 to 6 segments. ' +
+    'Vertical segments, shared ends, several segments through one point, overlaps, repeats and segments of length 0 are all fine.',
+  examples: [
+    { label: 'Four segments (README trace)', value: '(0,0) (8,4); (0,3) (3,2); (1,6) (8,1); (2,0) (7,6)' },
+    { label: 'Three through one point', value: '(0,0) (6,6); (0,6) (6,0); (0,3) (6,3); (4,0) (5,6)' },
+    { label: 'A vertical segment, shared ends', value: '(3,0) (3,6); (0,1) (3,3); (3,3) (6,1); (1,6) (6,4)' },
+    { label: 'Six segments, nine crossings', value: '(0,1) (10,3); (0,4) (10,5); (0,8) (10,6); (2,0) (4,9); (5,0) (5,9); (9,0) (6,9)' },
+    { label: 'A collinear overlap', value: '(0,0) (4,2); (2,1) (6,3); (1,3) (5,0)' },
+    { label: 'Where doubles go wrong', value: '(3,0) (1,2); (2,3) (3,1); (0,0) (3,2)' },
+  ],
+  randomInput: randomCrossingSegments,
+  parse: parseBentleyOttmann,
+  trace: (segments) => stabilizeSweepStatus(bentleyOttmannTrace(segments).frames),
+  render: (state) => <SweepStatusView state={state} />,
+  pseudocode: BENTLEY_OTTMANN_CODE,
+  legend: [
+    { role: 'active', label: 'the event point and the segments that contain it; an event just found' },
+    { role: 'compare', label: 'the two neighbours being tested; a crossing waiting in the queue' },
+    { role: 'done', label: 'in the status: the sweep line crosses it' },
+    { role: 'good', label: `an intersection reported (${SYM.check})` },
+    { role: 'idle', label: 'dashed: not reached yet; the dashed vertical line is the sweep line' },
+    { role: 'muted', label: 'ended: left behind by the line' },
+  ],
+  complexity: { time: 'O((n + k) log n) for k intersections, without overlaps', space: 'O(n + k)' },
 };

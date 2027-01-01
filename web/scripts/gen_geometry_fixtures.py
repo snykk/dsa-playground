@@ -1,11 +1,11 @@
 """Generate golden geometry fixtures from the repository's Python implementations.
 
-The web visualizer re-implements the seven topics of Algorithms/Computational_Geometry in
+The web visualizer re-implements the eight topics of Algorithms/Computational_Geometry in
 TypeScript: the point, line and circle toolkit (web/src/viz/algorithms/pointLineCircle.ts),
 segment and line intersection (lineIntersection.ts), polygon area and point in polygon
 (polygon.ts), Graham's scan and Jarvis march (convexHull.ts), rotating calipers
-(rotatingCalipers.ts), the closest pair of points (closestPair.ts) and the sweep line
-(sweepLine.ts). These fixtures pin each port to its Python reference:
+(rotatingCalipers.ts), the closest pair of points (closestPair.ts), the sweep line
+(sweepLine.ts) and Bentley-Ottmann (bentleyOttmann.ts). These fixtures pin each port to its Python reference:
 
 - point, line and circle: the result of every function on fixed and random integer input,
   including the ValueError of a negative radius (angles are rounded to 12 decimals, because
@@ -31,7 +31,11 @@ segment and line intersection (lineIntersection.ts), polygon area and point in p
   insert and remove wrapped), the pair and the counts of events and pair tests;
 - sweep line, rectangles: the distinct ys, the covered length and the area after every event
   (the cover tree's add wrapped), the area, the events and the node visits, or the ValueError.
-  These two sections draw from one more generator of their own.
+  These two sections draw from one more generator of their own;
+- Bentley-Ottmann: for every event the point as (x, y, w), what is below, through and above it
+  (the status's cut wrapped) and the status after it (join wrapped), every pair test with the
+  two oriented segments and the crossing (_crossing wrapped), the intersections, and the counts
+  of events and pair tests. This section too has its own generator.
 
 Every coordinate is an integer, so the arithmetic is exact or correctly rounded (a product,
 a square root, a quotient) and does not depend on the platform.
@@ -61,9 +65,11 @@ for folder in (
     "Advanced_Geometry/Rotating_Calipers/Python",
     "Advanced_Geometry/Closest_Pair_of_Points/Python",
     "Advanced_Geometry/Sweep_Line/Python",
+    "Advanced_Geometry/Bentley_Ottmann/Python",
 ):
     sys.path.insert(0, str(GEO / folder))
 
+import bentley_ottmann as bo  # noqa: E402
 import closest_pair as cp  # noqa: E402
 import convex_hull as ch  # noqa: E402
 import line_intersection as li  # noqa: E402
@@ -745,6 +751,74 @@ def rectangle_union_cases(count):
     return cases
 
 
+# ---------- Bentley-Ottmann ----------
+
+BENTLEY_RNG = random.Random(20270101)
+
+
+def bentley_case(segments):
+    events, tests = [], []
+    cut_real, join_real, crossing_real = bo._StatusTreap.cut, bo._StatusTreap.join, bo._crossing
+
+    def cut(status, p):
+        below, through, above = cut_real(status, p)
+        events.append({"p": list(p), "below": below, "through": through, "above": above})
+        return below, through, above
+
+    def join(status, order):
+        join_real(status, order)
+        events[-1]["status"] = status.in_order()
+
+    def crossing(s, t):
+        q = crossing_real(s, t)
+        tests.append([[list(s.a), list(s.b)], [list(t.a), list(t.b)], None if q is None else list(q)])
+        return q
+
+    bo._StatusTreap.cut, bo._StatusTreap.join, bo._crossing = cut, join, crossing
+    try:
+        result = bo.bentley_ottmann([tuple(map(tuple, s)) for s in segments])
+    finally:
+        bo._StatusTreap.cut, bo._StatusTreap.join, bo._crossing = cut_real, join_real, crossing_real
+    return {
+        "segments": segments,
+        "events": events,
+        "tests": tests,
+        "intersections": [[str(r.x), str(r.y), list(r.segments)] for r in result.intersections],
+        "counts": [result.events, result.checks],
+    }
+
+
+BENTLEY_FIXED = [
+    [[[0, 0], [8, 4]], [[0, 3], [3, 2]], [[1, 6], [8, 1]], [[2, 0], [7, 6]]],
+    [[[8, 4], [0, 0]], [[3, 2], [0, 3]], [[8, 1], [1, 6]], [[7, 6], [2, 0]]],
+    [[[0, 0], [6, 6]], [[0, 6], [6, 0]], [[0, 3], [6, 3]], [[4, 0], [5, 6]]],
+    [[[3, 0], [3, 6]], [[0, 1], [3, 3]], [[3, 3], [6, 1]], [[1, 6], [6, 4]]],
+    [[[0, 0], [4, 2]], [[2, 1], [6, 3]], [[1, 3], [5, 0]]],
+    [[[3, 0], [1, 2]], [[2, 3], [3, 1]], [[0, 0], [3, 2]]],
+    [[[0, 0], [2, 1]], [[2, 1], [0, 0]], [[0, 0], [2, 1]]],
+    [[[1, 0], [1, 3]], [[1, 2], [1, 5]], [[0, 4], [2, 4]]],
+    [[[0, 0], [4, 4]], [[2, 2], [2, 2]], [[3, 1], [3, 1]], [[3, 1], [3, 1]]],
+    [[[0, 0], [4, 1]], [[0, 0], [1, 4]], [[0, 0], [3, 3]], [[0, 0], [0, 5]], [[0, 0], [2, -3]]],
+    [[[-99, -99], [99, 98]], [[-99, 99], [98, -99]], [[-98, 99], [99, -97]]],
+    [[[0, 0], [1, 1]]],
+]
+
+
+def bentley_cases(count):
+    cases = [bentley_case(s) for s in BENTLEY_FIXED]
+    rng = BENTLEY_RNG
+    for _ in range(count):
+        span = rng.choice([2, 3, 4, 6, 10, 99])
+        low = -span if rng.random() < 0.3 else 0
+        segs = []
+        for _ in range(rng.randint(2, 6)):
+            a = [rng.randint(low, span), rng.randint(low, span)]
+            b = list(a) if rng.random() < 0.07 else [rng.randint(low, span), rng.randint(low, span)]
+            segs.append([a, b])
+        cases.append(bentley_case(segs))
+    return cases
+
+
 def main():
     sections = {
         "pointLineCircle": plc_cases(200),
@@ -756,10 +830,11 @@ def main():
         "polygon": polygon_cases(60),
         "sweepSegments": sweep_segment_cases(80),
         "rectangleUnion": rectangle_union_cases(60),
+        "bentleyOttmann": bentley_cases(80),
     }
     header = {
         "generator": "web/scripts/gen_geometry_fixtures.py",
-        "reference": "Algorithms/Computational_Geometry (point_line_circle.py, line_intersection.py, polygon_area_and_point_in_polygon.py, convex_hull.py, rotating_calipers.py, closest_pair.py, sweep_line.py)",
+        "reference": "Algorithms/Computational_Geometry (point_line_circle.py, line_intersection.py, polygon_area_and_point_in_polygon.py, convex_hull.py, rotating_calipers.py, closest_pair.py, sweep_line.py, bentley_ottmann.py)",
     }
     parts = []
     for key, cases in sections.items():

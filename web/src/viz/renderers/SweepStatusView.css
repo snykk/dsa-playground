@@ -1,0 +1,58 @@
+/* SweepStatusView organism: PlaneView with the status of the sweep line beside it as a column. */
+.sweep-status-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+}
+.sweep-status-plane {
+  flex: 0 1 586px;
+  min-width: min(100%, 400px);
+}
+.sweep-status-column {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text);
+}
+.sweep-status-column strong {
+  font-weight: 600;
+}
+.sweep-status-column text {
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.sweep-status-head {
+  fill: var(--text-2);
+  font-size: 11px;
+}
+.sweep-status-box {
+  transition: transform 0.38s ease;
+}
+.sweep-status-box rect {
+  fill: var(--role);
+  stroke: var(--role);
+  stroke-width: 1.5;
+}
+.sweep-status-box text {
+  fill: var(--viz-ink-on-fill);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sweep-status-box.role-idle rect,
+.sweep-status-box.old rect {
+  fill: var(--viz-surface);
+}
+.sweep-status-box.role-idle text,
+.sweep-status-box.old text {
+  fill: var(--text);
+}
+.sweep-status-link {
+  stroke: var(--role);
+  stroke-width: 2;
+}
