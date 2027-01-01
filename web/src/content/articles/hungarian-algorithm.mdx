@@ -1,0 +1,349 @@
+---
+topic: Algorithms/Graph_Algorithms/Advanced_Graph/Hungarian_Algorithm
+title: Hungarian Algorithm
+lead: "The Hungarian algorithm solves the assignment problem: every row of a cost matrix gets a column of its own, at the lowest total cost. It inserts one row at a time, and a number on every row and column, its potential, shows where to search. In the end those numbers prove that no assignment is cheaper."
+level: Advanced
+updated: 2027-01-01
+facts:
+  - label: Time
+    value: O(n^3)
+    hint: n x n matrix; O(k^2 l) with k the shorter and l the longer side
+    tone: warn
+  - label: Space
+    value: O(n)
+    hint: besides the matrix
+  - label: Result
+    value: Total and pairs
+    hint: also the potentials u and v
+  - label: Proof
+    value: u + v <= cost
+    hint: everywhere, and equal on the chosen cells
+  - label: Needs
+    value: A full matrix
+    hint: integers of any sign, and any shape
+properties:
+  - { label: Negative costs, value: true }
+  - { label: Rectangular matrices, value: true }
+  - { label: Largest total as well, value: true }
+  - { label: Several columns per row, value: false }
+prerequisites:
+  - Algorithms/Graph_Algorithms/Advanced_Graph/Bipartite_Matching
+  - Algorithms/Graph_Algorithms/Shortest_Path/Dijkstras_Algorithm
+related:
+  - Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Min_Cost_Max_Flow
+  - Algorithms/Graph_Algorithms/Shortest_Path/Johnsons_Algorithm
+  - Algorithms/Dynamic_Programming/Advanced_DP/Bitmask_DP
+  - Algorithms/Graph_Algorithms/Advanced_Graph
+---
+
+## The assignment problem
+
+Four workers and four jobs. The matrix says how many hours each worker needs for each job. Everybody gets exactly one job, and the hours together should be as few as possible.
+
+<GridDiagram
+  corner="worker \ job"
+  colLabels={['0', '1', '2', '3']}
+  rowLabels={['0', '1', '2', '3']}
+  rows={[[4, 2, 7, 1], [3, 2, 1, 6], [6, 6, 3, 5], [5, 7, 2, 1]]}
+  tones={['.f..', 'f...', '..f.', '...f']}
+  legend={{ f: 'the cheapest assignment: 2 + 3 + 3 + 1 = 9' }}
+/>
+
+Four rows have 24 assignments, and one could try them all. Twelve rows have 479,001,600. The Hungarian algorithm needs at most 650 looks at a cell for twelve rows, and it finds the best assignment every time.
+
+### Why greedy fails
+
+The obvious way is to give each worker in turn the fastest job that is still free. Worker 0 takes job 3 and worker 1 takes job 2, for one hour each. Then the good jobs are gone:
+
+<Equation label="Greedy" expr="1 + 1 + 6 + 7 = 15" result="not 9" />
+
+Worker 0 loses only one hour by taking job 1 instead of job 3. Worker 3 loses six hours if job 3 is gone. Greedy never compares the two. Taking the smallest number of the whole matrix first does not help either: that gives 13.
+
+On random square matrices with entries from 1 to 99 the greedy total was 1.2 times the best one for 4 rows, 1.5 times for 10 and 2 times for 50.
+
+## How the Hungarian algorithm works
+
+### Subtracting a constant changes nothing
+
+Take 3 off every cell of one row. Every assignment uses exactly one cell of that row, so every assignment gets cheaper by exactly 3. The order among them stays the same, and the best one stays the best. In a square matrix the same holds for a column.
+
+So every row i gets a number `u[i]` and every column j a number `v[j]`, the **potentials**. What is left of a cell is its reduced cost:
+
+<Equation label="Reduced cost" expr="c' = c - u[i] - v[j]" />
+
+### Zeros are what matters
+
+Here is the same matrix after the potentials u = 3, 3, 5, 3 and v = 0, -1, -2, -2 are subtracted:
+
+<GridDiagram
+  corner="u \ v"
+  colLabels={['0', '-1', '-2', '-2']}
+  rowLabels={['3', '3', '5', '3']}
+  rows={[[1, 0, 6, 0], [0, 0, 0, 5], [1, 2, 0, 2], [2, 5, 1, 0]]}
+  tones={['.f..', 'f...', '..f.', '...f']}
+  legend={{ f: 'a zero for every row, each in its own column' }}
+/>
+
+No number is below 0, so no assignment can have a reduced total below 0. The marked one has exactly 0. Nothing can beat it, and its real cost is what was subtracted: all potentials together, 14 - 5 = 9.
+
+<Callout title="The potentials are a proof">
+Nobody has to trust the algorithm. Given the assignment and the potentials, check that `u[i] + v[j] <= cost[i][j]` holds in every cell, with equality in the chosen ones. Then any assignment costs at least the sum of all potentials, and this one costs exactly that. The check is one pass over the matrix.
+</Callout>
+
+What is left is to find potentials with enough zeros.
+
+### One row at a time
+
+<Steps>
+  <Step title="Insert a row">
+    The rows before it have columns already, on zero cells. The new row is the start of a **tree**.
+  </Step>
+  <Step title="Lower the slacks">
+    `slack[j]` is the smallest reduced cost between a row of the tree and column j. Only the row that joined last can lower it.
+  </Step>
+  <Step title="Take the nearest column">
+    The column outside the tree with the smallest slack is next. That slack is `delta`.
+  </Step>
+  <Step title="Apply delta">
+    Add it to `u` on the rows of the tree and subtract it from `v` on its columns. Now the nearest column is reached over a zero.
+  </Step>
+  <Step title="Taken or free?">
+    If a row has the column, both join the tree, and the slacks are lowered again. If nobody has it, the search ends.
+  </Step>
+  <Step title="Move over">
+    From the free column back to the new row, each column takes the row of the column before it. Everybody has a column again, on zero cells.
+  </Step>
+</Steps>
+
+### Why delta breaks nothing
+
+The change looks odd at first: up on the rows, down on the columns. Look at the four kinds of cells:
+
+<DataTable
+  columns={['Row', 'Column', { label: 'Reduced cost', kind: 'mono' }, 'So']}
+  rows={[
+    ['in the tree', 'in the tree', 'stays', 'the zeros that hold the tree together are kept'],
+    ['in the tree', 'outside', '- delta', 'the nearest column gets its zero, and nothing falls below 0'],
+    ['outside', 'in the tree', '+ delta', 'a zero may go, but no chosen one'],
+    ['outside', 'outside', 'stays', 'nothing to do'],
+  ]}
+/>
+
+A chosen cell always has both its row and its column in the tree, or neither. So it keeps its 0.
+
+The search is Dijkstra's algorithm from the new row, with the reduced costs as lengths and the slacks as distances. The matrix is dense, so looking through all slacks is better than a heap.
+
+## See it in action
+
+Each cell shows its cost and, smaller, its reduced cost. A dashed cell is a zero. The potentials stand at the left and on top, the slack of every column below, with the row it comes from.
+
+In **Four workers, four jobs**, follow row 2: column 2 is taken by row 1, which moves over to column 1. Then row 3 comes in, and its tree grows to all four rows before it finds a free column. **Two columns to spare** ends with two free columns, and both have the potential 0. **Largest total** starts by changing every sign. **More rows than columns** is turned first.
+
+<ArticleViz ids={['hungarian-algorithm']} />
+
+## A worked example
+
+The matrix of the workers from start to end. One line is one look at a row; a dash marks a column that is in the tree.
+
+<DataTable
+  columns={['New row', 'Row read', { label: 'Slacks', kind: 'mono' }, { label: 'Nearest', kind: 'mono' }, { label: 'delta', kind: 'mono' }, { label: 'u after', kind: 'mono' }, { label: 'v after', kind: 'mono' }, 'The column is']}
+  rows={[
+    ['0', '0', '4 2 7 1', '3', '1', '1 0 0 0', '0 0 0 0', 'free'],
+    ['1', '1', '3 2 1 6', '2', '1', '1 1 0 0', '0 0 0 0', 'free'],
+    ['2', '2', '6 6 3 5', '2', '3', '1 1 3 0', '0 0 0 0', 'taken by row 1'],
+    ['2', '1', '2 1 - 2', '1', '1', '1 2 4 0', '0 0 -1 0', 'free'],
+    ['3', '3', '5 7 3 1', '3', '1', '1 2 4 1', '0 0 -1 0', 'taken by row 0'],
+    ['3', '0', '3 1 2 -', '1', '1', '2 2 4 2', '0 0 -1 -1', 'taken by row 1'],
+    ['3', '1', '1 - 0 -', '2', '0', '2 2 4 2', '0 0 -1 -1', 'taken by row 2'],
+    ['3', '2', '1 - - -', '0', '1', '3 3 5 3', '0 -1 -2 -2', 'free'],
+  ]}
+/>
+
+When row 3 reaches column 0, the way back leads over row 1 and row 0. Row 1 moves from column 1 to column 0, row 0 from column 3 to column 1, and row 3 takes column 3. Row 2 was in the tree too, but it is not on the way, so it stays where it is.
+
+The total after each new row is 1, 2, 6 and 9. The deltas of a row add up to what it adds: 3 + 1 = 4 for row 2, and 1 + 1 + 0 + 1 = 3 for row 3.
+
+## Other shapes, and the largest total
+
+**More columns than rows.** Some columns stay free. Subtracting a number from a column is then no longer harmless, because an assignment may leave the column out. The proof needs one more condition: no column has a potential above 0, and a free one has exactly 0. Then leaving out a different column cannot make the sum of the potentials smaller. The algorithm gives this for nothing. Every `v` starts at 0 and only falls, and only once its column is taken, which it then stays.
+
+**More rows than columns.** Exchange the two. Every column gets a row, and the rows without one are marked with -1.
+
+**The largest total.** Change the sign of every entry and look for the smallest total, then change the signs of the potentials back. In the proof every inequality turns round: `u[i] + v[j]` is at least the entry. The same four workers need 26 hours in the worst assignment.
+
+## Pseudocode
+
+```text
+hungarian(cost):                            # n rows, m columns, n <= m
+    u = [0] * n, v = [0] * m
+    row_of = [none] * m                     # which row has the column
+    for i in 0 .. n - 1:
+        slack = [infinity] * m, parent = [none] * m
+        tree = {}                           # columns; row i belongs to it from the start
+        r = i, j = none
+        loop:
+            for each column k not in tree:
+                if cost[r][k] - u[r] - v[k] < slack[k]:
+                    slack[k] = cost[r][k] - u[r] - v[k]
+                    parent[k] = j
+            j = the column not in tree with the smallest slack
+            delta = slack[j]
+            u[i] += delta
+            for each column k:
+                if k in tree: u[row_of[k]] += delta, v[k] -= delta
+                else:         slack[k] -= delta
+            if row_of[j] is none: break
+            add j to tree
+            r = row_of[j]
+        while j is not none:                # the way back
+            row_of[j] = i if parent[j] is none else row_of[parent[j]]
+            j = parent[j]
+    return row_of, u, v
+```
+
+## Implementation
+
+The matrix is a list of equally long rows of integers. Two functions solve it, and two check a proof, also one that somebody else made.
+
+<DataTable
+  columns={['What', 'Python', 'C++', 'Go']}
+  rows={[
+    ['Smallest total', '`min_cost_assignment`', '`minCostAssignment`', '`MinCostAssignment`'],
+    ['Largest total', '`max_profit_assignment`', '`maxProfitAssignment`', '`MaxProfitAssignment`'],
+    ['Check a smallest total', '`proves_min_cost`', '`provesMinCost`', '`ProvesMinCost`'],
+    ['Check a largest total', '`proves_max_profit`', '`provesMaxProfit`', '`ProvesMaxProfit`'],
+    ['Column of every row, or -1', '`column_of`', '`columnOf`', '`ColumnOf`'],
+    ['Rows of different lengths', '`ValueError`', '`std::invalid_argument`', '`ErrRaggedMatrix`'],
+    ['A number that leaves 64 bits', 'cannot happen', '`std::overflow_error`', '`ErrOverflow`'],
+  ]}
+/>
+
+**Which assignment.** Several can have the same total. The rows enter in order, the lowest column wins a tie, and a parent changes only when the slack strictly drops. Python, C++ and Go return the same assignment and the same potentials: the C++ and Go tests check 42 matrices against outputs of the Python code.
+
+<TopicCode topic="Algorithms/Graph_Algorithms/Advanced_Graph/Hungarian_Algorithm" />
+
+**64 bits.** With C the largest absolute entry and k the shorter side, nothing can leave 64 bits while 4C and k C are below 2<sup>63</sup>. Beyond that, C++ and Go report a number that does not fit instead of returning a wrong total.
+
+## Complexity analysis
+
+The tree of a new row reads each earlier row at most once, and reading a row looks at every column outside the tree.
+
+<ComplexityTable
+  rows={[
+    { case: 'One row read', time: 'O(n)', space: 'O(n)', when: 'Lower the slacks, find the smallest, change the potentials.' },
+    { case: 'One new row', time: 'O(n^2)', space: 'O(n)', when: 'At most every row that is already there joins the tree.' },
+    { case: 'All rows', time: 'O(n^3)', space: 'O(n)', when: 'Square matrix. With sides k <= l it is O(k^2 l) time and O(k + l) space.' },
+  ]}
+/>
+
+For a square matrix the number of cells read is at most 1 + 4 + 9 + ... + n<sup>2</sup>, which is n(n + 1)(2n + 1) / 6. Equal costs reach it: every new row first walks through all earlier ones.
+
+<DataTable
+  columns={[{ label: 'n', kind: 'mono' }, { label: 'Assignments', kind: 'mono' }, { label: 'Steps of a bitmask DP', kind: 'mono' }, { label: 'Hungarian, at most', kind: 'mono' }]}
+  rows={[
+    ['4', '24', '32', '30'],
+    ['8', '40,320', '1,024', '204'],
+    ['12', '479,001,600', '24,576', '650'],
+    ['20', '2.4 * 10^18', '10,485,760', '2,870'],
+  ]}
+/>
+
+On random matrices it stays far below the bound. Counted in Python with entries from 1 to 1,000, beside the residual entries that min-cost max-flow reads for the same matrix:
+
+<DataTable
+  columns={[{ label: 'n', kind: 'mono' }, { label: 'At most', kind: 'mono' }, { label: 'Cells read', kind: 'mono' }, { label: 'Min-cost flow', kind: 'mono' }]}
+  rows={[
+    ['25', '5,525', '2,004', '17,732'],
+    ['50', '42,925', '6,425', '111,435'],
+    ['100', '338,350', '63,281', '994,951'],
+    ['200', '2,686,700', '272,730', '7,551,369'],
+  ]}
+/>
+
+## Hungarian vs the alternatives
+
+<DataTable
+  columns={['Approach', { label: 'Time', kind: 'mono' }, 'Best total', 'Best for']}
+  highlight={0}
+  rows={[
+    ['Hungarian', 'O(n^3)', 'yes', 'a full matrix of costs'],
+    ['Every assignment', 'O(n! n)', 'yes', 'checking other code on tiny inputs'],
+    ['Bitmask DP', 'O(n 2^n)', 'yes', 'up to about 20 columns, or extra rules'],
+    ['Min-cost max-flow', 'O(n^3 log n)', 'yes', 'capacities above 1, or few possible pairs'],
+    ['Kuhn or Hopcroft-Karp', 'O(n^3) or O(n^2.5)', 'no costs', 'pairs that are only allowed or not'],
+    ['Greedy', 'O(n^2)', 'no', 'a quick first guess'],
+  ]}
+/>
+
+**Bitmask DP** goes through the workers in order and stores the best total for every *set* of jobs that is already given away. The order inside the set does not matter, which brings n! down to 2<sup>n</sup>. It is short, and it still works when the price of a job depends on the jobs that are gone.
+
+**Min-cost max-flow** is the general problem: a source sends one unit through every worker, over a job, to a sink. It uses the same potentials. But its rounds take the cheapest path from any free worker, while the Hungarian algorithm takes the workers in order. It also pays for its freedom with a list of edges and a heap.
+
+**Kuhn's algorithm** is the same search without costs. It asks the same question, whether the one who has this column can move, along allowed pairs instead of zero cells.
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'Exact, and polynomial: the time does not depend on the size of the costs.',
+    'The result comes with a proof that anyone can check in one pass.',
+    'Handles negative costs, rectangular matrices and the largest total.',
+    'A few arrays and no heap, so it is fast on full matrices.',
+  ]}
+  cons={[
+    'One column per row only. Anything beyond that needs copies of columns, or a flow.',
+    'Needs the whole matrix, also when most pairs are impossible.',
+    'The reason for each step is harder to see than in a bitmask DP.',
+    'Minimises the sum, not the largest single cost.',
+  ]}
+/>
+
+## Applications
+
+- **Work and machines.** Workers to jobs, tasks to machines, or taxis to passengers by distance.
+- **Tracking.** Match the objects in one video frame to those in the next by how far apart they are.
+- **Comparing clusterings.** Find the renaming of the groups under which two clusterings agree most.
+- **Codes.** Decide which letter stands for which, so that as many letters as possible fit.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Stopping after the subtraction by hand.** Taking the smallest entry off every row and then off every column often leaves too few zeros. Among random matrices with entries from 1 to 99 it is enough for about half of those with 4 x 4 cells, and for about one in twenty with 10 x 10.
+- **Changing the potentials but not the slacks.** Every slack outside the tree falls by delta as well.
+- **More rows than columns.** The last rows search for a free column that does not exist. Turn the matrix first.
+- **Subtracting column minima when columns are to spare.** A free column may then keep a potential above 0, and the result can be wrong.
+- **Returning the total of the changed matrix.** After a trick such as `largest - entry`, add up the original entries.
+- **Reading row i at column -1.** In a tall matrix some rows have none, and in Python -1 is silently the last column.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Textbooks cover the zeros with lines. Is that the same algorithm?">
+    It is the same idea in a form for pen and paper. The fewest lines that cover all zeros tell how many rows can get a zero of their own, and the smallest uncovered number plays the part of delta. The version here keeps slacks instead of looking for the lines again, and inserts one row at a time.
+  </FaqItem>
+  <FaqItem question="How do I forbid a pair?">
+    Give it a cost so high that one forbidden pair is worse than any assignment without them. With k pairs, k times the difference between the largest and the smallest allowed cost, plus the largest one, plus 1, is enough. Then look whether the result uses one. If it does, no assignment without them exists.
+  </FaqItem>
+  <FaqItem question="Can a worker take two jobs?">
+    Write the worker as two equal rows. That is fine for small numbers. With many copies, min-cost max-flow is the better tool, because there the two is just a capacity.
+  </FaqItem>
+  <FaqItem question="Are the potentials unique?">
+    No. In a square matrix you can add 1 to every `u` and take 1 from every `v`, and the proof still holds. Taking the minima off the rows and columns of the example gives u = 1, 1, 3, 1 and v = 2, 1, 0, 0, which proves the 9 as well.
+  </FaqItem>
+  <FaqItem question="Do the costs have to be integers?">
+    Here, yes. With rounded numbers a cell that should be 0 can miss it by a little, and the proof fails. Turn prices into cents first.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+<PracticeProblems
+  problems={[
+    { name: 'Maximum Compatibility Score Sum', site: 'LeetCode 1947', url: 'https://leetcode.com/problems/maximum-compatibility-score-sum/', idea: 'Count the equal answers of every student and mentor. That is the matrix, and the largest total is asked.' },
+    { name: 'Task Assignment', site: 'CSES 2129', url: 'https://cses.fi/problemset/task/2129', idea: 'The algorithm itself, up to 200 x 200: print the smallest total and the pairs, numbered from 1.' },
+    { name: 'Deciphering', site: 'Codeforces 491C', url: 'https://codeforces.com/problemset/problem/491/C', idea: 'Count how often each letter of the coded answers meets each letter of the right ones. The best key is the assignment with the largest total.' },
+    { name: 'Maximum AND Sum of Array', site: 'LeetCode 2172', url: 'https://leetcode.com/problems/maximum-and-sum-of-array/', idea: 'A slot holds two numbers, so it becomes two equal columns. The numbers are the rows, and some columns may stay free.' },
+    { name: 'Cordon Bleu', site: 'Kattis cordonbleu', url: 'https://open.kattis.com/problems/cordonbleu', idea: 'Every bottle is a row. Only the first trip of a courier starts somewhere else; all others start at the restaurant. So there is a column for every courier and one for each later trip.' },
+  ]}
+/>

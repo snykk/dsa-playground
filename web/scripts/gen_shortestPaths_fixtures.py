@@ -1,11 +1,15 @@
 """Generate golden fixtures for the shortest-path visualizations from the repository's Python code.
 
-The web visualizer re-implements Bellman-Ford, Floyd-Warshall, A* and 0-1 BFS in TypeScript.
+The web visualizer re-implements Bellman-Ford, Floyd-Warshall, A*, 0-1 BFS and Johnson's
+algorithm in TypeScript.
 These fixtures pin each port to its reference implementation in
 Algorithms/Graph_Algorithms/Shortest_Path. For 0-1 BFS (section "bfs01") they hold dist,
 parent and every deque event of zero_one_bfs.py: the start entry, each pop (stale ones
 included) and each push to the front or the back, recorded by a deque subclass put in place
-of the module's deque while it runs. Run from anywhere:
+of the module's deque while it runs. For Johnson (section "johnson") they hold the potentials
+after every round of Bellman-Ford, the new weights, dist, parent, the negative cycle and every
+heap event of each run of Dijkstra in johnson.py, recorded by wrapping the module's helpers and
+its heap. Run from anywhere:
 
     python3 web/scripts/gen_shortestPaths_fixtures.py
 
@@ -21,12 +25,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SP = ROOT / "Algorithms" / "Graph_Algorithms" / "Shortest_Path"
-for folder in ("Bellman_Ford_Algorithm", "Floyd_Warshall_Algorithm", "A_Star_Search_Algorithm", "0_1_BFS"):
+for folder in ("Bellman_Ford_Algorithm", "Floyd_Warshall_Algorithm", "A_Star_Search_Algorithm", "0_1_BFS", "Johnsons_Algorithm"):
     sys.path.insert(0, str(SP / folder / "Python"))
 
 from astar import astar, manhattan_distance  # noqa: E402
 from bellman_ford import bellman_ford  # noqa: E402
 from floyd_warshall import floyd_warshall  # noqa: E402
+import johnson as johnson_module  # noqa: E402
 import zero_one_bfs as bfs01_module  # noqa: E402
 
 OUT = ROOT / "web" / "src" / "viz" / "algorithms" / "__fixtures__" / "shortestPaths.json"
@@ -205,6 +210,83 @@ def random_bfs01(rng):
     return n, edges, rng.randrange(n)
 
 
+def johnson_case(n, edges):
+    """One run of johnson_with_path with its helpers wrapped, and the other operations."""
+    names = ("_relax_round", "_dijkstra", "heappush", "heappop")
+    real = {name: getattr(johnson_module, name) for name in names}
+    rounds, events = [], []
+
+    def relax_round(edge_list, dist, parent):
+        first = real["_relax_round"](edge_list, dist, parent)
+        rounds.append(list(dist))
+        return first
+
+    def dijkstra(adj, start):
+        events.append([["push", 0, start]])  # the entry the heap starts with
+        return real["_dijkstra"](adj, start)
+
+    def push(heap, item):
+        events[-1].append(["push", item[0], item[1]])
+        real["heappush"](heap, item)
+
+    def pop(heap):
+        d, v = real["heappop"](heap)
+        events[-1].append(["pop", d, v])
+        return d, v
+
+    for name, wrapper in zip(names, (relax_round, dijkstra, push, pop)):
+        setattr(johnson_module, name, wrapper)
+    try:
+        result = johnson_module.johnson_with_path(edges, n)
+    finally:
+        for name, function in real.items():
+            setattr(johnson_module, name, function)
+    h = johnson_module.potentials(edges, n)
+    return {
+        "n": n,
+        "edges": [list(e) for e in edges],
+        "rounds": rounds,
+        "h": h,
+        "weights": None if h is None else [w for _, _, w in johnson_module.reweight(edges, h)],
+        "dist": None if result is None else [[inf_to_none(x) for x in row] for row in result[0]],
+        "parent": None if result is None else result[1],
+        "cycle": johnson_module.negative_cycle(edges, n),
+        "events": events,
+    }
+
+
+HAND_JOHNSON = [
+    # The visualization's examples, letters A.. as vertices 0..; the first is also the one of the
+    # README and the article.
+    (5, [(0, 1, 5), (0, 3, 3), (1, 3, 6), (1, 4, 1), (2, 1, -4), (3, 2, 4), (3, 4, 2), (4, 0, -2)]),
+    (4, [(0, 1, 2), (1, 2, -4), (2, 3, 1), (3, 1, 2)]),
+    (4, [(0, 1, 4), (1, 2, -3), (0, 2, 2), (3, 2, 1)]),
+    # One vertex, no edges, self-loops, parallel edges, a cycle of weight 0, ties in the heap.
+    (1, []),
+    (3, []),
+    (1, [(0, 0, -1)]),
+    (2, [(0, 1, 7), (0, 1, 3), (0, 1, 5), (1, 1, 0), (0, 0, 2), (1, 0, -3)]),
+    (3, [(0, 1, 2), (1, 2, -5), (2, 0, 3)]),
+    (4, [(0, 2, 1), (2, 3, 1), (0, 1, 1), (1, 3, 1)]),
+    (4, [(0, 1, 1), (1, 0, -2), (2, 3, 1), (3, 2, -2)]),
+]
+
+
+def random_johnson(rng):
+    """
+    1 to 6 vertices and up to 14 directed edges, self-loops and repeats now and then. Two thirds
+    have weights p[v] - p[u] + extra for a hidden p: negative edges, but no negative cycle.
+    """
+    n = rng.randint(1, 6)
+    hidden = [rng.randint(-9, 9) for _ in range(n)]
+    shifted = rng.random() < 2 / 3
+    edges = []
+    for _ in range(rng.randint(0, 14)):
+        u, v = rng.randrange(n), rng.randrange(n)
+        edges.append((u, v, hidden[v] - hidden[u] + rng.choice([0, 0, 1, 2, 5]) if shifted else rng.randint(-4, 9)))
+    return n, edges
+
+
 def main():
     rng = random.Random(20261111)
     sections = {
@@ -216,9 +298,12 @@ def main():
     bfs01_rng = random.Random(20261124)
     sections["bfs01"] = [bfs01_case(*case) for case in HAND_BFS01]
     sections["bfs01"] += [bfs01_case(*random_bfs01(bfs01_rng)) for _ in range(150)]
+    johnson_rng = random.Random(20270101)
+    sections["johnson"] = [johnson_case(*case) for case in HAND_JOHNSON]
+    sections["johnson"] += [johnson_case(*random_johnson(johnson_rng)) for _ in range(150)]
     header = {
         "generator": "web/scripts/gen_shortestPaths_fixtures.py",
-        "reference": "Algorithms/Graph_Algorithms/Shortest_Path (bellman_ford.py, floyd_warshall.py, astar.py, 0_1_BFS/Python/zero_one_bfs.py)",
+        "reference": "Algorithms/Graph_Algorithms/Shortest_Path (bellman_ford.py, floyd_warshall.py, astar.py, 0_1_BFS/Python/zero_one_bfs.py, johnson.py)",
     }
     parts = []
     for key, cases in sections.items():

@@ -60,7 +60,7 @@ The in-place update is safe because during round k the entries `dist[i][k]` and 
 
 ## When to Use
 
-Use it for all-pairs shortest paths on small or dense graphs, with negative edges allowed, for transitive closure (replace min and + by or and and), and when short code matters. Do not use it on large sparse graphs: V runs of Dijkstra's algorithm (non-negative weights) or Johnson's algorithm are much faster.
+Use it for all-pairs shortest paths on small or dense graphs, with negative edges allowed, for transitive closure (replace min and + by or and and), and when short code matters. Do not use it on large sparse graphs: V runs of Dijkstra's algorithm (non-negative weights) or [Johnson's algorithm](../Johnsons_Algorithm/) (negative edges too) are much faster.
 
 ## Floyd-Warshall vs. Alternatives
 
@@ -68,6 +68,7 @@ Use it for all-pairs shortest paths on small or dense graphs, with negative edge
 |----------|------|----------------|
 | Floyd-Warshall | O(V^3) | Yes |
 | Dijkstra's from every vertex | O(V (V + E) log V) | No |
+| [Johnson's algorithm](../Johnsons_Algorithm/) | O(V (V + E) log V) | Yes |
 | Bellman-Ford from every vertex | O(V^2 E) | Yes |
 | BFS from every vertex | O(V (V + E)) | n/a (unweighted) |
 
@@ -99,5 +100,6 @@ Use it for all-pairs shortest paths on small or dense graphs, with negative edge
 
 - [Dijkstra's Algorithm](../Dijkstras_Algorithm/) - single source, non-negative weights
 - [Bellman-Ford](../Bellman_Ford_Algorithm/) - single source, negative weights
+- [Johnson's Algorithm](../Johnsons_Algorithm/) - all pairs on sparse graphs, negative weights
 - [A* Search](../A_Star_Search_Algorithm/)
 - [Kruskal's Algorithm](../../Minimum_Spanning_Tree/Kruskals_Algorithm/) - another graph algorithm over edge weights

@@ -87,7 +87,11 @@ export function edgeShapes(
   edges: EdgeEnds[],
   pos: Map<string, Pt>,
   r: number,
-  { center = { x: 300, y: 190 }, loopAngle = () => -Math.PI / 2 }: { center?: Pt; loopAngle?: (id: string) => number } = {},
+  {
+    center = { x: 300, y: 190 },
+    loopAngle = () => -Math.PI / 2,
+    spread = () => SPREAD,
+  }: { center?: Pt; loopAngle?: (id: string) => number; spread?: (edgesInGroup: number) => number } = {},
 ): Map<string, EdgeShape> {
   const groups = new Map<string, EdgeEnds[]>();
   for (const e of edges) {
@@ -109,7 +113,7 @@ export function edgeShapes(
     // Offsets are measured in the lo -> hi frame; an edge running hi -> lo flips the sign.
     const base = avoidBend(a, b, others, r, center);
     group.forEach((e, j) => {
-      const offset = base + (j - (group.length - 1) / 2) * SPREAD;
+      const offset = base + (j - (group.length - 1) / 2) * spread(group.length);
       const bend = e.from === lo ? offset : -offset;
       out.set(e.id, curveShape(pos.get(e.from)!, pos.get(e.to)!, r, bend));
     });

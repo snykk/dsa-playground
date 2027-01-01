@@ -28,6 +28,13 @@ export const entries: VizInfo[] = [
     topics: [`${FLOW}/Dinic`, FLOW],
   },
   {
+    id: 'min-cost-max-flow',
+    title: 'Min-cost max-flow (successive shortest paths)',
+    group: 'Graphs',
+    blurb: 'Dijkstra finds the cheapest path of every round with the help of potentials, and a backward entry gives the cost of an earlier choice back when a later path undoes it.',
+    topics: [`${FLOW}/Min_Cost_Max_Flow`],
+  },
+  {
     id: 'kuhn-matching',
     title: "Kuhn's algorithm (bipartite matching)",
     group: 'Graphs',
@@ -40,6 +47,13 @@ export const entries: VizInfo[] = [
     group: 'Graphs',
     blurb: 'A BFS sorts the left vertices into layers, DFS takes vertex-disjoint shortest augmenting paths through them, and the final matching yields a minimum vertex cover.',
     topics: [`${ADV}/Bipartite_Matching`],
+  },
+  {
+    id: 'hungarian-algorithm',
+    title: 'Hungarian algorithm (assignment problem)',
+    group: 'Graphs',
+    blurb: 'Rows enter a cost matrix one by one: potentials turn the cheapest cells into zeros, a tree of zeros leads to a free column, and the last potentials prove the total.',
+    topics: [`${ADV}/Hungarian_Algorithm`],
   },
   {
     id: 'two-sat',
@@ -61,8 +75,10 @@ export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'ford-fulkerson': () => import('../specs/advancedGraph').then((m) => m.fordFulkersonSpec),
   'edmonds-karp': () => import('../specs/advancedGraph').then((m) => m.edmondsKarpSpec),
   dinic: () => import('../specs/advancedGraph').then((m) => m.dinicSpec),
+  'min-cost-max-flow': () => import('../specs/advancedGraph').then((m) => m.minCostFlowSpec),
   'kuhn-matching': () => import('../specs/advancedGraph').then((m) => m.kuhnSpec),
   'hopcroft-karp': () => import('../specs/advancedGraph').then((m) => m.hopcroftKarpSpec),
+  'hungarian-algorithm': () => import('../specs/advancedGraph').then((m) => m.hungarianSpec),
   'two-sat': () => import('../specs/advancedGraph').then((m) => m.twoSatSpec),
   hierholzer: () => import('../specs/advancedGraph').then((m) => m.hierholzerSpec),
 };

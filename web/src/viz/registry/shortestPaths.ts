@@ -32,6 +32,13 @@ export const entries: VizInfo[] = [
     topics: ['Algorithms/Graph_Algorithms/Shortest_Path/Floyd_Warshall_Algorithm', 'Algorithms/Graph_Algorithms/Shortest_Path'],
   },
   {
+    id: 'johnson',
+    title: "Johnson's Algorithm",
+    group: 'Graphs',
+    blurb: 'Potentials from Bellman-Ford make every edge weight non-negative without changing which path is shortest; then Dijkstra from each vertex fills one row of the distance matrix.',
+    topics: ['Algorithms/Graph_Algorithms/Shortest_Path/Johnsons_Algorithm', 'Algorithms/Graph_Algorithms/Shortest_Path'],
+  },
+  {
     id: 'a-star',
     title: 'A* Search',
     group: 'Graphs',
@@ -45,5 +52,6 @@ export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'zero-one-bfs': () => import('../specs/shortestPaths').then((m) => m.zeroOneBfs),
   'bellman-ford': () => import('../specs/shortestPaths').then((m) => m.bellmanFord),
   'floyd-warshall': () => import('../specs/shortestPaths').then((m) => m.floydWarshall),
+  johnson: () => import('../specs/shortestPaths').then((m) => m.johnson),
   'a-star': () => import('../specs/shortestPaths').then((m) => m.aStar),
 };
