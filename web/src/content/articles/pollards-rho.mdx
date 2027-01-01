@@ -1,0 +1,279 @@
+---
+topic: Algorithms/Mathematical_Algorithms/Number_Theory/Pollards_Rho
+title: Pollard's Rho
+lead: Pollard's rho splits a large composite n in about sqrt(p) steps, where p is its smallest prime factor. It walks a sequence that looks random and waits for two values that are equal modulo p, although nobody knows p yet; a gcd then shows the factor. With Miller-Rabin it gives the full factorization of any 64-bit number.
+level: Advanced
+updated: 2027-01-01
+facts:
+  - label: Steps, expected
+    value: about sqrt(p)
+    hint: p is the smallest prime factor of n
+  - label: At worst
+    value: about n^(1/4)
+    hint: two primes of equal size; trial division needs sqrt(n)
+  - label: Memory
+    value: O(1)
+    hint: a few numbers, no table
+  - label: On a prime
+    value: never ends
+    hint: so Miller-Rabin runs first
+    tone: warn
+properties:
+  - { label: Full factorization with Miller-Rabin, value: true }
+  - { label: Same factor in every language, value: true }
+  - { label: Needs extra memory, value: false }
+  - { label: Running time proven, value: false }
+prerequisites:
+  - Algorithms/Mathematical_Algorithms/Number_Theory/Euclidean_Algorithm
+  - Algorithms/Mathematical_Algorithms/Number_Theory/Modular_Arithmetic
+  - Algorithms/Mathematical_Algorithms/Number_Theory/Miller_Rabin_Primality_Test
+related:
+  - Algorithms/Mathematical_Algorithms/Number_Theory/Eulers_Totient
+  - Algorithms/Mathematical_Algorithms/Number_Theory/Modular_Exponentiation
+  - Algorithms/Mathematical_Algorithms/Number_Theory/Sieve_of_Eratosthenes
+---
+
+## How it works
+
+Start with 2 and apply one rule again and again:
+
+<Equation label="The sequence" expr="x -> x^2 + c mod n" />
+
+For `n = 8051` and `c = 1` that gives 2, 5, 26, 677, 7474, 2839, 871, and so on. The values jump around as if they were random. There are only n of them, so one day a value comes back, and from there the sequence goes round in a loop.
+
+Now let p be a prime factor of n, and look at the same values modulo p. Because p divides n, they form a sequence of their own: each value modulo p decides the next one. It has only p values to choose from, so it **repeats much earlier** than the sequence modulo n.
+
+When two values a and b are equal modulo p, p divides `a - b`. It divides n too, so it divides `gcd(a - b, n)`. Unless a and b are equal modulo n as well, that gcd is a real factor of n. We did not have to know p to find it. We only had to compare the right two values.
+
+<Steps>
+  <Step title="Rule out a prime">
+    Miller-Rabin decides first whether n is prime. For a prime the only possible gcds are 1 and n, and the search would never end.
+  </Step>
+  <Step title="Walk the sequence">
+    Save one value now and then, and compare the moving value with the saved one (Brent's search). No list of old values is needed.
+  </Step>
+  <Step title="Take gcds in batches">
+    Multiply 128 differences together modulo n and take one gcd of the product with n. If p divides one of the differences, it divides the product.
+  </Step>
+  <Step title="Look at the gcd">
+    1 means: go on. A value between 1 and n is a factor. If it is n, the batch caught too much: walk it again with one gcd per step, and if that gives n too, start again with the next c.
+  </Step>
+</Steps>
+
+## Why so early: the birthday argument
+
+In a group of only 23 people, two share a birthday more often than not, although there are 365 days. What counts is the number of pairs, and it grows with the square of the group. In the same way, random draws from p values are expected to repeat after about `1.25 * sqrt(p)` draws.
+
+The sequence behaves like that. For the 1,061 primes p between 1,000 and 10,000, with `c = 1`, the first repeat came after `1.20 * sqrt(p)` steps on average. And for `n = 8051 = 83 * 97`:
+
+<DataTable
+  columns={['The values modulo', 'Tail', 'Loop', 'First repeat at step']}
+  rows={[
+    ['83, hidden', '2, 5, 26, 13', '4, 17, 41, 22, 70', '9'],
+    ['97, hidden', '2', '5, 26, 95', '4'],
+    ['8051, what the code sees', '4 values', '15 values', '19'],
+  ]}
+/>
+
+<Callout title="Where the name comes from">
+Draw the values modulo 83 from the bottom up. A tail of four values climbs into a loop of five: the Greek letter rho. The sequence never returns to the tail, because each value has one successor, and the last one points back into the loop.
+</Callout>
+
+## See it in action
+
+Two tabs follow the Python code. **One factor** shows a run with a small batch. On the left is what the code sees, the values modulo n with their differences, the product and its gcd. On the right, in a dashed frame, is what it does not see: the same values modulo p, drawn as the rho. **Full factorization** takes any n up to 2<sup>64</sup> - 1 and grows the tree of splits until every leaf is prime.
+
+<ArticleViz ids={['pollards-rho', 'pollards-rho-factorize']} />
+
+## Worked example
+
+`rho_attempt(8051, 1)`. In round `length`, the code saves the current value, walks `length` steps without comparing, and compares the next `length` values. These first rounds are shorter than a batch, so each has one gcd.
+
+<DataTable
+  columns={['Round', 'Step', 'y', 'Saved', 'Difference', 'Product mod 8051', 'gcd with 8051']}
+  rows={[
+    ['length 1', 'x1, not compared', '5', '2', '', '1', ''],
+    ['length 1', 'x2', '26', '2', '24', '24', '1'],
+    ['length 2', 'x3, x4, not compared', '677, 7474', '26', '', '24', ''],
+    ['length 2', 'x5', '2839', '26', '2813', '3104', ''],
+    ['length 2', 'x6', '871', '26', '845', '6305', '**97**'],
+  ]}
+/>
+
+`2813 = 29 * 97`: `x2` and `x5` are both 26 modulo 97. Six steps, three products and two gcds give 97, and `8051 / 97 = 83`. Trial division would try the candidates 2 to 83.
+
+**When the batch catches too much.** For `n = 6683 = 41 * 163`, the third round meets both primes: the differences 163 and `1681 = 41 * 41` are in the same batch, the product is 0 modulo n, and the gcd is 6683. Walking the batch again with one gcd per step stops at the difference 163.
+
+**When c fails.** For `n = 12533 = 83 * 151` and `c = 1`, the value 7594 comes back: the sequence repeats modulo 83 and modulo 151 in the same step, and the gcd is n even alone. With `c = 2` the run finds 83.
+
+## Pseudocode
+
+```text
+rho_attempt(n, c, batch = 128):           # ValueError for n < 2 or batch < 1
+    y = 2; product = 1; g = 1; length = 1
+    while g == 1:
+        saved = y
+        repeat length times: y = (y * y + c) mod n
+        done = 0
+        while done < length and g == 1:
+            batch_start = y
+            repeat size = min(batch, length - done) times:
+                y = (y * y + c) mod n
+                product = product * |saved - y| mod n
+            g = gcd(product, n)
+            done += size
+        length = 2 * length
+    if g == n:                            # the batch caught every factor at once
+        y = batch_start
+        repeat: y = (y * y + c) mod n; g = gcd(|saved - y|, n)
+        until g > 1
+    return g                              # n itself: this c failed
+
+pollards_rho(n):                          # ValueError for n < 2 or a prime n
+    if n is even: return 2
+    for c = 1, 2, 3, ...:
+        g = rho_attempt(n, c)
+        if g != n: return g
+
+prime_factors(n):                         # ValueError for n < 1
+    factors = []
+    for p in 2, 3, 5, ..., 37:
+        while p divides n: factors.append(p); n = n / p
+    pending = [n] if n > 1 else []
+    while pending is not empty:
+        m = pending.pop()
+        if is_prime(m): factors.append(m)
+        else: d = a factor of m, found like pollards_rho(m); pending += [d, m / d]
+    return sorted(factors)
+```
+
+## Implementation
+
+Every language provides the same operations with the same results:
+
+- **`pollards_rho`** (`pollardsRho`, `PollardsRho`): a non-trivial factor of a composite n. It need be neither prime nor the smallest.
+- **`rho_attempt`** (`rhoAttempt`, `RhoAttempt`): one run with one c, for any batch. It returns n when c fails.
+- **`prime_factors`** and **`factorize`** (`primeFactors`, `PrimeFactors`, `factorize`, `Factorize`): the prime factors in increasing order, as a list with repeats or as pairs of prime and exponent. Both are empty for 1.
+- **`is_prime`** (`isPrime`, `IsPrime`): Miller-Rabin with the twelve primes up to 37 as bases.
+
+**Nothing is random.** Textbooks draw the start value and c at random. This code starts at 2 and takes c = 1, 2, 3, ..., with a batch of 128, so the three languages return the same factor and the tests can pin it.
+
+**The loop over c ends.** Let p be the smallest prime factor of an odd composite n. With `c = p - 2` the sequence is 2, 2, 2, ... modulo p, and the first compared difference is `p(p + 5)`: a multiple of p, and of n only for n = 25, which c = 2 splits. In practice c = 1 is nearly always enough. Of the 124,003 odd composites up to 300,000, only 549 needed c = 2 or c = 3, and none needed more.
+
+**64-bit limits.** C++ and Go take n up to 2<sup>64</sup> - 1. The square, the product and the sum `x^2 + c` are all taken in 128 bits: `unsigned __int128` in C++, `bits.Mul64`, `bits.Add64` and `bits.Rem64` in Go. Python takes any size, but the twelve bases are proven only below 318,665,857,834,031,151,167,461. That number is composite and passes the test, so `prime_factors` returns it as a prime.
+
+**Errors.** A prime n, or n below 2, raises `ValueError` in Python, throws `std::invalid_argument` in C++, and returns an error wrapping `ErrPrime` or `ErrTooSmall` in Go. `prime_factors(0)` is refused the same way.
+
+**The same answers.** The C++ and Go tests pin 59 results computed by the Python code. Every language checks each n up to 200,000 against a sieve, and seeded products of two 32-bit primes, squares, neighbouring primes, Carmichael numbers and random 64-bit numbers.
+
+<TopicCode topic="Algorithms/Mathematical_Algorithms/Number_Theory/Pollards_Rho" />
+
+## Complexity analysis
+
+<ComplexityTable
+  rows={[
+    { case: 'pollards_rho(n), two equal primes', time: 'O(n^(1/4))', space: 'O(1)', when: 'Expected: the smallest prime p is close to sqrt(n).' },
+    { case: 'pollards_rho(n), a small prime p', time: 'O(sqrt p)', space: 'O(1)', when: 'Expected: the steps follow the factor, not n.' },
+    { case: 'prime_factors(n)', time: 'O(n^(1/4))', space: 'O(log n)', when: 'Expected: the second largest prime factor decides.' },
+    { case: 'is_prime(n)', time: 'O(log n)', space: 'O(1)', when: 'Modular multiplications, for twelve fixed bases.' },
+  ]}
+/>
+
+These are expectations for a sequence that behaves like random draws. Experiments agree with them, but nobody has proved them for `x^2 + c`.
+
+Counted with the Python code, on seeded products of two primes of the same size:
+
+<DataTable
+  columns={['Bits of each prime', 'Steps, mean', 'Steps / sqrt(p)', 'Candidates of trial division', 'gcds, batch 128', 'gcds, batch 1']}
+  rows={[
+    ['16', '409', '1.99', '43,272', '15', '133'],
+    ['20', '1,485', '1.78', '706,308', '14', '551'],
+    ['24', '5,354', '1.60', '11.3 million', '24', '2,070'],
+    ['28', '20,846', '1.55', '182 million', '71', '8,240'],
+    ['32', '80,490', '1.53', '2.85 billion', '249', '31,001'],
+  ]}
+/>
+
+The constant is 1.5 to 2 here, and 2.2 to 2.6 when the other prime is much larger, because then only p can end the run. Batches cut the gcds by a factor of more than 100 at 28 bits and above. Against Floyd's tortoise and hare with the same batches, Brent's search made 21 to 34 percent fewer modular products.
+
+## Variants and comparisons
+
+<DataTable
+  columns={['Method', { label: 'Time', kind: 'mono' }, 'Strong when', 'Notes']}
+  highlight={2}
+  rows={[
+    ['Trial division', 'O(sqrt n)', 'n or its factors are small', 'gives the smallest factor and needs no primality test'],
+    ['Fermat\'s method', 'depends on the gap', 'two factors are close to each other', '`8051 = 90^2 - 7^2` at the first try, but `3 * 1000003` takes 498,271 tries'],
+    ['Pollard\'s rho', 'about n^(1/4)', '64-bit numbers', 'this code; any factor may come out'],
+    ['Quadratic sieve', 'below any power of n', 'numbers far beyond 64 bits', 'its time depends on n, not on the factor; much longer to write'],
+  ]}
+/>
+
+Rho splits `3 * 1000003` in two steps, because modulo 3 the sequence repeats at once.
+
+**What this means for RSA.** A 2048-bit RSA modulus is the product of two primes of about 1024 bits, so rho would need about 2<sup>512</sup> steps; key sizes are chosen against much faster methods than rho, such as the number field sieve.
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'Factors any 64-bit number: two 32-bit primes take about 80,000 steps.',
+    'A few variables of memory and a few lines of code.',
+    'The time follows the smallest prime factor, so small factors come out at once.',
+    'With fixed constants the result is the same on every run.',
+  ]}
+  cons={[
+    'The running time is an expectation without a proof; single runs took up to almost 9 times sqrt(p).',
+    'The factor need not be prime, so the full factorization needs a primality test.',
+    'Never ends on a prime without that test.',
+    'Needs 128-bit products for 64-bit numbers.',
+  ]}
+/>
+
+## Applications
+
+- **Divisor functions of large numbers.** The number of divisors, their sum and `phi(n)` all follow from the factorization.
+- **Orders and primitive roots.** The order of a modulo a prime p divides `p - 1`, so finding it starts by factoring `p - 1`.
+- **Competitive programming.** Any problem that gives n up to 10<sup>18</sup> and asks for its primes.
+- **Factoring tools.** They split off small and medium factors with simple methods like this one before a heavier method starts.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **No primality test.** On a prime every c fails, forever. Test n, and every part after a split.
+- **Products in 64 bits.** `x * x` overflows once n is above 2<sup>32</sup>. The sum `x * x + c` belongs in 128 bits as well.
+- **Giving up when the gcd is n.** Walk the last batch again first. Only when a single step gives n does this c fail.
+- **Calling the factor prime.** `rho_attempt(1309, 1)` is 77 = 7 x 11.
+- **c = 0 or c = -2.** These two sequences do not behave like random draws. From 2, `x^2 - 2` stays at 2 forever.
+- **Unsigned differences.** `saved - y` wraps around when y is larger.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why may the code skip half of the comparisons?">
+    In a round of `length` steps the distances from the saved value run from 1 to twice `length`, and only the second half is compared. If the loop is so short that the sequence repeats at a distance up to `length`, it repeats at every multiple of that distance too, and one of the multiples lies in the second half.
+  </FaqItem>
+  <FaqItem question="Does a larger batch ever miss the factor?">
+    No. A batch that catches every prime factor is walked again with one gcd per step, so the batch never decides whether a c works. It can change which factor comes out: for 1309, a batch of 1 gives 7 and a batch of 4 gives 77.
+  </FaqItem>
+  <FaqItem question="Does it work for the square of a prime?">
+    Yes. Two values that are equal modulo p are usually different modulo p x p, and the gcd is p. 25 is the one small surprise: c = 1 fails, and c = 2 gives 5.
+  </FaqItem>
+  <FaqItem question="When is trial division enough?">
+    For n up to about 10<sup>12</sup>, where it tries at most a million candidates. It is also the better first step for any n: this code divides out the primes up to 37 before rho starts.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+From easy to harder. SPOJ's 20 digits can pass 2<sup>64</sup>, where C++ and Go need wider numbers than this code uses.
+
+<PracticeProblems
+  problems={[
+    { name: 'Counting Divisors', site: 'CSES 1713', url: 'https://cses.fi/problemset/task/1713', idea: 'Factorize each number: the number of divisors is the product of (exponent + 1).' },
+    { name: 'Integer Factorization (15 digits)', site: 'SPOJ FACT0', url: 'https://www.spoj.com/problems/FACT0/', idea: 'Print the full factorization; trial division still has a chance, so compare the two.' },
+    { name: 'Happy New Year 2023', site: 'AtCoder abc284_d', url: 'https://atcoder.jp/contests/abc284/tasks/abc284_d', idea: 'n = p^2 q up to 9 x 10^18: prime_factors gives p twice and q once, where trial division would try up to two million candidates per number.' },
+    { name: 'Integer Factorization (20 digits)', site: 'SPOJ FACT1', url: 'https://www.spoj.com/problems/FACT1/', idea: 'Products of two large primes: trial division is hopeless, and rho with Miller-Rabin is the whole solution.' },
+  ]}
+/>

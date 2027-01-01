@@ -1,8 +1,8 @@
 ---
 category: Algorithms/Graph_Algorithms/Shortest_Path
 title: Shortest Path Algorithms
-lead: Shortest-path algorithms find the cheapest route through a weighted graph. The five here differ in what they assume and what they return, which is non-negative weights and one source for Dijkstra, weights of only 0 and 1 for 0-1 BFS, negative weights for Bellman-Ford, every pair for Floyd-Warshall, and one goal with a hint for A*.
-updated: 2026-11-24
+lead: Shortest-path algorithms find the cheapest route through a weighted graph. The six here differ in what they assume and return. Dijkstra needs non-negative weights, 0-1 BFS weights of 0 and 1, and Bellman-Ford allows negative ones; Floyd-Warshall and Johnson give every pair, on dense and sparse graphs; A* looks for one goal with a hint.
+updated: 2027-01-01
 facts:
   - label: Dijkstra
     value: O((V + E) log V)
@@ -17,6 +17,9 @@ facts:
   - label: Floyd-Warshall
     value: O(V^3)
     hint: all pairs, in O(V^2) space
+  - label: Johnson
+    value: O(V (V + E) log V)
+    hint: all pairs on sparse graphs, negative edges too
   - label: A*
     value: f = g + h
     hint: optimal when h never overestimates
@@ -29,6 +32,8 @@ contents:
     note: Relax every edge V - 1 times. Slower, but it handles negative edges and detects a reachable negative cycle.
   - folder: Floyd_Warshall_Algorithm
     note: Fill a V by V table, allowing one more intermediate vertex per round. Distances between every pair at once.
+  - folder: Johnsons_Algorithm
+    note: Every pair on a sparse graph with negative edges. Bellman-Ford once for the potentials, which make every weight non-negative, then Dijkstra from each vertex.
   - folder: A_Star_Search_Algorithm
     note: Dijkstra guided by a heuristic. It expands the vertex with the smallest g + h, so it can skip parts of the graph.
 prerequisites:
@@ -44,7 +49,7 @@ related:
 
 Given a weighted graph, find the path between two vertices whose edge weights add up to the smallest total. Variants ask for one source to every vertex, or for every pair.
 
-BFS solves this when every edge costs the same. Once weights differ, the path with the fewest edges is no longer the cheapest, and these five algorithms take over. Each one keeps a distance estimate for every vertex and lowers it by **relaxing** an edge: if `dist[u] + w < dist[v]`, then `dist[v]` becomes `dist[u] + w`. They differ in which edges they relax and in what order.
+BFS solves this when every edge costs the same. Once weights differ, the path with the fewest edges is no longer the cheapest, and these six algorithms take over. Each one keeps a distance estimate for every vertex and lowers it by **relaxing** an edge: if `dist[u] + w < dist[v]`, then `dist[v]` becomes `dist[u] + w`. They differ in which edges they relax and in what order.
 
 ## At a glance
 
@@ -55,17 +60,18 @@ BFS solves this when every edge costs the same. Once weights differ, the path wi
     ['0-1 BFS', 'one source to all', "Dijkstra's order kept by a deque: weight 0 to the front, weight 1 to the back", 'no; weights 0 and 1 only', 'O(V + E)'],
     ['Bellman-Ford', 'one source to all', 'relax every edge, V - 1 rounds, then one check round', 'yes, and detects negative cycles', 'O(V * E)'],
     ['Floyd-Warshall', 'all pairs', 'allow vertex k as an intermediate, for k from 0 to V - 1', 'yes, and detects negative cycles', 'O(V^3)'],
+    ['Johnson', 'all pairs', 'new weights from one Bellman-Ford, then Dijkstra from every vertex', 'yes, and detects negative cycles', 'O(V (V + E) log V)'],
     ['A*', 'one source to one goal', 'Dijkstra ordered by g + h, with h an estimate of the cost left', 'no', 'O(b^d) worst case'],
   ]}
 />
 
-A negative cycle, one whose weights sum below zero, makes the cheapest path undefined, because every lap makes it cheaper. Bellman-Ford and Floyd-Warshall report it. In Python both return `None`.
+A negative cycle, one whose weights sum below zero, makes the cheapest path undefined, because every lap makes it cheaper. Bellman-Ford, Floyd-Warshall and Johnson report it. In Python all three return `None`.
 
 ## See them side by side
 
-Each tab animates one algorithm on an input you can edit. Load **Detour wins** in the Dijkstra tab, then **Negative edge** in the Bellman-Ford tab and compare. In the A* tab, **Around a wall** shows how the heuristic steers the search on a grid. Try **Open field** as well: with no walls every cell ties at f = 10, so A* still expands 31 of the 32 cells before it reaches the goal. In the 0-1 BFS tab, **Worked example** shows a vertex pushed twice and its first entry skipped as stale.
+Each tab animates one algorithm on an input you can edit. Load **Detour wins** in the Dijkstra tab, then **Negative edge** in the Bellman-Ford tab and compare. In the A* tab, **Around a wall** shows how the heuristic steers the search on a grid. Try **Open field** as well: with no walls every cell ties at f = 10, so A* still expands 31 of the 32 cells before it reaches the goal. In the 0-1 BFS tab, **Worked example** shows a vertex pushed twice and its first entry skipped as stale. In the Johnson tab, **Worked example** turns two negative edges into weights of 0 before Dijkstra runs from every vertex.
 
-<ArticleViz ids={['dijkstra', 'zero-one-bfs', 'bellman-ford', 'floyd-warshall', 'a-star']} />
+<ArticleViz ids={['dijkstra', 'zero-one-bfs', 'bellman-ford', 'floyd-warshall', 'johnson', 'a-star']} />
 
 ## One graph, three answers
 
@@ -102,6 +108,7 @@ When one edge is negative, the picture changes. Take `0->1 4`, `0->2 5` and `2->
     ['Dijkstra from 0', '4 (wrong)', '5'],
     ['Bellman-Ford from 0', '2', '5'],
     ['Floyd-Warshall, row 0', '2', '5'],
+    ['Johnson, row 0', '2', '5'],
   ]}
 />
 
@@ -116,11 +123,12 @@ Dijkstra settles vertex 1 at distance 4 before it ever looks at vertex 2, and it
     ['0-1 BFS', 'O(V + E)', 'O(V + E)', 'a deque; each vertex is pushed at most twice and processed once'],
     ['Bellman-Ford', 'O(V * E)', 'O(V)', 'V - 1 rounds over all E edges, plus one check round'],
     ['Floyd-Warshall', 'O(V^3)', 'O(V^2)', 'three nested loops over a distance matrix'],
+    ['Johnson', 'O(V (V + E) log V)', 'O(V^2 + E)', 'one Bellman-Ford in O(V * E), then V runs of Dijkstra'],
     ['A*', 'O(b^d)', 'depends on the open set', 'worst case with a useless heuristic; with h = 0 it behaves as Dijkstra'],
   ]}
 />
 
-To get all pairs, you can also run Dijkstra from every vertex. That costs V times the single-source time, which beats O(V^3) on a sparse graph with non-negative weights.
+To get all pairs, you can also run Dijkstra from every vertex. That costs V times the single-source time, which beats O(V^3) on a sparse graph with non-negative weights. With negative edges, Johnson's algorithm first changes the weights so that none is negative and every shortest path stays shortest. Counted on random graphs with 400 vertices and 1,600 edges, it takes about 1 million steps against the 64 million of Floyd-Warshall. On nearly complete graphs Floyd-Warshall takes fewer.
 
 ## Choosing one
 
@@ -130,7 +138,8 @@ To get all pairs, you can also run Dijkstra from every vertex. That costs V time
     ['One source, non-negative weights', 'Dijkstra', 'the fastest of the general methods here'],
     ['One source, every edge costs 0 or 1', '0-1 BFS', 'a deque instead of a heap, so no log factor'],
     ['Negative edges, or you must detect a negative cycle', 'Bellman-Ford', 'it does not assume that settled vertices are final'],
-    ['Distances between all pairs on a small graph', 'Floyd-Warshall', 'three short loops, handles negative edges, one table'],
+    ['Distances between all pairs on a small or dense graph', 'Floyd-Warshall', 'three short loops, handles negative edges, one table'],
+    ['Distances between all pairs on a large sparse graph', 'Johnson, or Dijkstra from every vertex when no edge is negative', 'V runs of Dijkstra cost far less than V^3 steps'],
     ['One goal and a good distance estimate, such as a map or a grid', 'A*', 'the heuristic prunes vertices that point away from the goal'],
     ['Every edge costs the same', 'BFS', 'no priority queue needed, and it runs in O(V + E)'],
   ]}
@@ -148,7 +157,8 @@ To get all pairs, you can also run Dijkstra from every vertex. That costs V time
 <Callout tone="warning" title="Watch out for these">
 - **Using Dijkstra with a negative edge.** There is no error, only a wrong answer, as in the example above.
 - **Using BFS on weighted edges.** It minimises the number of edges, not the cost.
-- **Ignoring negative cycles.** If a negative cycle is reachable, no shortest path exists. Bellman-Ford and Floyd-Warshall return `None` in Python, and the others do not check.
+- **Ignoring negative cycles.** If a negative cycle is reachable, no shortest path exists. Bellman-Ford, Floyd-Warshall and Johnson return `None` in Python, and the others do not check.
+- **Adding a constant to every edge to get rid of the negative ones.** A path pays it once per edge, so paths with fewer edges win. Johnson's potentials change every path between two vertices by the same amount.
 - **Treating `inf` as a number to add to.** An unreachable distance plus a weight must stay unreachable. Check for it before relaxing.
 - **An overestimating heuristic in A*.** If h is larger than the true remaining cost, A* can return a path that is not the cheapest.
 </Callout>
@@ -157,7 +167,7 @@ To get all pairs, you can also run Dijkstra from every vertex. That costs V time
 
 <Faq>
   <FaqItem question="What should I read first?">
-    Dijkstra's algorithm. The other four each change one of its assumptions: 0-1 BFS allows only weights 0 and 1 and trades the heap for a deque, Bellman-Ford drops the ban on negative edges, Floyd-Warshall computes every pair, and A* adds a heuristic to the priority.
+    Dijkstra's algorithm. The others each change one of its assumptions: 0-1 BFS allows only weights 0 and 1 and trades the heap for a deque, Bellman-Ford drops the ban on negative edges, Floyd-Warshall computes every pair, Johnson combines Bellman-Ford and Dijkstra for every pair on a sparse graph, and A* adds a heuristic to the priority.
   </FaqItem>
   <FaqItem question="Is A* always faster than Dijkstra?">
     No. It expands fewer vertices only when the heuristic is informative. With h = 0 it is Dijkstra, and with a poor estimate it does as much work. It also answers one goal only, while Dijkstra gives distances to every vertex.
@@ -166,6 +176,6 @@ To get all pairs, you can also run Dijkstra from every vertex. That costs V time
     It treats a vertex as final the moment it is settled, which is only safe when no later path can be cheaper. A negative edge can make a later path cheaper, so a settled distance can be too high.
   </FaqItem>
   <FaqItem question="Can I get the path as well as the distance?">
-    Yes. The repository has path-returning versions: `dijkstra_with_path` and `bellman_ford_with_path` return the distance and the vertex list, and Floyd-Warshall has `floyd_warshall_path` with a `reconstruct_path` helper.
+    Yes. The repository has path-returning versions: `dijkstra_with_path` and `bellman_ford_with_path` return the distance and the vertex list, and Floyd-Warshall has `floyd_warshall_path` and Johnson `johnson_with_path`, each with its own `reconstruct_path`.
   </FaqItem>
 </Faq>

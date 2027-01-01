@@ -21,7 +21,7 @@ facts:
 properties:
   - { label: Multiplicative on coprime numbers, value: true }
   - { label: Needs the factorization of n, value: true }
-  - { label: Same results in Python, C++ and Go, value: true }
+  - { label: 'Same results in Python, C++ and Go', value: true }
   - { label: Defined for n = 0, value: false }
 prerequisites:
   - Algorithms/Mathematical_Algorithms/Number_Theory/Sieve_of_Eratosthenes
@@ -33,6 +33,7 @@ related:
   - Algorithms/Mathematical_Algorithms/Number_Theory/Chinese_Remainder_Theorem
   - Problem_Patterns/Inclusion_Exclusion_Principle
   - Algorithms/Mathematical_Algorithms/Number_Theory/Miller_Rabin_Primality_Test
+  - Algorithms/Mathematical_Algorithms/Number_Theory/Pollards_Rho
 ---
 
 ## How it works
@@ -191,7 +192,7 @@ Counted with the Python code: trial division never tried more than `isqrt(n) - 1
     ['Trial division + product formula', 'O(sqrt n)', 'one phi(n) and the factorization', 'this code; fine up to about 10^12 in Python'],
     ['Linear sieve', 'O(n)', 'phi, spf and the primes up to n', 'this code; each composite crossed out once'],
     ['Eratosthenes-style totient sieve', 'O(n log log n)', 'phi up to n', '`phi[j] -= phi[j] / p` for every multiple j of every prime p; not here'],
-    ['Pollard rho + Miller-Rabin', 'about n^(1/4)', 'one phi(n) for huge n', 'needed for 64-bit numbers with two large factors; not here'],
+    ['Pollard rho + Miller-Rabin', 'about n^(1/4)', 'one phi(n) for huge n', 'needed for 64-bit numbers with two large factors; see Pollard\'s rho'],
     ['Inverse by extended Euclid', 'O(log n)', 'the inverse only', 'no factoring; see the Euclidean algorithm'],
   ]}
 />

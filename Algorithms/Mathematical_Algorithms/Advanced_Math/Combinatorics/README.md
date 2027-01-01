@@ -222,6 +222,7 @@ The three give the same answers on the same input. The C++ and Go tests pin 30 b
 - [Euler's Totient](../../Number_Theory/Eulers_Totient/): Euler's theorem, whose prime case `a^(p - 2)` is the one inverse here.
 - [Modular Exponentiation](../../Number_Theory/Modular_Exponentiation/): square and multiply, behind that inverse.
 - [Inclusion-Exclusion Principle](../../../../Problem_Patterns/Inclusion_Exclusion_Principle/): the sum that gives `D(n)` and its limit `1/e`.
+- [Subsets and Permutations](../../../Advanced_Algorithms/Backtracking/Subsets_and_Permutations/): lists the subsets, combinations and orders that are only counted here.
 - [Matrix Exponentiation](../Matrix_Exponentiation/): the other counting tool in this category, for linear recurrences.
 - [Number Theoretic Transform](../Number_Theoretic_Transform/): multiplies the generating functions of counts modulo 998244353, the prime these tables often use.
 - [Advanced Mathematical Algorithms](../)

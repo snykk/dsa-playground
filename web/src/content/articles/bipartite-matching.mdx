@@ -25,6 +25,7 @@ prerequisites:
   - Algorithms/Graph_Algorithms/Traversal/BFS
   - Algorithms/Graph_Algorithms/Traversal/DFS
 related:
+  - Algorithms/Graph_Algorithms/Advanced_Graph/Hungarian_Algorithm
   - Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow
   - Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Ford_Fulkerson
   - Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Edmonds_Karp
@@ -179,7 +180,7 @@ The phases count every BFS, including the last one, which finds no path: on the 
     ['Kuhn', 'O(V E)', 'the shortest code; often fast enough'],
     ['Hopcroft-Karp', 'O(E sqrt(V))', 'the best bound for unweighted bipartite matching here'],
     ['Max flow on the reduction', 'O(V E)', 'Ford-Fulkerson or Edmonds-Karp; the flow is at most V'],
-    ['Hungarian algorithm', 'O(V^3)', 'weighted assignment; not in this repository'],
+    ['Hungarian algorithm', 'O(V^3)', 'with a cost on every pair: the lowest or highest total'],
     ["Edmonds' blossom algorithm", 'O(V^3) as usually implemented', 'matching in general graphs; not in this repository'],
   ]}
 />

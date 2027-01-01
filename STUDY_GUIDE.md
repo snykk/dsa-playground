@@ -122,7 +122,7 @@ Binary tree and BST first; the AVL tree shows how balancing keeps O(log n).
 
 ## Phase 3: Problem Patterns (Weeks 7-10)
 
-**Goal:** Recognize the shape of a problem and pick the technique, including greedy, backtracking and your first dynamic programming. (29 topics)
+**Goal:** Recognize the shape of a problem and pick the technique, including greedy, backtracking and your first dynamic programming. (30 topics)
 
 **Why this order:** The scan patterns come first because they need only arrays; groups, greedy and backtracking follow; DP comes last because it builds on all of them.
 
@@ -160,6 +160,7 @@ A greedy choice needs a proof; when it fails, DP is the usual fallback.
 ### Backtracking
 
 - [Rat in a Maze](Algorithms/Advanced_Algorithms/Backtracking/Rat_in_a_Maze/) (Beginner)
+- [Subsets and Permutations](Algorithms/Advanced_Algorithms/Backtracking/Subsets_and_Permutations/) (Intermediate)
 - [N-Queens Problem](Algorithms/Advanced_Algorithms/Backtracking/N_Queens_Problem/) (Intermediate)
 - [Graph Coloring](Algorithms/Advanced_Algorithms/Backtracking/Graph_Coloring/) (Intermediate)
 - [Sudoku Solver](Algorithms/Advanced_Algorithms/Backtracking/Sudoku_Solver/) (Intermediate)
@@ -183,7 +184,7 @@ Coin Change is the first problem where greedy fails; LCS opens 2D tables; the re
 
 ## Phase 4: Advanced Algorithms and Structures (Weeks 11-15)
 
-**Goal:** Learn the topics that separate passing interviews from solving contest problems. (57 topics)
+**Goal:** Learn the topics that separate passing interviews from solving contest problems. (60 topics)
 
 **Why this order:** Graph algorithms reuse the Phase 2 structures, strings reuse the trie, range structures come before the specialist trees, and bitmask DP needs bit manipulation.
 
@@ -195,13 +196,14 @@ Dijkstra first; the others each change one assumption.
 - [0-1 BFS](Algorithms/Graph_Algorithms/Shortest_Path/0_1_BFS/) (Intermediate)
 - [Bellman-Ford Algorithm](Algorithms/Graph_Algorithms/Shortest_Path/Bellman_Ford_Algorithm/) (Intermediate)
 - [Floyd-Warshall Algorithm](Algorithms/Graph_Algorithms/Shortest_Path/Floyd_Warshall_Algorithm/) (Intermediate)
+- [Johnson's Algorithm](Algorithms/Graph_Algorithms/Shortest_Path/Johnsons_Algorithm/) (Advanced)
 - [A* Search](Algorithms/Graph_Algorithms/Shortest_Path/A_Star_Search_Algorithm/) (Intermediate)
 - [Kruskal's Algorithm](Algorithms/Graph_Algorithms/Minimum_Spanning_Tree/Kruskals_Algorithm/) (Intermediate)
 - [Prim's Algorithm](Algorithms/Graph_Algorithms/Minimum_Spanning_Tree/Prims_Algorithm/) (Intermediate)
 
 ### Advanced graphs
 
-Eulerian paths need only degrees and connectivity; SCC, bridges and 2-SAT reuse DFS; network flow is self-contained.
+Eulerian paths need only degrees and connectivity; SCC, bridges and 2-SAT reuse DFS; network flow is self-contained, and its last topic adds shortest paths.
 
 - [Eulerian Path and Circuit](Algorithms/Graph_Algorithms/Advanced_Graph/Eulerian_Path/) (Intermediate)
 - [Kosaraju's Algorithm](Algorithms/Graph_Algorithms/Advanced_Graph/Strongly_Connected_Components/Kosarajus_Algorithm/) (Advanced)
@@ -211,7 +213,9 @@ Eulerian paths need only degrees and connectivity; SCC, bridges and 2-SAT reuse 
 - [Ford-Fulkerson Method](Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Ford_Fulkerson/) (Advanced)
 - [Edmonds-Karp Algorithm](Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Edmonds_Karp/) (Advanced)
 - [Dinic's Algorithm](Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Dinic/) (Advanced)
+- [Min-Cost Max-Flow](Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Min_Cost_Max_Flow/) (Advanced)
 - [Bipartite Matching](Algorithms/Graph_Algorithms/Advanced_Graph/Bipartite_Matching/) (Advanced)
+- [Hungarian Algorithm](Algorithms/Graph_Algorithms/Advanced_Graph/Hungarian_Algorithm/) (Advanced)
 
 ### String algorithms
 
@@ -279,7 +283,7 @@ Bit manipulation first, because bitmask DP stores a subset in an integer.
 
 ## Phase 5: Competitive Programming (Week 16 onward)
 
-**Goal:** Pick up the techniques that win contests, plus the utilities around them. (40 topics)
+**Goal:** Pick up the techniques that win contests, plus the utilities around them. (42 topics)
 
 **Why this order:** Decompositions need segment trees and DFS, number theory comes before matrix exponentiation and FFT, and the utilities are used together with all of it.
 
@@ -295,7 +299,7 @@ Array side first (square root, Mo), then the tree side (lowest common ancestor, 
 
 ### Number theory and matrices
 
-CRT builds on extended Euclid, Euler's totient on the sieve, Miller-Rabin on modular exponentiation, combinatorics takes its one modular inverse from Euler's theorem, matrix exponentiation reuses square and multiply, and Gaussian elimination divides modulo a prime with the same inverse.
+CRT builds on extended Euclid, Euler's totient on the sieve, Miller-Rabin on modular exponentiation, Pollard's rho on gcds and Miller-Rabin, combinatorics takes its one modular inverse from Euler's theorem, matrix exponentiation reuses square and multiply, and Gaussian elimination divides modulo a prime with the same inverse.
 
 - [Euclidean Algorithm](Algorithms/Mathematical_Algorithms/Number_Theory/Euclidean_Algorithm/) (Beginner)
 - [Modular Arithmetic](Algorithms/Mathematical_Algorithms/Number_Theory/Modular_Arithmetic/) (Beginner)
@@ -304,6 +308,7 @@ CRT builds on extended Euclid, Euler's totient on the sieve, Miller-Rabin on mod
 - [Sieve of Eratosthenes](Algorithms/Mathematical_Algorithms/Number_Theory/Sieve_of_Eratosthenes/) (Beginner)
 - [Euler's Totient](Algorithms/Mathematical_Algorithms/Number_Theory/Eulers_Totient/) (Intermediate)
 - [Miller-Rabin Primality Test](Algorithms/Mathematical_Algorithms/Number_Theory/Miller_Rabin_Primality_Test/) (Advanced)
+- [Pollard's Rho](Algorithms/Mathematical_Algorithms/Number_Theory/Pollards_Rho/) (Advanced)
 - [Combinatorics](Algorithms/Mathematical_Algorithms/Advanced_Math/Combinatorics/) (Intermediate)
 - [Matrix Exponentiation](Algorithms/Mathematical_Algorithms/Advanced_Math/Matrix_Exponentiation/) (Intermediate)
 - [Gaussian Elimination](Algorithms/Mathematical_Algorithms/Advanced_Math/Gaussian_Elimination/) (Intermediate)
@@ -318,7 +323,7 @@ CRT builds on extended Euclid, Euler's totient on the sieve, Miller-Rabin on mod
 
 ### Computational geometry
 
-Convex hull first; rotating calipers takes a hull as input; closest pair is independent; the sweep line reuses the segment test of Line Intersection and a segment tree.
+Convex hull first; rotating calipers takes a hull as input; closest pair is independent; the sweep line reuses the segment test of Line Intersection and a segment tree, and Bentley-Ottmann extends that sweep to every crossing.
 
 - [Point, Line and Circle](Algorithms/Computational_Geometry/Basic_Geometry/Point_Line_Circle/) (Beginner)
 - [Line Intersection](Algorithms/Computational_Geometry/Basic_Geometry/Line_Intersection/) (Intermediate)
@@ -327,6 +332,7 @@ Convex hull first; rotating calipers takes a hull as input; closest pair is inde
 - [Rotating Calipers](Algorithms/Computational_Geometry/Advanced_Geometry/Rotating_Calipers/) (Advanced)
 - [Closest Pair of Points](Algorithms/Computational_Geometry/Advanced_Geometry/Closest_Pair_of_Points/) (Advanced)
 - [Sweep Line](Algorithms/Computational_Geometry/Advanced_Geometry/Sweep_Line/) (Advanced)
+- [Bentley-Ottmann](Algorithms/Computational_Geometry/Advanced_Geometry/Bentley_Ottmann/) (Advanced)
 
 ### Randomized algorithms and coding theory
 

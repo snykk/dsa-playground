@@ -13,7 +13,7 @@
 // fixed 64-bit generator as the Python version's, so both build the same tree and make the
 // same comparisons. An insert tests the new segment against its neighbour below, then above; a
 // removal tests the two neighbours it leaves next to each other. At most 3n pair tests,
-// O(n log n) expected time. Reporting every intersection (Bentley-Ottmann) is not here.
+// O(n log n) expected time. Reporting every intersection is the topic Bentley-Ottmann.
 //
 // RectangleUnionSweep returns the area of the union of axis-parallel rectangles: events at the
 // left and right edges, and a segment tree over the compressed y coordinates that keeps the

@@ -1,0 +1,276 @@
+---
+topic: Algorithms/Computational_Geometry/Advanced_Geometry/Bentley_Ottmann
+title: Bentley-Ottmann
+lead: Every point where at least two of n closed segments meet, in O((n + k) log n) time for k points, each with exact fractions as coordinates and the list of all segments through it. It is the sweep of Shamos-Hoey, except that it does not stop at the first crossing. A crossing becomes an event, where the line stops and swaps the order of the status.
+level: Advanced
+updated: 2027-01-01
+facts:
+  - label: Every intersection
+    value: O((n + k) log n)
+    hint: k points; expected, without overlapping segments
+  - label: Pair tests
+    value: at most 2 per event
+    hint: at most 2n + k events, and only neighbours are tested
+  - label: Space
+    value: O(n + k)
+    hint: the event queue and the reported lists
+  - label: C++ and Go
+    value: '|x|, |y| <= 10^6'
+    hint: crossings fit in 64 bits, comparisons in 128
+    tone: warn
+properties:
+  - { label: Reports every intersection, value: true }
+  - { label: Exact on integer input, value: true }
+  - { label: Touching counts as intersecting, value: true }
+  - { label: Handles vertical and zero-length segments, value: true }
+  - { label: Less work than all pairs on every input, value: false }
+  - { label: "Same results in Python, C++ and Go", value: true }
+prerequisites:
+  - Algorithms/Computational_Geometry/Advanced_Geometry/Sweep_Line
+  - Algorithms/Computational_Geometry/Basic_Geometry/Line_Intersection
+related:
+  - Data_Structures/Non_Linear/Trees/Treap
+  - Algorithms/Computational_Geometry/Basic_Geometry/Polygon_Area_and_Point_in_Polygon
+  - Data_Structures/Non_Linear/Heaps/Min_Heap
+---
+
+## How it works
+
+The words are those of Sweep Line. A vertical line moves from left to right and stops at **events**, and the **status** lists the segments it crosses, from bottom to top. Shamos-Hoey stops at the first pair that meets. To find every intersection, the sweep has to go on past a crossing, and two ideas make that work.
+
+**Only neighbours are tested.** Two segments that cross are next to each other in the status just before the line reaches their crossing. A segment between them would have to end before that point or pass through it as well. So it is enough to test two segments when they become neighbours, and all other pairs are never looked at.
+
+**At a crossing the order swaps.** Left of the crossing one segment is below the other, and right of it, above. So the crossing of two neighbours goes into the event queue. When the line gets there, the two change places in the status. Each of them then has a new neighbour on its other side, and those are the next pairs to test.
+
+<Steps>
+  <Step title="Fill the queue">
+    Each segment runs from its smaller end in (x, y) order to its larger end. Both ends go into the event queue, and a point that is already waiting is not added again.
+  </Step>
+  <Step title="Take the next event point">
+    Events come by x, then by y. Cut the status at the point into three parts: the segments below it, those through it and those above it.
+  </Step>
+  <Step title="Report">
+    If at least two segments start at the point or pass through it, ending there included, report the point once, with all of them.
+  </Step>
+  <Step title="Put back what goes on">
+    Drop the segments that end here, add those that start here, and sort them by their direction to the right of the point. They go back between the other two parts. For two segments that cross, this is the swap.
+  </Step>
+  <Step title="Test the new neighbours">
+    Test the lowest segment put back against the one below it, and the highest against the one above it. If nothing was put back, test the one below against the one above. A crossing that lies ahead joins the queue.
+  </Step>
+</Steps>
+
+<Callout title="Events are points, not pairs">
+Five segments may meet in one point, where some start, some end and some pass through. This version, from chapter 2 of *Computational Geometry* by de Berg and others, handles the point once with all its segments. Shared ends, three segments through one point and vertical segments then need no case of their own.
+</Callout>
+
+### Vertical segments and overlaps
+
+Events at the same x are handled **from bottom to top**, as if the top of the line leaned a little to the left. Just past a point, a vertical segment is above every other segment through it. It starts at its lower end, is tested against the segment just above, and so climbs from crossing to crossing up to its upper end.
+
+Two collinear segments that overlap share infinitely many points. The code reports **the two ends of the shared part**, and any other point of it only if a third segment ends there or crosses there. That rule needs no extra code: the ends of a shared part are ends of segments, so they are events already. Equal segments are reported at both ends, and a segment of length 0 that lies on another is reported at that point.
+
+### Why floating point breaks the order
+
+The algorithm acts on equality: does this segment pass through the event, or just below it? A rounded crossing gives the wrong answer. Take `s0 = (3,0)-(1,2)`, `s1 = (2,3)-(3,1)` and `s2 = (0,0)-(3,2)`, and run the same code twice, the second time with each crossing rounded to doubles:
+
+<DataTable
+  columns={['Crossings kept as', 'Points reported', 'Correct']}
+  rows={[
+    ['fractions', '`(9/5, 6/5)` on s0 and s2, `(21/8, 7/4)` on s1 and s2', 'yes, both'],
+    ['doubles', '`(3, 2)` on s0, s1 and s2', 'no: only s2 contains that point, and both intersections are missing'],
+  ]}
+  caption="Computed with the Python code; a test pins it."
+/>
+
+The rounded point (1.8, 1.2) is a tiny distance away from s2, so no segment seems to pass exactly through it, and nothing is swapped. From then on the status has the wrong order, and every later decision is built on it. This is why the code keeps an event as three integers, x, y and a common denominator, and decides everything by the sign of an integer.
+
+## See it in action
+
+The plane shows the line at its event, the segments in the status and the pair being tested. Beside it, the status is listed from top to bottom; at each event the order before stands next to the order after, and lines that cross between them are a swap. Below are the waiting events and the intersections found, with their fractions. Start with **Four segments (README trace)**, then try **Three through one point** and **Where doubles go wrong**.
+
+<ArticleViz ids={['bentley-ottmann']} />
+
+## Worked example
+
+Four segments: `s0 = (0,0)-(8,4)`, `s1 = (0,3)-(3,2)`, `s2 = (1,6)-(8,1)` and `s3 = (2,0)-(7,6)`. The first three are the example of Sweep Line, where the sweep stopped at the pair s0 and s2.
+
+<GraphDiagram
+  edges="A-X, X-Z, Z-B, E-Y, Y-Z, Z-F, G-X, X-Y, Y-H"
+  positions={{ A: [0, 100], B: [100, 33], E: [12, 0], F: [100, 83], G: [25, 100], H: [87, 0], X: [43, 71], Y: [60, 45], Z: [69, 54] }}
+  edgeTones={{ 'A-X': 'p', 'X-Z': 'p', 'Z-B': 'p', 'E-Y': 'l', 'Y-Z': 'l', 'Z-F': 'l', 'G-X': 'c', 'X-Y': 'c', 'Y-H': 'c' }}
+  tones={{ X: 'f', Y: 'f', Z: 'f' }}
+  width={520}
+  height={340}
+  legend={{ p: 's0 = A-B', l: 's2 = E-F', c: 's3 = G-H, dashed', f: 'the three crossings' }}
+  caption="s1 meets no other segment and is not drawn. X = (24/7, 12/7), Y = (319/67, 222/67) and Z = (94/17, 47/17)."
+/>
+
+<DataTable
+  columns={['Event', 'What happens', 'Status after, bottom to top', 'Pairs tested']}
+  rows={[
+    ['(0, 0)', 's0 starts', 's0', 'none'],
+    ['(0, 3)', 's1 starts', 's0, s1', 's0 and s1: no crossing'],
+    ['(1, 6)', 's2 starts', 's0, s1, s2', 's1 and s2: no crossing'],
+    ['(2, 0)', 's3 starts', 's3, s0, s1, s2', 's3 and s0: X, a new event'],
+    ['(3, 2)', 's1 ends', 's3, s0, s2', 's0 and s2: Z, a new event'],
+    ['X = (24/7, 12/7)', '**reported**: s0 and s3 swap', 's0, s3, s2', 's3 and s2: Y, a new event'],
+    ['Y = (319/67, 222/67)', '**reported**: s2 and s3 swap', 's0, s2, s3', 's0 and s2: Z, waiting already'],
+    ['Z = (94/17, 47/17)', '**reported**: s0 and s2 swap', 's2, s0, s3', 's0 and s3: X, behind the line'],
+    ['(7, 6)', 's3 ends', 's2, s0', 'none'],
+    ['(8, 1)', 's2 ends', 's0', 'none'],
+    ['(8, 4)', 's0 ends', 'empty', 'none'],
+  ]}
+  caption="11 events and 7 pair tests. The code also made 30 comparisons of an event with a segment."
+/>
+
+Look at s0 and s2. They become neighbours when s1 ends, s3 comes between them at X, and they are neighbours again after Y, just before they cross. Their crossing is found twice, and the queue keeps it once. Testing all pairs would take only 6 tests here: for four segments the sweep is the slower way.
+
+## Pseudocode
+
+```text
+bentleyOttmann(segments):
+    orient each segment from its smaller end (x, y) to its larger end
+    queue = all ends, ordered by x, then y, without duplicates
+    status = empty, ordered from bottom to top
+    while queue is not empty:
+        p = queue.removeSmallest()
+        below, through, above = status cut at p
+        here = through + the segments that start at p
+        if here has at least 2 segments: report p with here
+        goingOn = here without the segments that end at p,
+                  sorted by direction right of p (vertical last, ties by index)
+        status = below + goingOn + above
+        if goingOn is empty:
+            test(top of below, bottom of above)
+        else:
+            test(top of below, first of goingOn)
+            test(last of goingOn, bottom of above)
+
+test(s, t):
+    if both exist and they cross in one point q after p:
+        queue.add(q)                      # does nothing if q is waiting already
+```
+
+## Implementation
+
+Python, C++ and Go have the same two functions, named in each language's style. `find_intersections` returns the points in sweep order, by x and then y, each with two reduced fractions and the increasing indices of its segments. `bentley_ottmann` returns the same with the counts of events, pair tests and comparisons.
+
+An event is a triple of integers (x, y, w) for the point (x / w, y / w), divided by the common factor, so equal points are equal triples. Two events are compared by cross multiplication, and an event is compared with a segment by the sign of one cross product. No decision divides or rounds.
+
+The status is the treap of Sweep Line in all three languages, with the same fixed generator for its priorities, so the three make exactly the same comparisons. C++ does not use a `std::set` here: its comparator cannot see the line, and at a crossing the order really changes. The event queue is a heap with a dictionary in Python and Go, and a `std::map` in C++.
+
+Python takes integers of any size and raises `TypeError` for a float. C++ and Go take coordinates with `|x|, |y| <= 10^6` and report anything larger. Within that bound, w is at most `8 * 10^12` and x and y at most `8 * 10^18`, which fits in 64 bits. Comparing two events needs products up to `6.4 * 10^31`, so both use 128 bits there.
+
+<TopicCode topic="Algorithms/Computational_Geometry/Advanced_Geometry/Bentley_Ottmann" />
+
+## Complexity analysis
+
+<ComplexityTable
+  rows={[
+    { case: 'Bentley-Ottmann', time: 'O((n + k) log n)', space: 'O(n + k)', when: 'Expected, without overlapping segments. At most 2n + k events, each with O(log n) work in the queue and in the treap, and O(log n) per segment put back.' },
+    { case: 'With overlapping segments', time: 'O((n + m) log n)', space: 'O(n + m)', when: 'm is the total length of the reported index lists. 20 copies of one segment crossed by 20 others give only 22 points, but 460 list entries.' },
+    { case: 'All pairs of segments', time: 'O(n^2)', space: 'O(k)', when: 'n(n-1)/2 pair tests, whatever k is; then the points are sorted and merged.' },
+  ]}
+/>
+
+The work depends on k, so the sweep is not always the better choice. Counted with the code on random segments, where the work of the sweep is its comparisons plus its pair tests:
+
+<DataTable
+  columns={['Input', 'n', 'k', 'Events', 'Pair tests', 'Comparisons', 'All pairs']}
+  rows={[
+    ['no crossing', '64', '0', '128', '171', '982', '2,016'],
+    ['no crossing', '4,096', '0', '8,192', '12,251', '169,602', '8,386,560'],
+    ['k about n', '64', '41', '169', '228', '1,037', '2,016'],
+    ['k about n', '4,096', '5,007', '13,199', '21,989', '171,264', '8,386,560'],
+    ['k = n^2 / 4', '64', '1,024', '1,152', '2,047', '11,785', '2,016'],
+    ['k = n^2 / 4', '256', '16,384', '16,896', '32,767', '249,162', '32,640'],
+  ]}
+/>
+
+Averaged over 20 inputs of each even size, the sweep first does less work than all pairs at n = 32 with no crossing, and at n = 44 with k about n. With k = n<sup>2</sup> / 4 it never does: it is 5.9 times the work at n = 16 and 7.9 times at n = 128. In time, the C++ sweep became the faster one somewhere between 64 and 128 segments with no crossing, and between 128 and 256 with k about n, on one machine.
+
+## Variants and comparisons
+
+<DataTable
+  columns={['Method', 'Time', 'What it answers', 'Use it when']}
+  highlight={0}
+  rows={[
+    ['Bentley-Ottmann (here)', 'O((n + k) log n)', 'every point, with all its segments', 'there are many segments and few of the pairs cross'],
+    ['Shamos-Hoey, in Sweep Line', 'O(n log n)', 'whether any two meet, and one pair', 'a yes or no is enough; it never computes a crossing, so integers do'],
+    ['All pairs, with Line Intersection', 'O(n^2)', 'every pair that meets', 'there are a few dozen segments, or a large part of the pairs cross'],
+    ['A sweep with a Fenwick tree', 'O(n log n)', 'how many crossings', 'the segments are horizontal and vertical, and only the count matters'],
+  ]}
+/>
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'The work follows the size of the answer: with few crossings it is far below all pairs.',
+    'Each point is reported once, with every segment through it, and not as a list of pairs.',
+    'Exact: the coordinates are fractions, and every decision is the sign of an integer.',
+    'Shared ends, several segments through one point and vertical segments take the same path through the code.',
+  ]}
+  cons={[
+    'With a number of crossings near n^2 / 4, it does more work than all pairs, and the factor grows with n.',
+    'It needs a status whose order can change, so a ready-made ordered set does not fit.',
+    'It needs exact crossings: rounded ones can lose intersections and report false ones.',
+    'The fractions need wide integers, so C++ and Go accept coordinates up to 10^6 and not 10^9 as in Sweep Line.',
+  ]}
+/>
+
+## Applications
+
+- **Map overlay.** Laying a map of roads over a map of districts: every point where a road crosses a border splits both lines, and the pieces make the new map.
+- **Polygon clipping.** The union, intersection or difference of polygons starts with every crossing of their edges, and with all the edges that meet there.
+- **Layouts and drawings.** Listing every place where wires or strokes cross, and not only that some do.
+- **Cleaning line data.** Splitting lines at their crossings, so that afterwards they meet only at their ends.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Rounded crossings.** With doubles, the crossing is beside its own segments, the swap does not happen, and the order is wrong from there on.
+- **A tolerance instead of exact numbers.** Different crossings can be closer than the tolerance. With coordinates up to 10<sup>6</sup>, `(0,0)-(1,0)` is crossed by `(0,-1)-(1,1)` and by `(0,-1000000)-(1,999999)` at two points about 2.5 * 10<sup>-7</sup> apart.
+- **One event per pair.** Three segments through one point then make three events at the same place, and the point is reported three times.
+- **The same crossing twice in the queue.** Two segments can be neighbours, be separated and meet again. Look the point up before adding it.
+- **Forgetting the pair left by a removal.** When a segment ends, the two around it become neighbours and must be tested.
+- **Going back.** Two neighbours may have crossed already, left of the line. Add a crossing only if it comes after the current event.
+- **Using it on dense input.** When a large part of all pairs cross, all pairs is simpler and does less work.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why are two segments neighbours just before they cross?">
+    Close enough to the crossing, nothing else fits between them. A third segment between them would have to end before the crossing, and then the two become neighbours at that event, or pass through the crossing itself, and then it belongs to the same event.
+  </FaqItem>
+  <FaqItem question="What happens when three segments meet in one point?">
+    The point is one event. All three are cut out of the status together, and reported once with their three indices. If all three go on, they are put back in the reverse order.
+  </FaqItem>
+  <FaqItem question="What is reported for segments that overlap?">
+    The two ends of the shared part. If a third segment ends inside the shared part or crosses it, that point is reported too, with all three.
+  </FaqItem>
+  <FaqItem question="Can a pair be tested more than once?">
+    Yes, each time the two become neighbours. In the worked example s0 and s2 are tested twice. There are still at most two tests per event, and the queue keeps a point only once.
+  </FaqItem>
+  <FaqItem question="Should I use this or Shamos-Hoey?">
+    Shamos-Hoey, if a yes or no with one pair is enough. It takes O(n log n) however many crossings there are, needs less code and never computes a crossing. Use Bentley-Ottmann when you need the points themselves.
+  </FaqItem>
+  <FaqItem question="Is there something faster?">
+    In theory, yes: there are algorithms that take O(n log n + k) time. They are more complicated, and they are not in this repository.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+From one pair of segments to many segments through one point.
+
+<PracticeProblems
+  problems={[
+    { name: 'Line Segment Intersection', site: 'Kattis segmentintersection', url: 'https://open.kattis.com/problems/segmentintersection', idea: 'One pair at a time: nothing, the common point, or the two ends of an overlap, which is the rule of this topic.' },
+    { name: 'Counting Triangles', site: 'Kattis countingtriangles', url: 'https://open.kattis.com/problems/countingtriangles', idea: 'The triangles formed by up to 50 segments: find which pairs cross, where all pairs is the right tool.' },
+    { name: 'Intersection Points', site: 'CSES 1740', url: 'https://cses.fi/problemset/task/1740', idea: 'Count the crossings of 10^5 horizontal and vertical segments: too many to visit, so the same events with a Fenwick tree as the status.' },
+    { name: 'Covered Points', site: 'Codeforces 1036E', url: 'https://codeforces.com/problemset/problem/1036/E', idea: 'Count the lattice points on up to 1,000 segments: a crossing at a lattice point counts once, however many segments pass through it.' },
+  ]}
+/>

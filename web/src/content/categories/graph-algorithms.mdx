@@ -2,7 +2,7 @@
 category: Algorithms/Graph_Algorithms
 title: Graph Algorithms
 lead: Graph algorithms answer questions about vertices and edges, such as what is reachable, what is cheapest, what connects everything for the least cost, and what structure hides in the graph. The four areas here build on each other, from plain traversal up to components, orders and flows.
-updated: 2026-11-13
+updated: 2027-01-01
 facts:
   - label: Areas
     value: '4'
@@ -20,11 +20,11 @@ contents:
   - folder: Traversal
     note: Visit every reachable vertex. BFS goes ring by ring, DFS goes deep first; almost everything else is built on one of them.
   - folder: Shortest_Path
-    note: Cheapest routes in weighted graphs. Dijkstra, 0-1 BFS for weights 0 and 1, Bellman-Ford for negative edges, Floyd-Warshall for all pairs, A* for one goal.
+    note: Cheapest routes in weighted graphs. Dijkstra, 0-1 BFS for weights 0 and 1, Bellman-Ford for negative edges, Floyd-Warshall and Johnson's algorithm for all pairs, A* for one goal.
   - folder: Minimum_Spanning_Tree
     note: Connect all vertices with the least total weight. Kruskal sorts edges, Prim grows one tree.
   - folder: Advanced_Graph
-    note: Structure inside a graph. Topological order, Eulerian paths, strongly connected components, bridges, 2-SAT, maximum flow and bipartite matching.
+    note: Structure inside a graph. Topological order, Eulerian paths, strongly connected components, bridges, 2-SAT, maximum flow with and without costs, bipartite matching and the assignment problem.
 prerequisites:
   - Data_Structures/Non_Linear/Graph
 related:
@@ -51,9 +51,9 @@ Traversal comes first because the other three lean on it. BFS is the idea behind
   columns={['Area', 'Question', 'Main tools', { label: 'Typical time', kind: 'mono' }, 'Weights']}
   rows={[
     ['Traversal', 'what is reachable, and in what order', 'BFS with a queue, DFS with a stack or recursion', 'O(V + E)', 'ignored'],
-    ['Shortest path', 'cheapest route from a source, or between all pairs', 'Dijkstra, Bellman-Ford, Floyd-Warshall, A*', 'O((V + E) log V) to O(V^3)', 'the point of the area'],
+    ['Shortest path', 'cheapest route from a source, or between all pairs', 'Dijkstra, Bellman-Ford, Floyd-Warshall, Johnson, A*', 'O((V + E) log V) to O(V^3)', 'the point of the area'],
     ['Minimum spanning tree', 'cheapest set of edges that connects everything', 'Kruskal with union-find, Prim with a heap', 'O(E log E) or O(E log V)', 'the point of the area'],
-    ['Advanced graph', 'order, components, bridges, satisfiability, flow', 'Kahn, Kosaraju, Tarjan, 2-SAT, Ford-Fulkerson, Edmonds-Karp', 'O(V + E) to O(E f) or O(V E^2)', 'only for flow capacities'],
+    ['Advanced graph', 'order, components, bridges, satisfiability, flow', 'Kahn, Kosaraju, Tarjan, 2-SAT, Ford-Fulkerson, Edmonds-Karp', 'O(V + E) to O(E f) or O(V E^2)', 'only for flow capacities and costs, and for assignment'],
   ]}
 />
 
@@ -67,13 +67,13 @@ Traversal comes first because the other three lean on it. BFS is the idea behind
     BFS and DFS. They are short, and the rest of the section reuses both.
   </Step>
   <Step title="Shortest path">
-    Start with Dijkstra's algorithm. Bellman-Ford, Floyd-Warshall and A* each change one of its assumptions: negative edges, all pairs, a single goal with a hint.
+    Start with Dijkstra's algorithm. Bellman-Ford, Floyd-Warshall and A* each change one of its assumptions: negative edges, all pairs, a single goal with a hint. Johnson's algorithm then combines Bellman-Ford and Dijkstra.
   </Step>
   <Step title="Minimum spanning tree">
     Kruskal and Prim solve the same problem from two directions. Kruskal also needs the union-find structure.
   </Step>
   <Step title="Advanced graph">
-    Take topological sort first, then strongly connected components, bridges and 2-SAT, which reuse DFS. Network flow is the most self-contained part and can be read last.
+    Take topological sort first, then strongly connected components, bridges and 2-SAT, which reuse DFS. Network flow is the most self-contained part. Min-cost max-flow and the Hungarian algorithm come last, because both use the potentials of Johnson's algorithm.
   </Step>
 </Steps>
 
@@ -86,10 +86,12 @@ Traversal comes first because the other three lean on it. BFS is the idea behind
     ['Shortest path', 'Dijkstra', 'O((V + E) log V)', 'O(V + E)'],
     ['Shortest path', 'Bellman-Ford', 'O(V * E)', 'O(V)'],
     ['Shortest path', 'Floyd-Warshall', 'O(V^3)', 'O(V^2)'],
+    ['Shortest path', 'Johnson', 'O(V E log V)', 'O(V^2 + E)'],
     ['Minimum spanning tree', 'Kruskal', 'O(E log E)', 'O(V + E)'],
     ['Minimum spanning tree', 'Prim with a heap', 'O(E log V)', 'O(V + E)'],
     ['Advanced graph', 'Topological sort, SCC, bridges', 'O(V + E)', 'O(V) to O(V + E)'],
     ['Advanced graph', 'Edmonds-Karp', 'O(V E^2)', 'O(V + E)'],
+    ['Advanced graph', 'Hungarian, on an n x n matrix', 'O(n^3)', 'O(n)'],
   ]}
 />
 
@@ -108,6 +110,7 @@ DFS needs O(V) with real recursion and up to O(E) for the stack of its marking-o
     ['Order tasks that depend on each other', 'Advanced_Graph (Topological_Sort)', 'every edge points forward in the result'],
     ['Find mutually reachable groups, or single points of failure', 'Advanced_Graph', 'strongly connected components and bridges, each in one DFS'],
     ['Largest amount that can pass from a source to a sink', 'Advanced_Graph (Network_Flow)', 'augmenting paths in a residual graph reach the maximum'],
+    ['Pair workers with jobs at the lowest total cost', 'Advanced_Graph (Hungarian_Algorithm)', 'O(n^3), and its potentials prove the result'],
   ]}
 />
 

@@ -119,7 +119,7 @@ Counted with the Python code: trial division never tried more than `isqrt(n) - 1
 - `phi` of every number up to a limit of about 10^7: counting reduced fractions, coprime pairs, sums of gcds through `sum of phi(d) over d | n = n`.
 - An inverse modulo `n` when `phi(n)` is known anyway, as `p - 1` is for a prime: `a^(p - 2)` is the usual way contest code divides modulo a prime.
 - Reducing a huge exponent: `a^e = a^(e mod phi(n)) (mod n)` when `gcd(a, n) = 1`.
-- Not for factoring a 64-bit number with two large prime factors: trial division needs up to 2^32 candidates; Pollard's rho (not in this repository) needs about `n^(1/4)`. Not for a single inverse modulo a composite: the [extended Euclidean algorithm](../Euclidean_Algorithm/) needs no factoring.
+- Not for factoring a 64-bit number with two large prime factors: trial division needs up to 2^32 candidates; [Pollard's rho](../Pollards_Rho/) needs about `n^(1/4)` steps. Not for a single inverse modulo a composite: the [extended Euclidean algorithm](../Euclidean_Algorithm/) needs no factoring.
 
 ## Euler's Totient vs. Alternatives
 
@@ -129,7 +129,7 @@ Counted with the Python code: trial division never tried more than `isqrt(n) - 1
 | Trial division + product formula (here) | O(sqrt n) | one `phi(n)` and the factorization | fine up to about 10^12 in Python |
 | Linear sieve (here) | O(n) | `phi`, `spf` and primes up to `n` | each composite crossed out once |
 | Eratosthenes-style totient sieve | O(n log log n) | `phi` up to `n` | `phi[j] -= phi[j] / p` for every multiple `j` of every prime `p` |
-| Pollard's rho + Miller-Rabin | about `n^(1/4)` | one `phi(n)` for huge `n` | not in this repository |
+| Pollard's rho + Miller-Rabin | about `n^(1/4)` | one `phi(n)` for huge `n` | the factorization from [Pollard's Rho](../Pollards_Rho/), then the same product formula |
 | Inverse by extended Euclid | O(log n) | the inverse only | no factoring; see Euclidean Algorithm |
 
 ## Common Pitfalls

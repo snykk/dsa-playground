@@ -11,12 +11,16 @@ import { EDMONDS_KARP_CODE, edmondsKarpTrace, parseEdmondsKarp } from '../algori
 import { EULER_CODE, eulerTrace, parseEuler, type EulerInput } from '../algorithms/eulerianPath';
 import type { FlowInput } from '../algorithms/flowNetwork';
 import { FORD_FULKERSON_CODE, fordFulkersonTrace, parseFordFulkerson } from '../algorithms/fordFulkerson';
+import { HUNGARIAN_CODE, hungarianTrace, parseAssignment, type AssignmentInput } from '../algorithms/hungarian';
+import { MIN_COST_FLOW_CODE, minCostFlowTrace, parseCostNetwork, type CostNetwork } from '../algorithms/minCostFlow';
 import { parseTwoSat, TWO_SAT_CODE, twoSatTrace, type TwoSatInput } from '../algorithms/twoSat';
 import type { Example, VizSpec } from '../core/types';
 import { stabilizeStrips } from '../renderers/advancedGraphShared';
 import { FlowNetworkView, type FlowNetworkState } from '../renderers/FlowNetworkView';
 import { GraphView, type GraphState } from '../renderers/GraphView';
+import { HungarianView, type HungarianState } from '../renderers/HungarianView';
 import { ImplicationGraphView, type ImplicationState } from '../renderers/ImplicationGraphView';
+import { MinCostFlowView, type MinCostFlowState } from '../renderers/MinCostFlowView';
 import { SYM } from '../ui/symbols';
 
 const rint = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -151,6 +155,95 @@ export const dinicSpec: VizSpec<FlowInput, FlowNetworkState> = {
     { role: 'idle', label: 'badge lv = level; dashed: residual reverse edge' },
   ],
   complexity: { time: 'O(V^2 E); O(E sqrt(V)) on unit networks', space: 'O(V + E)' },
+};
+
+/**
+ * A random network from 0 to the last vertex with costs. Now and then the costs come from a hidden
+ * number per vertex, so that some are negative and no cycle is.
+ */
+function randomCostNetwork(): string {
+  const n = rint(4, 5);
+  const t = n - 1;
+  const hidden = Array.from({ length: n }, () => (Math.random() < 0.35 ? rint(0, 6) : 0));
+  const pairs = new Map<string, string>();
+  const add = (u: number, v: number) => {
+    if (u === v || pairs.has(`${u}->${v}`) || pairs.has(`${v}->${u}`) || pairs.size >= 8) return;
+    pairs.set(`${u}->${v}`, `${u}->${v} ${rint(1, 5)} $${hidden[v] - hidden[u] + rint(0, 7)}`);
+  };
+  add(0, 1);
+  add(0, 2);
+  for (let v = 1; v < t; v++) add(v, rint(v + 1, t));
+  for (let v = 1; v < t; v++) add(v, t);
+  for (let k = 0; k < 2; k++) add(rint(0, t - 1), rint(1, t));
+  return `${[...pairs.values()].join(', ')}; source 0, sink ${t}`;
+}
+
+export const minCostFlowSpec: VizSpec<CostNetwork, MinCostFlowState> = {
+  id: 'min-cost-max-flow',
+  title: 'Min-cost max-flow (successive shortest paths)',
+  inputKind: 'cost-network',
+  inputLabel: 'Flow network with costs',
+  inputHelp:
+    'Directed edges "u->v capacity $cost", separated by commas (capacity 0 to 99, cost per unit -99 to 99; 1 and 0 if left out), then "source 0, sink 3" ' +
+    '(without them, the first and the last vertex). Parallel and opposite edges are allowed. The vertices are numbered by value when every name is a number, ' +
+    'otherwise by character code. Up to 6 vertices, 9 edges and 2 edges between the same two vertices.',
+  examples: [
+    { label: 'Worked example', value: '0->1 3 $1, 0->2 2 $4, 1->2 2 $1, 1->3 3 $5, 2->3 3 $1, 2->3 1 $9; source 0, sink 3' },
+    { label: 'Negative cost', value: '0->1 2 $4, 0->2 3 $2, 1->2 2 $-3, 1->3 1 $1, 2->3 4 $2; source 0, sink 3' },
+    { label: 'Two workers, two jobs', value: 's->1 1, s->2 1, 1->a 1 $1, 1->b 1 $2, 2->a 1 $2, 2->b 1 $9, a->t 1, b->t 1; source s, sink t' },
+    { label: 'Negative cycle: refused', value: '0->1 2 $2, 1->2 3 $-4, 2->3 3 $1, 3->1 1 $2, 3->4 2 $1; source 0, sink 4' },
+  ],
+  randomInput: () => valid(randomCostNetwork, parseCostNetwork),
+  parse: parseCostNetwork,
+  trace: minCostFlowTrace,
+  render: (state) => <MinCostFlowView state={state} />,
+  pseudocode: MIN_COST_FLOW_CODE,
+  legend: [
+    { role: 'active', label: 'vertex taken from the heap; distance, potential or path being set' },
+    { role: 'compare', label: 'reached, not settled yet' },
+    { role: 'done', label: 'settled; flow filling a pipe; path just pushed' },
+    { role: 'bad', label: 'on a negative cycle' },
+    { role: 'idle', label: 'dashed: backward entry, the flow that can be taken back and its cost' },
+  ],
+  complexity: { time: 'O(F (V + E) log V) for a flow of F, after O(V E) for the first potentials', space: 'O(V + E)' },
+};
+
+// ---------------------------------------------------------------- the assignment problem
+
+/** Mostly small square matrices; some wide, some tall, some for the largest total. */
+function randomAssignment(): string {
+  const rows = rint(3, 5);
+  const columns = Math.random() < 0.6 ? rows : rint(2, 6);
+  const matrix = Array.from({ length: rows }, () => Array.from({ length: columns }, () => rint(1, 9)).join(' ')).join('; ');
+  return Math.random() < 0.25 ? `max: ${matrix}` : matrix;
+}
+
+export const hungarianSpec: VizSpec<AssignmentInput, HungarianState> = {
+  id: 'hungarian-algorithm',
+  title: 'Hungarian algorithm (assignment problem)',
+  inputKind: 'cost-matrix',
+  inputLabel: 'Cost matrix',
+  inputHelp:
+    'The numbers of each row (-99 to 99), with a semicolon between two rows. Write "max:" in front to look for the largest total instead of the smallest. ' +
+    'Every row needs the same number of entries. Up to 6 rows and 6 columns.',
+  examples: [
+    { label: 'Four workers, four jobs', value: '4 2 7 1; 3 2 1 6; 6 6 3 5; 5 7 2 1' },
+    { label: 'Two columns to spare', value: '2 3 5 2 4; 2 6 6 3 6; 1 9 8 5 9' },
+    { label: 'Largest total', value: 'max: 4 8 1; 3 9 3; 9 6 1' },
+    { label: 'More rows than columns', value: '2 1; 4 9; 3 9; 4 9' },
+  ],
+  randomInput: () => valid(randomAssignment, parseAssignment),
+  parse: parseAssignment,
+  trace: hungarianTrace,
+  render: (state) => <HungarianView state={state} />,
+  pseudocode: HUNGARIAN_CODE,
+  legend: [
+    { role: 'active', label: 'row being read; column reached; number that changes' },
+    { role: 'compare', label: 'in the tree of the new row' },
+    { role: 'done', label: 'chosen cell: the row has this column' },
+    { role: 'idle', label: 'small number: the reduced cost; dashed cell: it is 0' },
+  ],
+  complexity: { time: 'O(n^3); O(k^2 l) for sides k <= l', space: 'O(k + l) besides the matrix' },
 };
 
 // ---------------------------------------------------------------- 2-SAT

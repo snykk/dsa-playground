@@ -114,7 +114,7 @@ Use it when:
 
 Do not use it when:
 
-- the edges have weights and you want the cheapest or best assignment: that is the Hungarian algorithm or min-cost flow;
+- the edges have weights and you want the cheapest or best assignment: that is the [Hungarian algorithm](../Hungarian_Algorithm/README.md) or [min-cost flow](../Network_Flow/Min_Cost_Max_Flow/README.md);
 - the graph is not bipartite (it has an odd cycle): an alternating search can then miss an augmenting path that exists, and maximum matching needs Edmonds' blossom algorithm;
 - a vertex may take several partners: use maximum flow with capacities larger than 1.
 
@@ -125,7 +125,7 @@ Do not use it when:
 | Kuhn | O(V E) | shortest code; often fast in practice |
 | Hopcroft-Karp | O(E sqrt(V)) | the best bound for unweighted bipartite matching here |
 | Max flow on the reduction, Ford-Fulkerson or Edmonds-Karp | O(V E) | the flow is at most V, so either is O(V E); more code |
-| Hungarian algorithm | O(V^3) | weighted assignment; not in this repository |
+| [Hungarian algorithm](../Hungarian_Algorithm/README.md) | O(V^3) | with a cost on every pair: the lowest or highest total |
 | Edmonds' blossom algorithm | O(V^3) as usually implemented | general graphs; not in this repository |
 
 ## Common Pitfalls
@@ -157,6 +157,7 @@ All three build `adj` in edge order, run the same iterative searches and return 
 
 ## Related
 
+- [Hungarian Algorithm](../Hungarian_Algorithm/README.md): the same search when every pair has a cost
 - [Network Flow](../Network_Flow/README.md): matching is the unit-capacity case of maximum flow
 - [Ford-Fulkerson](../Network_Flow/Ford_Fulkerson/README.md): Kuhn is its DFS on the reduction
 - [Edmonds-Karp](../Network_Flow/Edmonds_Karp/README.md): BFS augmenting paths, as in Hopcroft-Karp's layers

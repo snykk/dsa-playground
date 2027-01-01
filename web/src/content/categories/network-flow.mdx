@@ -1,8 +1,8 @@
 ---
 category: Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow
 title: Network Flow
-lead: Network flow asks how much can be sent from a source to a sink through edges with capacities. Ford-Fulkerson, Edmonds-Karp and Dinic all push flow along augmenting paths in a residual graph and stop at the same maximum. How they choose the paths decides the running time.
-updated: 2026-11-24
+lead: Network flow asks how much can be sent from a source to a sink through edges with capacities. Ford-Fulkerson, Edmonds-Karp and Dinic push flow along augmenting paths and reach the same maximum; how they choose the paths decides the running time. Min-cost max-flow adds a price per unit and finds the cheapest maximum flow.
+updated: 2027-01-01
 facts:
   - label: Ford-Fulkerson
     value: O(E f)
@@ -14,12 +14,15 @@ facts:
   - label: Dinic
     value: O(V^2 E)
     hint: O(E sqrt(V)) on unit networks
+  - label: Min-cost max-flow
+    value: O(F (V + E) log V)
+    hint: F is the flow, after O(V E) for the first potentials
   - label: Same answer
     value: Maximum flow
     hint: equal to the capacity of a minimum cut
   - label: Path search
     value: DFS or BFS
-    hint: DFS in Ford-Fulkerson, BFS in Edmonds-Karp, both in Dinic
+    hint: DFS in Ford-Fulkerson, BFS in Edmonds-Karp, both in Dinic; Dijkstra with costs
 contents:
   - folder: Ford_Fulkerson
     note: The method. Find any path with spare capacity, push flow along it, repeat. Backward edges let it undo earlier choices.
@@ -27,6 +30,8 @@ contents:
     note: The same method with BFS, so each path is a shortest one. That one change gives a polynomial bound.
   - folder: Dinic
     note: One BFS sorts the vertices into levels, then depth-first searches push flow along shortest paths until none is left before the next BFS, with a current-arc pointer per vertex. Returns the flow on every edge and a minimum cut.
+  - folder: Min_Cost_Max_Flow
+    note: Every edge also has a cost per unit. Dijkstra finds the cheapest path with room, round after round, with Johnson's potentials keeping the costs non-negative. Returns the cheapest maximum flow, or the cheapest flow of a given amount.
 prerequisites:
   - Algorithms/Graph_Algorithms/Traversal/DFS
   - Algorithms/Graph_Algorithms/Traversal/BFS
@@ -39,7 +44,7 @@ related:
 
 A flow network is a directed graph in which every edge has a capacity, plus a source `s` and a sink `t`. A flow assigns an amount to each edge so that no edge exceeds its capacity and every other vertex passes on exactly what it receives. The task is to find the largest total amount that leaves the source.
 
-All three algorithms keep a **residual graph**. An edge `u -> v` with capacity `c` and flow `f` leaves `c - f` of spare room forward, and a backward edge `v -> u` of size `f` that lets later steps cancel earlier flow. They repeat three steps:
+Ford-Fulkerson, Edmonds-Karp and Dinic keep a **residual graph**. An edge `u -> v` with capacity `c` and flow `f` leaves `c - f` of spare room forward, and a backward edge `v -> u` of size `f` that lets later steps cancel earlier flow. They repeat three steps:
 
 1. Find a path from `s` to `t` in the residual graph with spare capacity on every edge.
 2. Push the smallest spare capacity on that path, the bottleneck, along it.
@@ -47,9 +52,13 @@ All three algorithms keep a **residual graph**. An edge `u -> v` with capacity `
 
 Dinic groups these rounds into phases: one BFS sorts the vertices into levels, and then every path it pushes in that phase is a shortest one, found by DFS without another BFS.
 
-The max-flow min-cut theorem proves that the result is optimal: the maximum flow equals the capacity of the cheapest cut that separates `s` from `t`.
+The max-flow min-cut theorem proves that the result is optimal: the maximum flow equals the capacity of the smallest cut that separates `s` from `t`.
+
+**With costs** the question grows: among all maximum flows, find the cheapest. Min-cost max-flow keeps the same residual graph and the same three steps, and only the path changes. It is the cheapest one, where a backward edge gives back what its edge costs.
 
 ## At a glance
+
+The three algorithms for the maximum flow alone:
 
 <DataTable
   columns={['Property', 'Ford-Fulkerson', 'Edmonds-Karp', 'Dinic']}
@@ -62,6 +71,8 @@ The max-flow min-cut theorem proves that the result is optimal: the maximum flow
     ['Extra in Python', '`min_cut` and the list of augmenting paths', 'the flow value only', '`dinic_flow`: the flow on every edge, a minimum cut, the phases and the entries looked at'],
   ]}
 />
+
+Min-cost max-flow answers the question with costs. Its augmenting path is a cheapest one, found by Dijkstra with potentials, and it takes O(V E + F (V + E) log V) for a flow of F. So it depends on the capacity values, and it needs integers. `min_cost_max_flow` returns the flow, its cost, the flow on every edge, the rounds and the potentials that prove the flow cheapest.
 
 ## See them side by side
 
@@ -115,6 +126,7 @@ The minimum cut agrees. `min_cut` in the Ford-Fulkerson code returns 23 with the
     ['Ford-Fulkerson', 'O(E f)', 'O(V + E)', 'at most f rounds with integer capacities, since each round adds at least 1, and each round costs O(E)'],
     ['Edmonds-Karp', 'O(V E^2)', 'O(V + E)', 'O(V E) augmentations, one BFS of O(E) each'],
     ['Dinic', 'O(V^2 E)', 'O(V + E)', 'at most V phases, each a BFS and a blocking flow of O(V E); O(E sqrt(V)) on unit networks'],
+    ['Min-cost max-flow', 'O(V E + F (V + E) log V)', 'O(V + E)', 'Bellman-Ford once if a cost is negative, then one Dijkstra per round and at most F rounds'],
   ]}
 />
 
@@ -129,7 +141,8 @@ On a diamond network with capacities of 1000 and a cross edge of 1, an unlucky F
     ['A small network, or capacities that may be large', 'Edmonds-Karp', 'the bound does not depend on the capacities, and the code is short'],
     ['A large network, or a unit network such as bipartite matching', 'Dinic', 'one BFS per phase instead of one per path, and O(E sqrt(V)) on unit networks'],
     ['You need the flow on each edge or the minimum cut', 'Dinic in this repository', '`dinic_flow` returns both; Ford-Fulkerson\'s `min_cut` returns the cut too'],
-    ['Small integer capacities and a small maximum flow', 'any of them', 'all finish in few rounds'],
+    ['Small integer capacities and a small maximum flow', 'any of the three', 'all finish in few rounds'],
+    ['Every unit has a price, and the total should be as low as possible', 'Min-cost max-flow', 'the cheapest path first gives the cheapest flow of every amount'],
   ]}
 />
 
@@ -139,6 +152,7 @@ Push-relabel algorithms, which move flow vertex by vertex instead of along paths
 
 - **Capacity planning.** The most data, traffic or goods that a network can carry.
 - **Bipartite matching.** Assign jobs to workers by giving every edge capacity 1.
+- **Transport at the lowest price.** From several suppliers to several customers, with a limit and a price on every route: min-cost flow.
 - **Minimum cuts.** The cheapest set of edges to remove to separate two parts of a network.
 - **Project selection and scheduling.** Many assignment problems reduce to a flow.
 
@@ -150,13 +164,14 @@ Push-relabel algorithms, which move flow vertex by vertex instead of along paths
 - **Using non-integer capacities with Ford-Fulkerson.** With irrational capacities a careless path choice may never terminate.
 - **Expecting per-edge flows from Edmonds-Karp.** It returns only the total flow value here; Dinic's `dinic_flow` returns the flow on each edge.
 - **Adding flow in both directions of an undirected edge.** Model an undirected edge as two directed edges, each with the capacity.
+- **Giving a backward edge the cost of its edge.** In min-cost flow it costs the negative: a unit taken back is a unit not paid.
 </Callout>
 
 ## Frequently asked questions
 
 <Faq>
   <FaqItem question="Which one should I read first?">
-    Ford-Fulkerson. It defines the residual graph and the augmenting step. Edmonds-Karp then changes only the path search, and Dinic groups the shortest paths into phases.
+    Ford-Fulkerson. It defines the residual graph and the augmenting step. Edmonds-Karp then changes only the path search, and Dinic groups the shortest paths into phases. Read min-cost max-flow after Johnson's algorithm, which explains the potentials.
   </FaqItem>
   <FaqItem question="Why does using BFS make it polynomial?">
     With shortest augmenting paths, the distance from the source to any vertex in the residual graph never decreases, and every augmentation saturates at least one edge on a shortest path. That limits the number of rounds to O(V E), and each costs one BFS.
@@ -165,6 +180,6 @@ Push-relabel algorithms, which move flow vertex by vertex instead of along paths
     A split of the vertices into a source side and a sink side with the smallest total capacity of edges leaving the source side. The max-flow min-cut theorem says its capacity equals the maximum flow.
   </FaqItem>
   <FaqItem question="Do they always find the same flow on each edge?">
-    No. They always find the same total, but the flow on each edge can differ, because the choice of augmenting paths differs. Edmonds-Karp in this repository returns the total only; Dinic returns the flows, fixed by trying every vertex's edges in increasing order of the neighbour.
+    No. The three always find the same total, but the flow on each edge can differ, because the choice of augmenting paths differs. Edmonds-Karp in this repository returns the total only; Dinic returns the flows, fixed by trying every vertex's edges in increasing order of the neighbour.
   </FaqItem>
 </Faq>

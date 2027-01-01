@@ -1,4 +1,4 @@
-/** Visualization registry: Computational geometry (points, lines and circles, segment intersection, polygon area and point in polygon, convex hull, rotating calipers, closest pair, sweep line). */
+/** Visualization registry: Computational geometry (points, lines and circles, segment intersection, polygon area and point in polygon, convex hull, rotating calipers, closest pair, sweep line, Bentley-Ottmann). */
 import type { AnyVizSpec } from '../core/types';
 import type { VizInfo } from '../catalog';
 
@@ -69,6 +69,13 @@ export const entries: VizInfo[] = [
     blurb: 'Between two rectangle edges the covered length at the line stays the same; a segment tree over the y coordinates keeps it, slab by slab.',
     topics: [`${ADV}/Sweep_Line`],
   },
+  {
+    id: 'bentley-ottmann',
+    title: 'Bentley-Ottmann',
+    group: 'Geometry',
+    blurb: 'Every intersection of a set of segments: each crossing of two neighbours becomes an event, where the line stops and swaps them in its status.',
+    topics: [`${ADV}/Bentley_Ottmann`, ADV, 'Algorithms/Computational_Geometry'],
+  },
 ];
 
 export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
@@ -81,4 +88,5 @@ export const loaders: Record<string, () => Promise<AnyVizSpec>> = {
   'closest-pair': () => import('../specs/geometry').then((m) => m.closestPairSpec),
   'sweep-line-segments': () => import('../specs/geometry').then((m) => m.shamosHoeySpec),
   'sweep-line-rectangles': () => import('../specs/geometry').then((m) => m.rectangleUnionSpec),
+  'bentley-ottmann': () => import('../specs/geometry').then((m) => m.bentleyOttmannSpec),
 };

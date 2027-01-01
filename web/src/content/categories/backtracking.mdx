@@ -1,8 +1,8 @@
 ---
 category: Algorithms/Advanced_Algorithms/Backtracking
 title: Backtracking Algorithms
-lead: Backtracking builds a solution one choice at a time and undoes a choice as soon as it cannot lead anywhere. The four searches here share that loop of choose, check, recurse, undo. They differ in what a choice is, what the check tests and how much the check can prune.
-updated: 2026-11-13
+lead: Backtracking builds a solution one choice at a time and undoes each choice before it tries the next. Five topics share that loop of choose, explore, undo. Subsets and Permutations lists every result. The other four check each choice first and drop a branch as soon as it cannot lead anywhere; they differ in what the check tests and how much it prunes.
+updated: 2027-01-01
 facts:
   - label: Search space
     value: O(n!)
@@ -20,6 +20,8 @@ facts:
 contents:
   - folder: Rat_in_a_Maze
     note: The smallest search. A path through open cells, four moves, and a visited mark that keeps it polynomial.
+  - folder: Subsets_and_Permutations
+    note: The search with nothing to reject. Every subset, combination or order of a list, equal elements once, and the next permutation in place.
   - folder: N_Queens_Problem
     note: One queen per row, so a choice is a column. The check looks at the column and both diagonals above.
   - folder: Graph_Coloring
@@ -33,20 +35,21 @@ related:
   - Algorithms/Advanced_Algorithms/Specialized_Techniques
   - Algorithms/Dynamic_Programming
   - Algorithms/Graph_Algorithms/Traversal/BFS
+  - Utilities/Optimization_Techniques/Bitmasking
 ---
 
 ## The problem
 
-Some problems have no formula, only a space of candidates: placements of queens, colorings of a graph, fillings of a grid, routes through a maze. Backtracking walks that space with a recursive search. It extends a partial solution by one choice and checks the new partial solution against the constraints. If it breaks one, the search undoes the choice and tries the next. A branch that fails early removes everything below it, which is called **pruning**.
+Some problems have no formula, only a space of candidates: subsets of a list, placements of queens, colorings of a graph, fillings of a grid, routes through a maze. Backtracking walks that space with a recursive search. It extends a partial solution by one choice and checks the new partial solution against the constraints. If it breaks one, the search undoes the choice and tries the next. A branch that fails early removes everything below it, which is called **pruning**.
 
-All four topics follow one template:
+All five topics follow one template:
 
-- **State**: the partial solution, such as a board, a color array or a solution matrix.
-- **Choice**: what the next step picks, such as a column, a color, a digit or a direction.
-- **Constraint check**: a test that a choice does not break the rules, such as `is_safe` or `is_valid`.
+- **State**: the partial solution, such as a path, a board, a color array or a solution matrix.
+- **Choice**: what the next step picks, such as an element, a column, a color, a digit or a direction.
+- **Constraint check**: a test that a choice does not break the rules, such as `is_safe` or `is_valid`. Subsets and Permutations has none: every choice leads to a result.
 - **Undo**: the state is restored before the next choice is tried.
 
-The topics differ in how the search stops. N-Queens (with `find_all = False`), Graph Coloring, Sudoku and the maze stop at the first solution. N-Queens with `find_all = True` visits every branch and collects all boards.
+The topics differ in how the search stops. N-Queens (with `find_all = False`), Graph Coloring, Sudoku and the maze stop at the first solution. N-Queens with `find_all = True` visits every branch and collects all boards, and Subsets and Permutations always lists every result.
 
 ## At a glance
 
@@ -54,23 +57,25 @@ The topics differ in how the search stops. N-Queens (with `find_all = False`), G
   columns={['Problem', 'State', 'Choice at each step', 'Constraint check', { label: 'Worst case', kind: 'mono' }]}
   rows={[
     ['Rat in a Maze', 'n x n solution matrix and a visited matrix', 'a direction: right, down, left, up', 'inside the grid, open cell, not entered before', 'O(n^2)'],
+    ['Subsets', 'the path, and the index to start from', 'the next element, to the right of the last one', 'none', 'O(n * 2^n)'],
+    ['Permutations', 'the path, and a used mark per element', 'any element that is still unused', 'none', 'O(n * n!)'],
     ['N-Queens', 'n x n board', 'a column for the current row', 'no queen above in the column or on either diagonal', 'O(n^2 * n!)'],
     ['Graph Coloring', 'color array, 0 means uncolored', 'a color from 1 to m for the next vertex', 'no neighbor already has that color', 'O(V * m^V)'],
     ['Sudoku', '9 x 9 board, 0 means empty', 'a digit from 1 to 9 for the first empty cell', 'no repeat in the row, column or 3 x 3 box', 'O(9^k)'],
   ]}
 />
 
-The maze is the odd one out. It never revisits a cell, so a dead end is explored once, and the search stays polynomial. In the other three a failure belongs to a whole partial board or coloring, not to one cell, and there are exponentially many of those, so their running time is exponential in the worst case.
+The maze is the odd one out. It never revisits a cell, so a dead end is explored once, and the search stays polynomial. In N-Queens, Graph Coloring and Sudoku a failure belongs to a whole partial board or coloring, not to one cell, and there are exponentially many of those, so their running time is exponential in the worst case. Subsets and Permutations never fails at all: its running time is the size of its output.
 
 ## See them side by side
 
-Each tab runs one of the four searches step by step, with its open recursive calls beside the board or under the graph, so you can watch the same choose, check, recurse, undo loop on a maze, a chessboard, a graph and a Sudoku grid.
+Each tab runs one of the searches step by step, so you can watch the same choose, explore, undo loop on a maze, a list, a chessboard, a graph and a Sudoku grid. **Subsets and Combinations** draws the whole tree of choices; the other four check each choice, and show their open recursive calls beside the board or under the graph.
 
-<ArticleViz ids={['rat-in-a-maze', 'n-queens', 'graph-coloring', 'sudoku-solver']} />
+<ArticleViz ids={['rat-in-a-maze', 'subsets-and-combinations', 'n-queens', 'graph-coloring', 'sudoku-solver']} />
 
-## One instance of each, with the checks counted
+## The four searches with a check, counted
 
-Each row below runs the repository's Python code on one small instance and counts the calls to its constraint check (`is_safe` or `is_valid`). The count is a rough measure of how much work the search did.
+Each row below runs the repository's Python code on one small instance and counts the calls to its constraint check (`is_safe` or `is_valid`). The count is a rough measure of how much work the search did. Subsets and Permutations has no check to count; it visits 2<sup>n</sup> nodes for the subsets of n elements and about 2.72 n! for the permutations.
 
 <DataTable
   columns={['Instance', 'Result', { label: 'Constraint checks', kind: 'mono' }]}
@@ -94,13 +99,15 @@ The maze is `[[1,0,0,0],[1,1,0,1],[0,1,0,0],[1,1,1,1]]`, and the graph has the e
   columns={['Problem', { label: 'Best', kind: 'mono' }, { label: 'Worst', kind: 'mono' }, { label: 'Extra space', kind: 'mono' }, 'Why']}
   rows={[
     ['Rat in a Maze', 'O(n^2)', 'O(n^2)', 'O(n^2)', 'each cell is entered once; the matrices and the recursion take n^2'],
+    ['Subsets', 'O(n * 2^n)', 'O(n * 2^n)', 'O(n)', '2^n results, each copied; the path and the recursion take n'],
+    ['Permutations', 'O(n * n!)', 'O(n * n!)', 'O(n)', 'about e * n! nodes, each looking at n used marks'],
     ['N-Queens', 'less than n!', 'O(n^2 * n!)', 'O(n^2)', 'about n! partial placements, each trying n columns with an O(n) check; the board is n^2'],
     ['Graph Coloring', 'O(V^2)', 'O(V * m^V)', 'O(V)', 'm^V leaves, each node scans a row of V cells'],
     ['Sudoku', 'O(k)', 'O(9^k)', 'O(k)', 'nine digits per empty cell at most; the bound is loose'],
   ]}
 />
 
-Space is for one search, not for a stored list of solutions. N-Queens with `find_all = True` also keeps every board it finds. All the bounds are for the plain code in this repository, which scans the board or the matrix for each check. Better data structures speed up the check but do not change the exponential shape.
+Space is for one search, not for a stored list of solutions. N-Queens with `find_all = True` also keeps every board it finds, and Subsets and Permutations keeps every result. All the bounds are for the plain code in this repository, which scans the board or the matrix for each check. Better data structures speed up the check but do not change the exponential shape.
 
 ## Choosing one
 
@@ -108,6 +115,7 @@ Space is for one search, not for a stored list of solutions. N-Queens with `find
   columns={['Situation', 'Use', 'Why']}
   rows={[
     ['First time with backtracking', 'Rat in a Maze', 'the state is a grid you can draw, and the visited mark shows why memory of failures matters'],
+    ['List every subset, combination or order of a small list', 'Subsets and Permutations', 'the bare template, with no check; `next_permutation` visits the orders without storing them'],
     ['Place items so that none conflicts along lines', 'N-Queens', 'one item per row turns a search over squares into a search over columns'],
     ['Assign one of m labels so that neighbors differ', 'Graph Coloring', 'works for any graph and also gives the chromatic number'],
     ['A grid with many rules and fixed givens', 'Sudoku Solver', 'it shows validation of the input and a check over three groups at once'],
@@ -126,8 +134,8 @@ Space is for one search, not for a stored list of solutions. N-Queens with `find
 ## Common mistakes
 
 <Callout tone="warning" title="Watch out for these">
-- **Forgetting to undo.** Each topic resets the state after a failed branch (`board[row][col] = 0`, `color[v] = 0`, `solution[x][y] = 0`). Without it, a stale choice blocks later branches.
-- **Saving the live state.** N-Queens must copy the board into the result. A reference to `board` ends up empty after the search backtracks.
+- **Forgetting to undo.** Each topic resets the state after a branch (`path.pop()`, `board[row][col] = 0`, `color[v] = 0`, `solution[x][y] = 0`). Without it, a stale choice spoils later branches.
+- **Saving the live state.** N-Queens must copy the board into the result, and Subsets and Permutations the path. A reference to the live one ends up empty after the search backtracks.
 - **Un-marking visited cells in the maze.** If the visited mark is reset on the way back, the search becomes exponential on open mazes.
 - **Expecting the best solution.** The maze returns the first path in the order right, down, left, up. `graph_coloring` returns some coloring with colors in `1..m`. Use `chromatic_number` for the minimum.
 - **Trusting the input.** The Sudoku solver validates the givens first. A graph coloring matrix must be symmetric, because the code reads `graph[v][i]` only.
@@ -138,15 +146,15 @@ Space is for one search, not for a stored list of solutions. N-Queens with `find
 
 <Faq>
   <FaqItem question="In what order should I read these?">
-    Start with Rat in a Maze: it has one choice per step and the simplest check. Then N-Queens, which adds a real constraint and the idea of one item per row. Graph Coloring generalises the constraint to any graph, and Sudoku is the largest search with an input check. Each needs only a depth-first search as background.
+    Start with Rat in a Maze: it has one choice per step and the simplest check. Subsets and Permutations comes second, because it has no check at all and shows the tree of choices on its own. Then N-Queens, which adds a real constraint and the idea of one item per row. Graph Coloring generalises the constraint to any graph, and Sudoku is the largest search with an input check. Each needs only a depth-first search as background.
   </FaqItem>
   <FaqItem question="Is backtracking the same as depth-first search?">
-    It is a depth-first search over the tree of partial solutions, with a check that cuts branches. The maze is also a plain graph search. Its visited mark is the same one DFS uses.
+    It is a depth-first search over the tree of partial solutions, usually with a check that cuts branches. The maze is also a plain graph search. Its visited mark is the same one DFS uses.
   </FaqItem>
   <FaqItem question="How do I make a backtracking search faster?">
     Prune earlier and make the check cheaper. N-Queens can keep the used columns and diagonals in sets so the check is O(1). Graph Coloring benefits from coloring high-degree vertices first. Sudoku solvers pick the empty cell with the fewest legal digits. This repository uses the plain order everywhere.
   </FaqItem>
   <FaqItem question="Why is the maze polynomial and the others are not?">
-    A cell that failed once fails again, so the visited mark is never cleared and every cell is entered at most once. In the other three problems a failure belongs to a whole partial board or coloring, not to one cell. There are exponentially many of those, and the search keeps no memory of failures.
+    A cell that failed once fails again, so the visited mark is never cleared and every cell is entered at most once. In N-Queens, Graph Coloring and Sudoku a failure belongs to a whole partial board or coloring, not to one cell. There are exponentially many of those, and the search keeps no memory of failures. Subsets and Permutations has 2<sup>n</sup> or n! results to list, so no method could be polynomial.
   </FaqItem>
 </Faq>

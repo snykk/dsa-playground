@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AnyVizSpec } from './core/types';
 import { VIZ_LOADERS } from './loaders';
+import { stylesReady } from './stylesReady';
 import { Player, type PlayerProps } from './ui/organisms/Player';
 
 interface Props extends Omit<PlayerProps, 'specs'> {
@@ -20,8 +21,8 @@ export default function VizMount({ ids, ...playerProps }: Props) {
       setError(`No visualization registered for: ${missing.join(', ')}`);
       return undefined;
     }
-    Promise.all(ids.map((id) => VIZ_LOADERS[id]()))
-      .then((loaded) => alive && setSpecs(loaded))
+    Promise.all([Promise.all(ids.map((id) => VIZ_LOADERS[id]())), stylesReady()])
+      .then(([loaded]) => alive && setSpecs(loaded))
       .catch((e: unknown) => alive && setError(`Could not load the visualization (${String(e)}).`));
     return () => {
       alive = false;

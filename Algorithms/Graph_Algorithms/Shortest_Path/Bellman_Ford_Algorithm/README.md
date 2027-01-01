@@ -97,5 +97,6 @@ Use Bellman-Ford when edge weights can be negative, when you need to detect a ne
 
 - [Dijkstra's Algorithm](../Dijkstras_Algorithm/) - faster, non-negative weights only
 - [Floyd-Warshall](../Floyd_Warshall_Algorithm/) - all pairs
+- [Johnson's Algorithm](../Johnsons_Algorithm/) - all pairs; one run of Bellman-Ford gives its potentials
 - [A* Search](../A_Star_Search_Algorithm/)
 - [BFS](../../Traversal/BFS/)

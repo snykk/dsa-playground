@@ -27,6 +27,7 @@ prerequisites:
 related:
   - Algorithms/Graph_Algorithms/Shortest_Path/Dijkstras_Algorithm
   - Algorithms/Graph_Algorithms/Shortest_Path/Bellman_Ford_Algorithm
+  - Algorithms/Graph_Algorithms/Shortest_Path/Johnsons_Algorithm
   - Algorithms/Graph_Algorithms/Traversal/BFS
   - Algorithms/Graph_Algorithms/Minimum_Spanning_Tree/Kruskals_Algorithm
 ---
@@ -181,7 +182,7 @@ If a vertex i lies on a cycle of negative total weight, some round produces `dis
     ['Floyd-Warshall', 'O(V^3)', 'Yes', 'dense graphs, small V, all pairs, simple code'],
     ['Dijkstra from every vertex', 'O(V (V + E) log V)', 'No', 'sparse graphs with non-negative weights'],
     ['Bellman-Ford from every vertex', 'O(V^2 E)', 'Yes', 'rarely better'],
-    ['Johnson algorithm', 'O(V (V + E) log V)', 'Yes', 'sparse graphs with negative edges'],
+    ["Johnson's algorithm", 'O(V (V + E) log V)', 'Yes', 'sparse graphs with negative edges'],
     ['BFS from every vertex', 'O(V (V + E))', 'n/a', 'unweighted graphs'],
   ]}
 />
@@ -198,7 +199,7 @@ If a vertex i lies on a cycle of negative total weight, some round produces `dis
   cons={[
     'O(V^3) time regardless of the number of edges: too slow beyond a few hundred to a few thousand vertices.',
     'O(V^2) memory for the matrix.',
-    'For sparse graphs with non-negative weights, V runs of Dijkstra are faster.',
+    "On large sparse graphs, V runs of Dijkstra are faster, and Johnson's algorithm makes them work with negative edges.",
     'The negative-cycle result is one yes/no signal, not a per-pair answer.',
   ]}
 />
@@ -230,7 +231,7 @@ If a vertex i lies on a cycle of negative total weight, some round produces `dis
     Yes, as long as there is no negative cycle. If there is one, the diagonal shows it and no finite answer exists for the affected pairs.
   </FaqItem>
   <FaqItem question="When is it better to run Dijkstra V times?">
-    On sparse graphs with non-negative weights: V runs cost O(V (V + E) log V), which is far below V<sup>3</sup> when E is much smaller than V<sup>2</sup>.
+    On sparse graphs with non-negative weights: V runs cost O(V (V + E) log V), which is far below V<sup>3</sup> when E is much smaller than V<sup>2</sup>. With negative edges, Johnson's algorithm changes the weights first and then does the same.
   </FaqItem>
   <FaqItem question="How do I get the actual path, not just the distance?">
     Keep a next matrix as `floyd_warshall_path` does, and follow it with `reconstruct_path`. It returns `None` if there is no path. C++ and Go in this repository return distances only.

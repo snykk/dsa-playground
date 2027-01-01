@@ -1,0 +1,361 @@
+---
+topic: Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Min_Cost_Max_Flow
+title: Min-Cost Max-Flow
+lead: Min-cost max-flow finds the largest flow from a source to a sink and, among the largest ones, the cheapest, when every edge has a capacity and a cost per unit. It pushes flow along the cheapest path that still has room, and potentials let Dijkstra find that path although backward edges cost less than nothing.
+level: Advanced
+updated: 2027-01-01
+facts:
+  - label: Time
+    value: O(F (V + E) log V)
+    hint: F is the flow; O(V E) on top for the first potentials
+    tone: warn
+  - label: Space
+    value: O(V + E)
+    hint: the residual network
+  - label: Result
+    value: Flow and cost
+    hint: also the flow on every edge, and the cheapest cost of every smaller amount
+  - label: Backward edge
+    value: costs -c
+    hint: a unit taken back is a unit not paid
+  - label: Needs
+    value: No negative cycle
+    hint: negative costs alone are fine; capacities and costs are integers
+properties:
+  - { label: Negative costs, value: true }
+  - { label: Negative cycles, value: false }
+  - { label: Returns per-edge flow, value: true }
+  - { label: Polynomial bound, value: false }
+prerequisites:
+  - Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Ford_Fulkerson
+  - Algorithms/Graph_Algorithms/Shortest_Path/Dijkstras_Algorithm
+  - Algorithms/Graph_Algorithms/Shortest_Path/Johnsons_Algorithm
+related:
+  - Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Dinic
+  - Algorithms/Graph_Algorithms/Shortest_Path/Bellman_Ford_Algorithm
+  - Algorithms/Graph_Algorithms/Advanced_Graph/Hungarian_Algorithm
+  - Algorithms/Graph_Algorithms/Advanced_Graph/Bipartite_Matching
+  - Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow
+---
+
+## How min-cost max-flow works
+
+A maximum flow is rarely unique. Ford-Fulkerson and its relatives return any one of them. Once every unit on an edge costs money, one maximum flow can be much cheaper than another, and the task is to find the cheapest. The method is called **successive shortest paths**:
+
+<Steps>
+  <Step title="Build the residual network">
+    An edge u&rarr;v with capacity `cap` and cost `c` gives an entry from u to v with room `cap` at cost `c`, and a **backward entry** from v to u with room 0 at cost `-c`.
+  </Step>
+  <Step title="Find the first potentials">
+    Every vertex gets a number `h[v]`. They are all 0 when no cost is negative; otherwise Bellman-Ford finds them.
+  </Step>
+  <Step title="Search the cheapest path">
+    Dijkstra runs from the source over the entries with room, by the reduced costs `c + h[u] - h[v]`, and stops at the sink.
+  </Step>
+  <Step title="Raise the potentials">
+    Every vertex gets `h[v] += min(d[v], d[sink])`, where `d` is the distance that the search found.
+  </Step>
+  <Step title="Push, and repeat">
+    Send as much as the path has room for. Each unit costs `h[sink] - h[source]`. Stop when the sink is out of reach.
+  </Step>
+</Steps>
+
+The result is the cheapest maximum flow. To send only a given amount, stop as soon as that much flows.
+
+## Why the cheapest path first is right
+
+Take any flow and look for a cycle of entries with room whose costs sum below 0. If there is one, push flow around it: every vertex still passes on what it receives, the amount that reaches the sink is the same, and the total gets cheaper. So a cheapest flow has no such cycle. The reverse is true as well: **a flow is the cheapest of its size exactly when its residual network has no negative cycle**.
+
+The empty flow has none, unless the input does. And pushing along a *cheapest* path never creates one, as the potentials below will show. So after every round the flow is the cheapest of its size, and the last one is the cheapest maximum flow.
+
+It follows that the cost of a unit never falls from one round to the next. In the worked example the rounds cost 3, 5, 6 and 8 per unit.
+
+### Why taking cheap paths is not enough
+
+Cheapest first sounds greedy, and a greedy method that only ever moves forward fails. The worked example has four vertices, with source 0 and sink 3:
+
+<DataTable
+  columns={['Edge', { label: 'Capacity', kind: 'mono' }, { label: 'Cost per unit', kind: 'mono' }]}
+  rows={[
+    ['0->1', '3', '1'],
+    ['0->2', '2', '4'],
+    ['1->2', '2', '1'],
+    ['1->3', '3', '5'],
+    ['2->3', '3', '1'],
+    ['2->3, a second edge', '1', '9'],
+  ]}
+/>
+
+After three rounds four units flow, at a cost of 17. One more unit can leave the source over 0&rarr;2. From 2 the edge at $1 is full, so a method without backward entries pays $9 to go on: 13 for the unit and **30** in total. Without the edge at $9 it would even be stuck at four units.
+
+The backward entry 2&rarr;1 offers a better way. Two units came along 1&rarr;2 in the first round. Take one of them back, and send it straight from 1 to 3 instead. The new unit takes its place at vertex 2.
+
+<GraphDiagram
+  edges="0->2 4, 2->0 -4, 1->0 -1, 2->1 -1, 1->3 5, 3->1 -5, 2->3 9, 3->2 -1"
+  positions={{ 0: [4, 50], 1: [50, 8], 2: [50, 92], 3: [96, 50] }}
+  tones={{ 0: 'l', 3: 'f' }}
+  path="0,2,1,3"
+  width={330}
+  height={260}
+  legend={{ l: 'source', f: 'sink; the highlighted edges are the cheapest path' }}
+  caption="The entries with room before the last round, with their costs. 0->1 and 1->2 are full, so only their backward entries are left."
+  label="Residual network of the worked example before round 4, with the cheapest path 0, 2, 1, 3"
+/>
+
+<Equation label="The last unit" expr="4 + (-1) + 5 = 8" result="17 + 8 = 25, not 30" />
+
+**Why the backward entry costs `-c`.** The unit that is taken back no longer uses 1&rarr;2, so its $1 is no longer paid. With a cost of `+c` the total would count that edge twice.
+
+## Why Dijkstra needs potentials
+
+Dijkstra must not meet a negative cost. But as soon as a unit flows over an edge that costs something, there is a backward entry with one. Bellman-Ford can handle that, but running it in every round is slow. Johnson's algorithm has the way out: give every vertex a potential and search by the **reduced cost**.
+
+<Equation label="Reduced cost" expr="c' = c + h[u] - h[v]" />
+
+Along a path the potentials in between cancel, so every path from the source to the sink changes by the same `h[source] - h[sink]`. The cheapest path stays the cheapest.
+
+Johnson computes the potentials once. Here the network changes after every push, so they have to follow.
+
+### Why the potentials stay valid
+
+Say all reduced costs are 0 or more, and the search found the distances `d`. Add them to the potentials. An entry u&rarr;v now has the reduced cost `c' + d[u] - d[v]`.
+
+- **On every entry with room** this is 0 or more, because `d[v] <= d[u] + c'`: the way to v over u is one of the ways to v.
+- **On the cheapest path** it is exactly 0, because there the two sides are equal.
+- **On a backward entry that the push opens** it is the same number with the other sign, and that is 0 too.
+
+So the next search can run at once. It also proves the claim above: around a cycle the potentials cancel, so its real cost is the sum of reduced costs, and no cycle of entries with room is negative.
+
+<Callout title="The search may stop at the sink">
+Then some vertices have no final distance, and some have none at all. They must not be left alone. Adding `min(d[v], d[sink])` to every vertex keeps the inequality on every entry, so an unsettled vertex rises by exactly `d[sink]`. Raising only the settled ones gives wrong answers: on one network with 4 vertices and 6 edges, 24 instead of 23.
+</Callout>
+
+## See it in action
+
+Every pipe shows its flow, its capacity and its cost per unit. A dashed arrow is a backward entry, with the flow that can be taken back and the negative cost. The upper table holds the potentials `h` and the distances `d'` of the current search, the lower one a row per round.
+
+Follow round 4 of the **Worked example**: the path goes from 2 to 1 against the edge, and the flow on 1&rarr;2 drops. **Negative cost** starts with Bellman-Ford. In **Two workers, two jobs** the second worker takes the job of the first. **Negative cycle: refused** shows the one input that the method cannot handle.
+
+<ArticleViz ids={['min-cost-max-flow']} />
+
+## A worked example
+
+The same network from start to end. No cost is negative, so the four potentials start at 0. Four numbers in a row belong to the vertices 0 to 3.
+
+<DataTable
+  columns={['Round', { label: 'Distances d', kind: 'mono' }, { label: 'h after', kind: 'mono' }, 'Path', { label: 'Per unit', kind: 'mono' }, { label: 'Push', kind: 'mono' }, { label: 'Flow', kind: 'mono' }, { label: 'Cost', kind: 'mono' }]}
+  highlight={3}
+  rows={[
+    ['1', '0 1 2 3', '0 1 2 3', '0 -> 1 -> 2 -> 3', '3', '2', '2', '6'],
+    ['2', '0 0 2 2', '0 1 4 5', '0 -> 2 -> 3', '5', '1', '3', '11'],
+    ['3', '0 0 0 1', '0 1 4 6', '0 -> 1 -> 3', '6', '1', '4', '17'],
+    ['4', '0 2 0 2', '0 3 4 8', '0 -> 2 -> 1 -> 3', '8', '1', '5', '25'],
+  ]}
+/>
+
+The fifth search reaches nothing but the source, because both edges that leave it are full. Five units is the maximum, and they cost 25. The flow on the edges, in the order of the table above, is 3, 2, 1, 2, 3 and 0: the edge at $9 stays empty.
+
+Three things can be read from this run:
+
+- **The cost of every amount.** The cheapest cost of 0, 1, 2, 3, 4 and 5 units is 0, 3, 6, 11, 17 and 25. `min_cost_flow(edges, 4, 0, 3, 4)` stops after the third round with a cost of 17.
+- **The price of the next unit.** It is the cost per unit of the round, and it only goes up. That is why the cost is a convex function of the amount.
+- **A proof.** With the last potentials 0, 3, 4, 8 every entry with room has a reduced cost of 0 or more. Checking that takes one pass over the edges.
+
+## Assigning workers to jobs
+
+Two workers and two jobs. Worker 1 does job a for 1 and job b for 2; worker 2 does a for 2 and b for 9. Draw an edge from the source to every worker and from every job to the sink, with capacity 1 and cost 0, and an edge with capacity 1 and the price from every worker to every job.
+
+<GridDiagram
+  corner="price"
+  rowLabels={['worker 1', 'worker 2']}
+  colLabels={['a', 'b']}
+  rows={[[1, 2], [2, 9]]}
+  tones={['.f', 'f.']}
+  legend={{ f: 'the cheapest assignment: 2 + 2 = 4' }}
+/>
+
+The first round gives job a to worker 1, the cheapest pair of all. The second round sends worker 2 to job a, goes back from a to worker 1, and on to job b. It costs 2 - 1 + 2 = 3, and the total is 4. Keeping the first pair would leave worker 2 with job b, for 1 + 9 = 10.
+
+This is **weighted bipartite matching** as a flow. Because the capacities are integers, every round pushes a whole number of units, so nobody gets half a job. The same network takes a worker who can do three jobs (capacity 3 from the source) or a job that needs two workers (capacity 2 to the sink). If everybody takes exactly one and every pair has a price, the Hungarian algorithm is faster.
+
+## Pseudocode
+
+```text
+min_cost_max_flow(edges, source, sink):
+    for edge i = (u, v, cap, c):
+        entry 2i:     u -> v, room cap, cost  c
+        entry 2i + 1: v -> u, room 0,   cost -c
+    h = [0] * V
+    if some edge with capacity has c < 0:
+        h = bellman_ford(edges with capacity)   # error on a negative cycle
+
+    flow = cost = 0
+    loop:
+        d, via = dijkstra(source, costs c + h[u] - h[v], entries with room, stop at sink)
+        if d[sink] is infinite: return flow, cost
+        for each vertex v: h[v] += min(d[v], d[sink])
+        amount = least room on the path that via gives
+        for each entry e on the path:
+            room[e] -= amount
+            room[e ^ 1] += amount               # its partner
+        flow += amount
+        cost += amount * (h[sink] - h[source])
+```
+
+Entries 2i and 2i + 1 differ only in the last bit, so the partner of `e` is `e ^ 1`.
+
+## Implementation
+
+The network is a list of edges `(u, v, capacity, cost)`, the number of vertices, the source and the sink. The other flow algorithms here take a dictionary with one capacity per pair of vertices. That does not work with costs, because two parallel edges at different prices are two different edges.
+
+<DataTable
+  columns={['What', 'Python', 'C++', 'Go']}
+  rows={[
+    ['Cheapest maximum flow', '`min_cost_max_flow`', '`minCostMaxFlow`', '`MinCostMaxFlow`'],
+    ['Cheapest flow of an amount', '`min_cost_flow`', '`minCostFlow`', '`MinCostFlow`'],
+    ['Flow on every edge', '`edge_flows`', '`edgeFlows`', '`EdgeFlows`'],
+    ['Amount does not fit', '`None`', '`std::nullopt`', 'nil and `ErrAmountTooLarge`'],
+    ['Negative cycle', '`NegativeCycleError`', '`NegativeCycleError`', '`ErrNegativeCycle`'],
+    ['Bad vertex, capacity or amount', '`ValueError`', '`std::invalid_argument`', '`ErrInvalidNetwork`'],
+    ['A result that leaves 64 bits', 'cannot happen', '`std::overflow_error`', '`ErrOverflow`'],
+  ]}
+/>
+
+**Which flow.** Several flows can have the same size and cost. The heap is ordered by (distance, vertex), the entries of a vertex are read in the order of the edges, and the way to a vertex changes only when its distance strictly drops. Python, C++ and Go return the same flow on every edge: the C++ and Go tests check 42 networks against outputs of the Python code.
+
+<TopicCode topic="Algorithms/Graph_Algorithms/Advanced_Graph/Network_Flow/Min_Cost_Max_Flow" />
+
+**64 bits.** The total is a sum of products, so it can leave 64 bits long before a single number does. C++ and Go check every sum and product and report a result that does not fit. It cannot happen while (F + 3) V C is below 2<sup>63</sup> - 1, where C is the largest absolute cost, or 1 if all are 0, and there is no negative cycle.
+
+## Complexity analysis
+
+Every round is one Dijkstra, and every round pushes at least one unit. So there are at most F rounds for a flow of F.
+
+<ComplexityTable
+  rows={[
+    { case: 'First potentials', time: 'O(V E)', space: 'O(V)', when: 'Bellman-Ford, only when an edge with capacity has a negative cost.' },
+    { case: 'One round', time: 'O((V + E) log V)', space: 'O(V + E)', when: 'One Dijkstra. Raising the potentials and pushing take O(V).' },
+    { case: 'All rounds', time: 'O(F (V + E) log V)', space: 'O(V + E)', when: 'At most F rounds. The paths of the rounds are stored on top.' },
+  ]}
+/>
+
+**F is a number, not a size.** The bound grows with the capacities, so it is not polynomial in the length of the input. In practice the rounds usually stay far below F. On one network with 60 vertices and growing capacities:
+
+<DataTable
+  columns={[{ label: 'Capacities up to', kind: 'mono' }, { label: 'Flow', kind: 'mono' }, { label: 'Rounds', kind: 'mono' }]}
+  rows={[
+    ['1', '7', '7'],
+    ['10', '29', '15'],
+    ['100', '267', '25'],
+    ['1,000', '3,966', '26'],
+    ['1,000,000', '2,979,606', '20'],
+  ]}
+/>
+
+But there are networks that need all F of them. One family, after an idea of Zadeh, doubles the rounds with every two vertices and four edges: 22 vertices and 41 edges take 1,024 rounds.
+
+### What the potentials save
+
+Counted in Python on seeded random networks with negative costs. A step is one entry read, one push or one pop, and in Bellman-Ford one edge. The last column is the same method without potentials, with Bellman-Ford in every round.
+
+<DataTable
+  columns={[{ label: 'V', kind: 'mono' }, { label: 'E', kind: 'mono' }, { label: 'Rounds', kind: 'mono' }, { label: 'First potentials', kind: 'mono' }, { label: 'Dijkstra', kind: 'mono' }, { label: 'Bellman-Ford every round', kind: 'mono' }]}
+  rows={[
+    ['50', '208', '24', '624', '8,008', '63,232'],
+    ['100', '408', '17', '1,224', '12,192', '115,872'],
+    ['200', '808', '25', '2,424', '39,130', '394,304'],
+    ['400', '1,608', '35', '8,040', '141,122', '1,627,296'],
+    ['800', '3,208', '39', '12,832', '263,653', '4,407,792'],
+  ]}
+/>
+
+That is 7 times fewer steps at V = 50 and 16 times fewer at V = 800.
+
+## Min-cost flow vs the alternatives
+
+<DataTable
+  columns={['Approach', { label: 'Time', kind: 'mono' }, 'Costs', 'Best for']}
+  highlight={0}
+  rows={[
+    ['Successive shortest paths, Dijkstra', 'O(V E + F (V + E) log V)', 'yes', 'most networks with costs'],
+    ['Successive shortest paths, Bellman-Ford', 'O(F V E)', 'yes', 'small networks, short code'],
+    ['Cycle cancelling', 'O(V E^2 C U)', 'yes, and negative cycles', 'improving a flow that is already there'],
+    ['Hungarian algorithm', 'O(n^3)', 'yes', 'an n x n matrix, one column per row'],
+    ['Dinic', 'O(V^2 E)', 'ignored', 'a maximum flow without costs'],
+    ['Dijkstra alone', 'O((V + E) log V)', 'yes', 'one unit along one path'],
+  ]}
+/>
+
+C is the largest absolute cost and U the largest capacity.
+
+**Cycle cancelling** works from the other end. It starts with any maximum flow and pushes around negative cycles until none is left. The tests use it to check the results, because it shares no step with the method here.
+
+**Against Dinic.** Dinic pushes along many paths per search, but it picks them by the number of edges. If there are no costs, or all maximum flows cost the same, use Dinic.
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'Solves transport, assignment and disjoint-path problems with one piece of code.',
+    'One run gives the cheapest cost of every amount, not only of the maximum.',
+    'Negative costs are allowed, so profits can be maximised as well.',
+    'The last potentials prove that the flow is a cheapest one.',
+  ]}
+  cons={[
+    'The time depends on the size of the flow, and with bad luck on all of it.',
+    'One path per search: much slower than Dinic when costs do not matter.',
+    'An input with a negative cycle is refused, although a cheapest flow exists.',
+    'Needs integers: with rounded sums a reduced cost can fall below 0.',
+  ]}
+/>
+
+## Applications
+
+- **Transport.** From factories to shops, with a limit and a price on every route.
+- **Assignment.** Workers to jobs, students to projects, or taxis to passengers, also when one side can take several of the other.
+- **Scheduling.** Jobs to machines and time slots, where a late slot costs more.
+- **Edge-disjoint paths of least total length.** Capacity 1 and cost 1 on every edge, and as many units as paths.
+- **Largest profit.** An edge that earns p gets the cost -p. Stop before the first round whose unit costs more than 0: from there on every unit loses money.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Giving the backward entry the cost `+c`.** It must be `-c`, or a unit that is taken back is paid twice.
+- **Running plain Dijkstra on the residual network.** After the first push it contains negative costs, even if the input has none.
+- **Raising only the settled vertices.** When the search stops at the sink, all the others rise by `d[sink]`.
+- **Sharing one entry between two edges.** Parallel edges differ in cost, and the backward entry of u&rarr;v is not the edge v&rarr;u. Every edge needs a pair of its own.
+- **Taking `d[sink]` as the price.** It belongs to the reduced costs. The price of a unit is `h[sink] - h[source]` after the potentials are raised.
+- **Adding an undirected edge with a negative cost.** As two opposite edges it is a negative cycle.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Is the cheapest flow always a maximum flow?">
+    No. Without a fixed amount the cheapest flow is often no flow at all. Here the amount comes first: the maximum, or the number of units you ask for. Among the flows of that size the result is the cheapest.
+  </FaqItem>
+  <FaqItem question="Why is a negative cycle refused, when negative costs are allowed?">
+    With such a cycle the empty flow is no longer the cheapest flow of size 0: sending units round the cycle earns money. The method starts from the empty flow and only adds paths from the source to the sink, so it never fills the cycle. It is refused wherever it is, also where the source cannot reach it.
+  </FaqItem>
+  <FaqItem question="Can I use Dinic first and lower the cost afterwards?">
+    Yes, that is cycle cancelling: find any maximum flow, then push around negative cycles of the residual network until there are none.
+  </FaqItem>
+  <FaqItem question="Do I need potentials when no cost is negative?">
+    Yes. The first round could do without them, and they all start at 0. But the first push opens backward entries with negative costs, and from then on they are needed.
+  </FaqItem>
+  <FaqItem question="How do I get the largest profit instead of the lowest cost?">
+    Turn every profit p into the cost -p. If the amount is fixed, that is all. If it is free, add up the rounds only as long as a unit costs less than 0. Check that no cycle of edges becomes negative; in a network without cycles, such as an assignment, none can.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+<PracticeProblems
+  problems={[
+    { name: 'Minimum Cost Maximum Flow', site: 'Kattis mincostmaxflow', url: 'https://open.kattis.com/problems/mincostmaxflow', idea: 'The algorithm itself: up to 250 vertices and 5000 edges, print the flow and its cost.' },
+    { name: 'Parcel Delivery', site: 'CSES 2121', url: 'https://cses.fi/problemset/task/2121', idea: 'The amount is given: stop after k parcels, and print -1 when the sink is out of reach before that.' },
+    { name: 'Distinct Routes II', site: 'CSES 2130', url: 'https://cses.fi/problemset/task/2130', idea: 'Every teleporter gets capacity 1 and cost 1. Send k units, then follow the edges that carry flow to print the k routes.' },
+    { name: 'MinCostFlow', site: 'AtCoder Library Practice Contest E', url: 'https://atcoder.jp/contests/practice2/tasks/practice2_e', idea: 'Rows on one side, columns on the other, K units for each. A cell is an edge that earns its number, so its cost is negative. Stop when another unit would earn nothing.' },
+    { name: 'Dream Team', site: 'AtCoder ABC 247 G', url: 'https://atcoder.jp/contests/abc247/tasks/abc247_g', idea: 'Universities on one side, fields on the other, every contestant an edge. The best team of each size is asked, and the rounds of one run give them all.' },
+  ]}
+/>

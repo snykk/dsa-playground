@@ -1,0 +1,112 @@
+/* ChoiceTreeView organism: the tree of choices of a choose, explore, undo search, and its results. */
+.ct-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.ct-scroll {
+  overflow-x: auto;
+}
+.ct-scroll .ct-tree {
+  display: block;
+  margin: 0 auto;
+  max-height: none;
+}
+
+/* Edges: a finished branch, the current path (thick), the choice being undone (dashed, in the
+   colour of the step), a branch that was not entered (faint, dotted). */
+.ct-tree .ct-edge {
+  stroke: var(--axis);
+  stroke-width: 2;
+}
+.ct-tree .ct-edge.path {
+  stroke: var(--role);
+  stroke-width: 4;
+}
+.ct-tree .ct-edge.undo {
+  stroke: var(--role);
+  stroke-width: 3;
+  stroke-dasharray: 5 4;
+}
+.ct-tree .ct-edge.skip,
+.ct-tree .ct-edge.cut {
+  stroke: var(--viz-neutral);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+/* A branch that was not entered: an empty dashed ring, its label readable but faded. */
+.ct-tree .ct-node.out .node circle {
+  fill: var(--viz-surface);
+  stroke: var(--viz-neutral);
+  stroke-width: 2;
+  animation: none;
+}
+.ct-tree .ct-node.out .node.role-bad circle {
+  stroke: var(--role);
+}
+.ct-tree .ct-node.out .node text {
+  fill: var(--viz-text-faded);
+  font-weight: 600;
+}
+.ct-tree .ct-node.out .node.role-bad text {
+  fill: var(--role-text);
+  font-weight: 700;
+}
+.ct-tree .node.role-good text.node-badge {
+  fill: var(--role-text);
+}
+
+/* The results: one slot each, all of them there from the first step. */
+.ct-results-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.ct-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ct-slot {
+  position: relative;
+  margin: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: 12px/1.5 var(--font-mono);
+}
+.ct-slot.open {
+  border-style: dashed;
+  background: transparent;
+}
+.ct-slot.open .ct-slot-text {
+  visibility: hidden;
+}
+.ct-slot.fresh {
+  background: var(--role);
+  border-color: var(--role);
+  color: var(--viz-ink-on-fill);
+  font-weight: 700;
+}
+.ct-slot-glyph {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 10px var(--font-sans);
+  background: var(--viz-surface);
+  border: 1.5px solid var(--role);
+  color: var(--role-text);
+}

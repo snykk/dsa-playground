@@ -112,7 +112,7 @@ Use it when:
 Do not use it when:
 
 - the problem is plain bipartite matching and nothing else: Hopcroft-Karp has the same O(E sqrt(V)) bound and works on the bipartite graph directly, without a flow network;
-- the edges have costs and you want the cheapest maximum flow: that is min-cost flow;
+- the edges have costs and you want the cheapest maximum flow: that is [min-cost max-flow](../Min_Cost_Max_Flow/);
 - the graph is small and you want the shortest code: Edmonds-Karp is shorter.
 
 ## Dinic vs. Alternatives

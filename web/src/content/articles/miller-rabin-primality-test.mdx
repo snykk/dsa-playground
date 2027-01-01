@@ -19,7 +19,7 @@ facts:
     hint: 64-bit products fail above about 3.04e9
     tone: warn
 properties:
-  - { label: Deterministic (fixed bases, n < 2^64), value: true }
+  - { label: 'Deterministic (fixed bases, n < 2^64)', value: true }
   - { label: Never rejects a prime, value: true }
   - { label: Finds a factor, value: false }
 prerequisites:
@@ -29,6 +29,7 @@ related:
   - Algorithms/Mathematical_Algorithms/Number_Theory/Sieve_of_Eratosthenes
   - Algorithms/Mathematical_Algorithms/Number_Theory/Euclidean_Algorithm
   - Algorithms/Mathematical_Algorithms/Number_Theory/Chinese_Remainder_Theorem
+  - Algorithms/Mathematical_Algorithms/Number_Theory/Pollards_Rho
 ---
 
 ## Definition
@@ -179,7 +180,7 @@ Beyond the bound the twelve primes are no longer enough: `399165290221 * 7983305
 ## Applications
 
 - **Prime generation.** Pick random odd numbers and keep the first that passes, as in cryptographic key generation.
-- **Competitive programming.** Testing one 64-bit number for primality, and a quick check to run before trying to factor a number (for example with Pollard's rho).
+- **Competitive programming.** Testing one 64-bit number for primality, and the check that Pollard's rho, the next topic, runs before every search for a factor: on a prime it would never end.
 - **Number theory tools.** Choosing prime moduli for hashing or for the Chinese Remainder Theorem.
 
 ## Common mistakes

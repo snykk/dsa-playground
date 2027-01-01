@@ -1,0 +1,6 @@
+/* NextPermutationView organism: the array as bars, and the orders visited. */
+.np-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}

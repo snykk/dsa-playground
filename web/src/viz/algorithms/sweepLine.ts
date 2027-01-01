@@ -41,7 +41,7 @@ export const SWEEP_LIMITS = { maxSegments: 8, maxRectangles: 6 };
 /* ---------- input ---------- */
 
 /** Pairs of points: "(0,0) (8,4); (0,3) (3,2)", or all the points in a row, paired in order. */
-function readPairs(text: string, what: string, example: string): Array<[XY, XY]> {
+export function readPairs(text: string, what: string, example: string): Array<[XY, XY]> {
   const body = text.trim();
   if (!body) throw new InputError(`Enter the ${what} as pairs of points, for example "${example}".`);
   const parts = body.includes(';') || body.includes('\n') ? body.split(/[;\n]/).map((t) => t.trim()).filter(Boolean) : [body];

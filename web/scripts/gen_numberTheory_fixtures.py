@@ -2,8 +2,8 @@
 
 The web visualizer re-implements the number theory topics in TypeScript
 (web/src/viz/algorithms/euclideanAlgorithm.ts, modularArithmetic.ts, modularExponentiation.ts,
-millerRabin.ts with randomizedDraws.ts, chineseRemainder.ts, sieveOfEratosthenes.ts and
-eulersTotient.ts). These fixtures pin each port to its reference in
+millerRabin.ts with randomizedDraws.ts, chineseRemainder.ts, sieveOfEratosthenes.ts,
+eulersTotient.ts and pollardsRho.ts). These fixtures pin each port to its reference in
 Algorithms/Mathematical_Algorithms/Number_Theory:
 
 - euclid: every call of the recursive gcd, every iteration of gcd_iterative, lcm, and every
@@ -26,7 +26,12 @@ Algorithms/Mathematical_Algorithms/Number_Theory:
 - totientFactor: every candidate prime_factors tries, as (p, times it divided) (its _divide_out
   wrapped the same way), the factors, phi(n), and mod_inverse_euler(a, n) for a few a, or
   "ValueError". The two totient sections draw their inputs from their own random generator,
-  so the other sections stay as they were.
+  so the other sections stay as they were;
+- rho: pollards_rho(n) with a small batch (its rho_attempt called with that batch), for every
+  constant c the value of each _step, _multiply and _gcd in order and what the attempt returned,
+  then the factor, or "ValueError";
+- rhoFactor: every is_prime and _find_factor call of prime_factors(n) with its answer, and the
+  prime factors. The two rho sections have a random generator of their own too.
 
 The loop states come from sys.settrace (a line of the function, recorded each time it runs),
 the calls from wrappers installed as module globals; the topic code itself is not edited.
@@ -56,6 +61,7 @@ for folder in (
     "Chinese_Remainder_Theorem/Python",
     "Sieve_of_Eratosthenes/Python",
     "Eulers_Totient/Python",
+    "Pollards_Rho/Python",
 ):
     sys.path.insert(0, str(NT / folder))
 
@@ -65,6 +71,7 @@ import eulers_totient as totient_module  # noqa: E402
 import miller_rabin as mr_module  # noqa: E402
 import modular_arithmetic as ma_module  # noqa: E402
 import modular_exponentiation as me_module  # noqa: E402
+import pollards_rho as rho_module  # noqa: E402
 import sieve_of_eratosthenes as sieve_module  # noqa: E402
 
 OUT = ROOT / "web" / "src" / "viz" / "algorithms" / "__fixtures__" / "numberTheory.json"
@@ -510,6 +517,90 @@ def totient_factor_cases(count):
     return cases
 
 
+# ---------- Pollard's rho ----------
+
+RHO_RNG = random.Random(20270101)
+
+
+class RhoLog:
+    """Records the calls of pollards_rho's module-level helpers, and can fix the batch size."""
+
+    def __init__(self, names, batch=None):
+        self.names = names
+        self.batch = batch
+        self.log = []
+
+    def __enter__(self):
+        self.saved = {name: getattr(rho_module, name) for name in [*self.names, "rho_attempt"]}
+        for name, tag in self.names.items():
+            setattr(rho_module, name, self.recorded(self.saved[name], tag))
+        if self.batch is not None:
+            attempt = self.saved["rho_attempt"]
+
+            def small_batch(n, c):
+                start = len(self.log)
+                result = attempt(n, c, self.batch)
+                self.log[start:] = [{"c": c, "events": self.log[start:], "result": result}]
+                return result
+
+            rho_module.rho_attempt = small_batch
+        return self.log
+
+    def __exit__(self, *exc):
+        for name, func in self.saved.items():
+            setattr(rho_module, name, func)
+
+    def recorded(self, func, tag):
+        def wrapper(*args):
+            result = func(*args)
+            self.log.append([tag, result] if self.batch is not None else [args[0], result])
+            return result
+
+        return wrapper
+
+
+def rho_case(n, batch):
+    with RhoLog({"_step": "step", "_multiply": "mul", "_gcd": "gcd"}, batch) as attempts:
+        try:
+            result = rho_module.pollards_rho(n)
+        except ValueError:
+            result = "ValueError"
+    return {"n": n, "batch": batch, "attempts": attempts, "result": result}
+
+
+def rho_cases(count):
+    fixed = [
+        (8051, 4), (6683, 4), (12533, 4), (42319, 4), (10201, 4), (97, 4), (25, 4), (25, 1), (9, 8), (35, 3), (1681, 2),
+        (2, 4), (4, 4), (99998, 4), (1, 4), (0, 4), (-7, 4), (96721, 8), (83521, 5), (561, 4), (72049, 1), (94249, 7),
+    ]
+    cases = [rho_case(n, batch) for n, batch in fixed]
+    primes = [p for p in range(41, 316) if rho_module.is_prime(p)]
+    while len(cases) < count:
+        n = RHO_RNG.choice([RHO_RNG.choice(primes) * RHO_RNG.choice(primes), 2 * RHO_RNG.randint(4, 49999) + 1])
+        cases.append(rho_case(n, RHO_RNG.randint(1, 8)))
+    return cases
+
+
+def rho_factor_case(n):
+    with RhoLog({"is_prime": "", "_find_factor": ""}) as calls:
+        try:
+            result = rho_module.prime_factors(n)
+        except ValueError:
+            result = "ValueError"
+    return {"n": str(n), "calls": [[str(m), v if isinstance(v, bool) else str(v)] for m, v in calls], "result": result if isinstance(result, str) else [str(f) for f in result]}
+
+
+def rho_factor_cases(count):
+    fixed = [
+        2**64 - 1, 2**64 - 59, 2**63, 4294967291 * 4294967279, 1234567890, 101**4, 56052361, 1, 0, -5, 2, 37, 41, 1681, 41**11,
+        614889782588491410, 360360, 3825123056546413051, 4294967291**2, 10403, 25, 999983,
+    ]
+    cases = [rho_factor_case(n) for n in fixed]
+    while len(cases) < count:
+        cases.append(rho_factor_case(RHO_RNG.randint(2, 10 ** RHO_RNG.randint(4, 19))))
+    return cases
+
+
 def main():
     mr_random, mr_det = mr_cases(30)
     sections = {
@@ -523,10 +614,12 @@ def main():
         "sieve": sieve_cases(40),
         "totientSieve": totient_sieve_cases(30),
         "totientFactor": totient_factor_cases(50),
+        "rho": rho_cases(70),
+        "rhoFactor": rho_factor_cases(50),
     }
     header = {
         "generator": "web/scripts/gen_numberTheory_fixtures.py",
-        "reference": "Algorithms/Mathematical_Algorithms/Number_Theory (euclidean_algorithm.py, modular_arithmetic.py, modular_exponentiation.py, miller_rabin.py, chinese_remainder_theorem.py, sieve_of_eratosthenes.py, eulers_totient.py)",
+        "reference": "Algorithms/Mathematical_Algorithms/Number_Theory (euclidean_algorithm.py, modular_arithmetic.py, modular_exponentiation.py, miller_rabin.py, chinese_remainder_theorem.py, sieve_of_eratosthenes.py, eulers_totient.py, pollards_rho.py)",
     }
     parts = []
     for key, cases in sections.items():
