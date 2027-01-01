@@ -1,6 +1,6 @@
 # Algorithms
 
-Twelve areas that group the repository's algorithms by the problem they solve or the technique they use. Some answer one question each, such as sorting and searching, and others are paradigms, such as greedy, dynamic programming and divide and conquer, that you apply to many problems. In all, 101 topics, each with Python, C++ and Go code.
+Twelve areas that group the repository's algorithms by the problem they solve or the technique they use. Some answer one question each, such as sorting and searching, and others are paradigms, such as greedy, dynamic programming and divide and conquer, that you apply to many problems. In all, 107 topics, each with Python, C++ and Go code.
 
 ## Topics
 
@@ -11,11 +11,11 @@ Twelve areas that group the repository's algorithms by the problem they solve or
 | 3 | [Divide and Conquer Algorithms](Divide_and_Conquer/) | Split, solve, combine. Holds Strassen's matrix multiplication. Merge sort, quick sort and binary search live in Sorting and Searching. | 1 topic |
 | 4 | [Greedy Algorithms](Greedy/) | Make the best local choice and never revisit it. Activity selection, Huffman coding, fractional knapsack and job scheduling. | 4 topics |
 | 5 | [Dynamic Programming Algorithms](Dynamic_Programming/) | Solve each subproblem once. Basic, linear, 2D, interval and advanced DP, and three DP optimizations, namely the Convex Hull Trick, divide and conquer, and Knuth's. | 18 topics |
-| 6 | [Graph Algorithms](Graph_Algorithms/) | Traversal with BFS and DFS, shortest paths, minimum spanning trees, and advanced topics such as flow, matching, Eulerian paths and strongly connected components. | 19 topics |
+| 6 | [Graph Algorithms](Graph_Algorithms/) | Traversal with BFS and DFS, shortest paths, minimum spanning trees, and advanced topics such as flow, matching, assignment, Eulerian paths and strongly connected components. | 22 topics |
 | 7 | [String Algorithms](String_Algorithms/) | Pattern matching with naive, Rabin-Karp, KMP and Boyer-Moore, then Z, string hashing, Aho-Corasick, suffix arrays and palindromes. | 10 topics |
-| 8 | [Mathematical Algorithms](Mathematical_Algorithms/) | Number theory, such as gcd, sieves, modular power and Euler's totient, and advanced math, namely combinatorics, matrix exponentiation, Gaussian elimination, the FFT and the NTT. | 12 topics |
-| 9 | [Advanced Algorithms](Advanced_Algorithms/) | Backtracking (N-Queens, Sudoku, graph coloring, rat in a maze) and specialized techniques such as LCA, HLD, Mo's algorithm and decompositions. | 9 topics |
-| 10 | [Computational Geometry](Computational_Geometry/) | Points, lines, circles and polygons first, then convex hull, closest pair of points, rotating calipers and the sweep line. | 7 topics |
+| 8 | [Mathematical Algorithms](Mathematical_Algorithms/) | Number theory, such as gcd, sieves, modular power, Euler's totient and factoring with Pollard's rho, and advanced math, namely combinatorics, matrix exponentiation, Gaussian elimination, the FFT and the NTT. | 13 topics |
+| 9 | [Advanced Algorithms](Advanced_Algorithms/) | Backtracking (subsets and permutations, N-Queens, Sudoku, graph coloring, rat in a maze) and specialized techniques such as LCA, HLD, Mo's algorithm and decompositions. | 10 topics |
+| 10 | [Computational Geometry](Computational_Geometry/) | Points, lines, circles and polygons first, then convex hull, closest pair of points, rotating calipers, the sweep line and Bentley-Ottmann. | 8 topics |
 | 11 | [Randomized Algorithms](Randomized_Algorithms/) | Randomness for speed or for streams. Randomized quickselect and reservoir sampling. | 2 topics |
 | 12 | [Coding Theory](Coding_Theory/) | Codes that detect or repair damaged data. The Hamming code and the cyclic redundancy check, then arithmetic in the Galois field GF(2^8) and the Reed-Solomon codes built on it. | 4 topics |
 

@@ -8,7 +8,7 @@ Read them in this order.
 
 | # | Section | What it adds | Level |
 |---|---------|--------------|-------|
-| 1 | [Number Theory Algorithms](Number_Theory/) | Euclid, modular arithmetic and exponentiation, the Chinese Remainder Theorem, the sieve, Euler's totient, Miller-Rabin and Pollard's rho. | 7 topics |
+| 1 | [Number Theory Algorithms](Number_Theory/) | Euclid, modular arithmetic and exponentiation, the Chinese Remainder Theorem, the sieve, Euler's totient, Miller-Rabin and Pollard's rho. | 8 topics |
 | 2 | [Advanced Mathematical Algorithms](Advanced_Math/) | Combinatorics, matrix exponentiation for recurrences, Gaussian elimination for linear systems, and the Fast Fourier and Number Theoretic Transforms for polynomial products. | 5 topics |
 
 The two meet in modular exponentiation. Square and multiply for numbers is the template for matrix exponentiation, which squares matrices in the same way. The modular inverse of Number Theory is what combinatorics, Gaussian elimination and the NTT need to work modulo a prime.

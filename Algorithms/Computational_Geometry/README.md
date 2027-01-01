@@ -9,7 +9,7 @@ Read them in this order.
 | # | Section | What it covers | Level |
 |---|---------|----------------|-------|
 | 1 | [Basic Geometry](Basic_Geometry/) | The primitives. Distance, cross product, orientation, angles, containment, segment intersection, and a polygon's area and point-in-polygon test, with exact tests and no epsilon. | 3 topics |
-| 2 | [Advanced Geometry](Advanced_Geometry/) | Algorithms on point sets and segments. Convex hull, rotating calipers for diameter and width, the closest pair, and a sweep line for segment intersection and a union of rectangles. | 4 topics |
+| 2 | [Advanced Geometry](Advanced_Geometry/) | Algorithms on point sets and segments. Convex hull, rotating calipers for diameter and width, the closest pair, a sweep line for segment intersection and a union of rectangles, and Bentley-Ottmann for every intersection of n segments. | 5 topics |
 
 One rule runs through both: comparisons are exact. The code tests signs and equalities directly and uses no epsilon. With integer coordinates this is exact in Python. In C++ and Go, the first five topics compute in `double` and are exact while the products stay below 2^53; Polygon Area and Point in Polygon and Sweep Line compute in 64-bit integers, with coordinates up to 10^9. Bentley-Ottmann keeps crossing points as fractions and compares in 128 bits, with coordinates up to 10^6.
 
