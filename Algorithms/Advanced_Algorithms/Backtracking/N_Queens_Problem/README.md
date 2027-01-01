@@ -94,6 +94,7 @@ At depth k the queens use k different columns, so there are at most n!/(n-k)! pa
 
 ## Related
 
+- [Subsets and Permutations](../Subsets_and_Permutations/README.md)
 - [Sudoku Solver](../Sudoku_Solver/README.md)
 - [Graph Coloring](../Graph_Coloring/README.md)
 - [Rat in a Maze](../Rat_in_a_Maze/README.md)

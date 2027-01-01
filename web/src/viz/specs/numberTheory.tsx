@@ -16,11 +16,23 @@ import {
   type TotientSieveInput,
   type TotientSieveState,
 } from '../algorithms/eulersTotient';
+import {
+  parseRho,
+  parseRhoFactor,
+  RHO_CODE,
+  RHO_FACTOR_CODE,
+  rhoFactorTrace,
+  rhoTrace,
+  type FactorTreeState,
+  type RhoInput,
+  type RhoState,
+} from '../algorithms/pollardsRho';
 import type { VizSpec } from '../core/types';
 import { CongruenceCombs, stabilizeCombs } from '../renderers/CongruenceCombs';
 import { EuclidTiling, stabilizeEuclid } from '../renderers/EuclidTiling';
 import { PowerLadder, stabilizePower } from '../renderers/PowerLadder';
 import { ResidueClock, stabilizeClock } from '../renderers/ResidueClock';
+import { FactorTreeView, RhoView, stabilizeFactorTree, stabilizeRho } from '../renderers/RhoView';
 import { SieveGrid, stabilizeSieve } from '../renderers/SieveGrid';
 import { TotientFactorView, TotientSieveGrid } from '../renderers/TotientView';
 import { stabilizeWitness, WitnessChains } from '../renderers/WitnessChains';
@@ -370,4 +382,71 @@ export const totientFactorSpec: VizSpec<TotientFactorInput, TotientFactorState> 
     { role: 'bad', label: `ValueError: n < 1, or no inverse (${SYM.cross})` },
   ],
   complexity: { time: 'O(sqrt n) candidates; O(log n) more for an inverse', space: 'O(log n) for the factors' },
+};
+
+/* ---------- Pollard's rho ---------- */
+
+function randomRho(): string {
+  const primes = [41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313];
+  return `${pick(primes) * pick(primes)}; batch ${pick([2, 4, 4, 4, 8])}`;
+}
+
+export const pollardsRhoSpec: VizSpec<RhoInput, RhoState> = {
+  id: 'pollards-rho',
+  title: "Pollard's rho: one factor",
+  inputKind: 'rho',
+  inputLabel: 'n and batch',
+  inputHelp:
+    'A composite n up to 99999, then optionally "batch 4": how many differences share one gcd (1 to 8 here, 128 in the code). ' +
+    'An even n, a prime, and an n below 2 show what the code answers without a search. Rounds of more than 4 comparisons are shown one batch at a time.',
+  examples: [
+    { label: '8051 = 83 ' + SYM.times + ' 97', value: '8051; batch 4' },
+    { label: 'The batch hides the factor: 6683', value: '6683; batch 4' },
+    { label: 'c = 1 fails: 12533', value: '12533; batch 4' },
+    { label: 'A long tail and loop: 42319', value: '42319; batch 4' },
+    { label: 'Square of a prime: 10201', value: '10201; batch 4' },
+    { label: 'A prime: refused', value: '97; batch 4' },
+  ],
+  randomInput: randomRho,
+  parse: parseRho,
+  trace: (input) => stabilizeRho(rhoTrace(input).frames),
+  render: (state) => <RhoView state={state} />,
+  pseudocode: RHO_CODE,
+  legend: [
+    { role: 'active', label: 'y, the moving value' },
+    { role: 'compare', label: 'the saved value; a difference that shares a factor with n' },
+    { role: 'good', label: `hidden: y and saved are equal modulo p (${SYM.check}); the factor` },
+    { role: 'bad', label: `the gcd is n: this batch, or this c, does not help (${SYM.cross})` },
+    { role: 'idle', label: 'dashed on the rho: not reached yet' },
+  ],
+  complexity: { time: 'about sqrt(p) steps expected, p the smallest prime factor', space: 'O(1)' },
+};
+
+export const pollardsRhoFactorSpec: VizSpec<{ n: bigint }, FactorTreeState> = {
+  id: 'pollards-rho-factorize',
+  title: 'Full factorization',
+  inputKind: 'rho-factorize',
+  inputLabel: 'n',
+  inputHelp: 'One number n, from 1 to 2^64 - 1 = 18446744073709551615 (0 or a negative n shows the ValueError). Each split uses the real batch of 128.',
+  examples: [
+    { label: '2^64 - 1: seven primes', value: '18446744073709551615' },
+    { label: 'Two 32-bit primes', value: '18446743979220271189' },
+    { label: 'Small primes first: 1234567890', value: '1234567890' },
+    { label: 'Fourth power of a prime', value: '104060401' },
+    { label: 'Carmichael number 56052361', value: '56052361' },
+    { label: 'n = 1: no factor', value: '1' },
+  ],
+  randomInput: () => String(pick([rint(1000, 999999), rint(1000, 99999) * rint(1000, 99999), rint(1e6, 1e9) * rint(2, 999)])),
+  parse: parseRhoFactor,
+  trace: (input) => stabilizeFactorTree(rhoFactorTrace(input).frames),
+  render: (state) => <FactorTreeView state={state} />,
+  pseudocode: RHO_FACTOR_CODE,
+  legend: [
+    { role: 'active', label: 'the number being tested' },
+    { role: 'compare', label: 'waiting on the stack; the top one is next' },
+    { role: 'done', label: 'a prime factor' },
+    { role: 'good', label: `the finished factorization (${SYM.check})` },
+    { role: 'bad', label: `ValueError: n < 1 (${SYM.cross})` },
+  ],
+  complexity: { time: 'about n^(1/4) steps at worst, for two primes of equal size', space: 'O(log n) for the factors' },
 };

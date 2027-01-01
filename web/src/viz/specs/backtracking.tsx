@@ -1,11 +1,15 @@
 import { countSteps } from '../algorithms/backtracking';
 import { COLORING_CODE, coloringTrace, parseColoring, type ColoringInput } from '../algorithms/graphColoring';
 import { QUEENS_CODE, parseQueens, queensTrace, type QueensInput } from '../algorithms/nQueens';
+import { NEXT_CODE, nextPermutationTrace, parseNextPermutation, type NextInput } from '../algorithms/nextPermutation';
 import { MAZE_CODE, formatMaze, mazeTrace, parseMaze, type MazeInput } from '../algorithms/ratInMaze';
+import { PERMUTATIONS_CODE, SUBSETS_CODE, parsePermutations, parseSubsets, searchTrace, type SearchInput } from '../algorithms/subsetsAndPermutations';
 import { SUDOKU_CODE, formatSudoku, parseSudoku, sudokuTrace, type SudokuInput } from '../algorithms/sudoku';
-import type { VizSpec } from '../core/types';
+import { randomInts, type VizSpec } from '../core/types';
 import { BoardView, stabilizeBoard, type BoardState } from '../renderers/BoardView';
+import { ChoiceTreeView, type ChoiceTreeState } from '../renderers/ChoiceTreeView';
 import { GraphView, type GraphState } from '../renderers/GraphView';
+import { NextPermutationView, type NextPermutationState } from '../renderers/NextPermutationView';
 import { SYM } from '../ui/symbols';
 
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
@@ -23,6 +27,113 @@ function valid<I>(make: () => string, parse: (text: string) => I, fallback: stri
   }
   return fallback;
 }
+
+/* ---------- Subsets, combinations and permutations ---------- */
+
+/** Distinct elements 1..n most of the time, so the tree reads at a glance; else small values that repeat. */
+const elements = (n: number, repeat: boolean) => (repeat ? randomInts(n, 1, 3) : Array.from({ length: n }, (_, i) => i + 1)).join(' ');
+
+function randomSubsets(): string {
+  const kind = pick(['all', 'unique', 'k', 'k'] as const);
+  const n = rint(3, 5);
+  return kind === 'all' ? elements(n, false) : kind === 'unique' ? `${elements(n, true)}; unique` : `${elements(n, false)}; k ${rint(1, n)}`;
+}
+
+export const subsetsSpec: VizSpec<SearchInput, ChoiceTreeState> = {
+  id: 'subsets-and-combinations',
+  title: 'Subsets and Combinations',
+  inputKind: 'subsets',
+  inputLabel: 'Elements',
+  inputHelp:
+    'Up to 6 whole numbers from -9 to 99. On their own they run subsets; add "; unique" for unique_subsets or "; k 2" for combinations of size 2. ' +
+    'A search of more than 120 steps, or a tree of more than 17 leaves, is refused.',
+  examples: [
+    { label: 'Subsets of 1, 2, 3', value: '1 2 3' },
+    { label: 'Unique subsets of 1, 2, 2', value: '1 2 2; unique' },
+    { label: 'The same, not unique', value: '1 2 2' },
+    { label: 'Combinations: 2 of 4', value: '1 2 3 4; k 2' },
+    { label: 'Combinations: 4 of 5, many cuts', value: '1 2 3 4 5; k 4' },
+    { label: 'Subsets of 5 elements', value: '1 2 3 4 5' },
+  ],
+  randomInput: () => valid(randomSubsets, parseSubsets, '1 2 3 4'),
+  parse: parseSubsets,
+  trace: (input) => searchTrace(input).frames,
+  render: (state) => <ChoiceTreeView state={state} />,
+  pseudocode: SUBSETS_CODE,
+  legend: [
+    { role: 'active', label: 'current node, or the element chosen; a dashed edge: the choice just undone' },
+    { role: 'compare', label: 'rest of the path' },
+    { role: 'good', label: `result being saved (${SYM.check})` },
+    { role: 'done', label: 'explored, a result' },
+    { role: 'idle', label: 'explored, not a result' },
+    { role: 'bad', label: `branch skipped or cut (${SYM.cross}), then a dashed ring` },
+    { role: 'muted', label: 'element left of start: out of reach' },
+  ],
+  complexity: { time: 'O(n * 2^n) for subsets, O(k * C(n, k)) for combinations', space: 'O(n) for the path and the recursion, plus the results' },
+};
+
+function randomPermutations(): string {
+  return Math.random() < 0.4 ? elements(rint(2, 3), false) : `${elements(rint(3, 5), true)}; unique`;
+}
+
+export const permutationsSpec: VizSpec<SearchInput, ChoiceTreeState> = {
+  id: 'permutations',
+  title: 'Permutations',
+  inputKind: 'permutations',
+  inputLabel: 'Elements',
+  inputHelp:
+    'Whole numbers from -9 to 99. On their own they run permutations (up to 3 elements); add "; unique" for unique_permutations (up to 6, if enough of them repeat). ' +
+    'A search of more than 120 steps, or a tree of more than 17 leaves, is refused.',
+  examples: [
+    { label: 'Permutations of 1, 2, 3', value: '1 2 3' },
+    { label: 'Unique permutations of 1, 1, 2', value: '1 1 2; unique' },
+    { label: 'The same, not unique', value: '1 1 2' },
+    { label: 'Two pairs: 1, 1, 2, 2', value: '1 1 2 2; unique' },
+    { label: 'Unique permutations of 1, 1, 2, 3', value: '1 1 2 3; unique' },
+  ],
+  randomInput: () => valid(randomPermutations, parsePermutations, '1 2 3'),
+  parse: parsePermutations,
+  trace: (input) => searchTrace(input).frames,
+  render: (state) => <ChoiceTreeView state={state} />,
+  pseudocode: PERMUTATIONS_CODE,
+  legend: [
+    { role: 'active', label: 'current node, or the element chosen; a dashed edge: the choice just undone' },
+    { role: 'compare', label: 'rest of the path' },
+    { role: 'good', label: `permutation being saved (${SYM.check})` },
+    { role: 'done', label: 'explored, a permutation' },
+    { role: 'idle', label: 'explored, on the way to one' },
+    { role: 'bad', label: `branch skipped (${SYM.cross}), then a dashed ring` },
+  ],
+  complexity: { time: 'O(n * n!): about e * n! nodes, each scanning n elements', space: 'O(n) for the path, used and the recursion, plus the results' },
+};
+
+export const nextPermutationSpec: VizSpec<NextInput, NextPermutationState> = {
+  id: 'next-permutation',
+  title: 'Next Permutation',
+  inputKind: 'next-permutation',
+  inputLabel: 'List',
+  inputHelp:
+    'Up to 8 whole numbers from -9 to 99 for one call of next_permutation. Add "; cycle" to start from the sorted order and call until it comes back, up to 120 steps.',
+  examples: [
+    { label: 'One call (article)', value: '1 3 5 4 2' },
+    { label: 'Equal elements', value: '1 2 3 2 2 1' },
+    { label: 'The last order: False', value: '5 4 3 2 1' },
+    { label: 'Every order of 1, 2, 3', value: '1 2 3; cycle' },
+    { label: 'Every order of 1, 1, 2, 2', value: '1 1 2 2; cycle' },
+  ],
+  randomInput: () => valid(() => (Math.random() < 0.3 ? `${elements(rint(3, 4), Math.random() < 0.5)}; cycle` : randomInts(rint(4, 8), 1, 9).join(' ')), parseNextPermutation, '1 3 5 4 2'),
+  parse: parseNextPermutation,
+  trace: (input) => nextPermutationTrace(input).frames,
+  render: (state) => <NextPermutationView state={state} />,
+  pseudocode: NEXT_CODE,
+  legend: [
+    { role: 'active', label: 'pivot: the last element smaller than its right neighbour' },
+    { role: 'compare', label: 'elements being compared or swapped' },
+    { role: 'done', label: 'tail that never goes up (shaded)' },
+    { role: 'good', label: `order just reached (${SYM.check}), in a cycle` },
+  ],
+  complexity: { time: 'O(n) per call; about 1.54 swaps on average over all orders of different elements', space: 'O(1)' },
+};
 
 /* ---------- N-Queens ---------- */
 

@@ -1,0 +1,318 @@
+---
+topic: Algorithms/Advanced_Algorithms/Backtracking/Subsets_and_Permutations
+title: Subsets and Permutations
+lead: One short recursion lists every subset, every combination and every order of a list. Choose an element, explore everything that starts with it, undo the choice. Learn what changes between the three, how to list equal elements once without a set, and how to step to the next permutation in place.
+level: Intermediate
+updated: 2027-01-01
+facts:
+  - label: Subsets
+    value: 2^n
+    hint: one node of the search per subset
+  - label: Combinations
+    value: C(n, k)
+    hint: at most k + 1 nodes per result
+  - label: Permutations
+    value: n!
+    hint: about 2.72 * n! nodes
+    tone: warn
+  - label: Next permutation
+    value: O(n)
+    hint: in place; 1.54 swaps on average over all orders of different elements
+properties:
+  - { label: Results in a fixed order, value: true }
+  - { label: Handles equal elements, value: true }
+  - { label: 'Same results in Python, C++ and Go', value: true }
+  - { label: Changes the input (next_permutation only), value: true }
+prerequisites:
+  - Algorithms/Graph_Algorithms/Traversal/DFS
+  - Complexity_Analysis/Time_Complexity/Big_O_Notation
+related:
+  - Algorithms/Advanced_Algorithms/Backtracking/N_Queens_Problem
+  - Algorithms/Advanced_Algorithms/Backtracking/Rat_in_a_Maze
+  - Problem_Patterns/Bit_Manipulation
+  - Utilities/Optimization_Techniques/Bitmasking
+  - Algorithms/Mathematical_Algorithms/Advanced_Math/Combinatorics
+  - Problem_Patterns/Meet_in_the_Middle
+---
+
+## How it works
+
+Write down the subsets of 1, 2, 3 by hand. You start with nothing, take 1, then 1 and 2, then all three, go back, take 1 and 3, and so on. What you walk through is a **tree of choices**: a node is the path so far, and a child is the path with one more element. That tree is the whole algorithm. The code only visits it, depth first.
+
+<Steps>
+  <Step title="Choose">
+    Append one element to the path. Everything found from here on starts with this path.
+  </Step>
+  <Step title="Explore">
+    Call the search again for the longer path. When it returns, every result below this choice has been saved.
+  </Step>
+  <Step title="Undo">
+    Take the element off again, so that the next choice starts from the same state as this one did.
+  </Step>
+</Steps>
+
+Nothing is ever rejected here: there are no queens that attack each other and no walls. That makes it the plainest backtracking there is, and the other searches of this category add a check to the same three steps.
+
+Listing subsets and listing orders differ in one question, which elements a node may take next:
+
+<DataTable
+  columns={['Question', 'Subsets and combinations', 'Permutations']}
+  rows={[
+    ['**A node may take**', 'any element to the right of its last one', 'any element that is still unused'],
+    ['**What it has to know**', 'where to start next: one index, `start`', 'which elements are used: one mark per element'],
+    ['**Why**', '{1, 3} and {3, 1} are the same subset, so only one of them may be built', '[1, 3] and [3, 1] are different orders, so both must be'],
+    ['**What is a result**', 'every node (subsets), or the nodes of size k (combinations)', 'the nodes that hold all n elements'],
+    ['**What to undo**', 'the path', 'the path and the mark'],
+  ]}
+/>
+
+### A branch that cannot finish
+
+`combinations(items, k)` needs `k - len(path)` more elements at each node. If a branch starts so far right that fewer are left, no node below it can reach size k. The loop ends before such a start, so every node that is visited leads to a result.
+
+### Equal elements
+
+The plain searches tell elements apart by position, so 1, 2, 2 has the subset `[2]` twice. To list each result once, sort a copy first, so that equal elements are neighbours, and skip a choice that this node has already made:
+
+- **Subsets**: skip `items[i]` when `i > start` and it equals `items[i - 1]`.
+- **Permutations**: skip `items[i]` when it equals `items[i - 1]` and that neighbour is unused. Equal elements then enter the path from left to right only, which leaves one way to build each order.
+
+<Callout title="Once per node, not once per path">
+The rule forbids the same value twice among the children of one node. It does not forbid the same value twice on one path: `[2, 2]` is a subset of 1, 2, 2. That is why the test for subsets is `i > start` and not `i > 0`. The first element a node tries may be equal to the last one on the path, and it has to be let through.
+</Callout>
+
+### The next permutation
+
+The search stores every result. `next_permutation` stores none: it turns a list into the one that follows it in sorted order, in place.
+
+<Steps>
+  <Step title="Find the pivot">
+    From the right, find the last place where the list goes up. In `1 3 5 4 2` that is 3 before 5. The tail `5 4 2` never goes up, so it is the last order of its own elements, and the 3 in front of it has to grow.
+  </Step>
+  <Step title="Swap it with its partner">
+    From the right, the first element larger than the pivot is also the smallest larger one, because the tail never goes up. Here it is 4, and the swap gives `1 4 5 3 2`.
+  </Step>
+  <Step title="Reverse the tail">
+    The tail `5 3 2` still never goes up. Reversed it is the smallest order of its elements: `1 4 2 3 5`.
+  </Step>
+</Steps>
+
+If there is no pivot, the list was the last order. It is reversed, which sorts it, and the function returns False. From the sorted list, repeated calls go through exactly the results of `unique_permutations`, in the same order.
+
+## See it in action
+
+The first two tabs draw the tree of choices as the Python code grows it. The path is marked from the root, each undo is a step of its own, results appear below the tree as they are saved, and a skipped or cut branch gets a dashed ring and a reason. In **Subsets and Combinations**, compare **Unique subsets of 1, 2, 2** with **The same, not unique**. In **Permutations**, watch which equal element is skipped. **Next Permutation** shows the list as bars, where the tail that never goes up is easy to see.
+
+<ArticleViz ids={['subsets-and-combinations', 'permutations', 'next-permutation']} />
+
+## Worked example
+
+`unique_subsets([2, 1, 2])` works on the sorted copy `[1, 2, 2]`. One row per node of the tree, in the order the search visits them:
+
+<DataTable
+  columns={[{ label: 'Path', kind: 'mono' }, 'start', 'What the loop does']}
+  rows={[
+    ['[]', '0', 'chooses `items[0] = 1` and `items[1] = 2`; skips `items[2] = 2`, because 2 > 0 and `items[1]` is equal'],
+    ['[1]', '1', 'chooses `items[1] = 2`; skips `items[2] = 2`, because 2 > 1 and `items[1]` is equal'],
+    ['[1, 2]', '2', 'chooses `items[2] = 2`: it equals `items[1]` too, but i = start, so it is not skipped'],
+    ['[1, 2, 2]', '3', 'nothing is left'],
+    ['[2]', '2', 'chooses `items[2] = 2`'],
+    ['[2, 2]', '3', 'nothing is left'],
+  ]}
+/>
+
+Every node is saved, so the six paths are the six results. The plain `subsets` gives 2<sup>3</sup> = 8 on the same list, with `[2]` and `[1, 2]` twice.
+
+`unique_permutations([1, 1, 2])` visits 9 nodes for 3 results: `[1, 1, 2]`, `[1, 2, 1]` and `[2, 1, 1]`. It skips twice, each time the second 1 while the first is unused: once at the root and once below `[2]`. The plain search visits 16 nodes and finds each of the three orders twice.
+
+## Pseudocode
+
+```text
+search(start):                   # subsets, combinations
+    save a copy of path          # combinations: at size k, then return
+    for i in start .. n - 1:     # combinations: up to n - (k - len(path))
+        if i > start and items[i] == items[i - 1]: continue  # unique, sorted
+        path.append(items[i])    # choose
+        search(i + 1)            # explore
+        path.pop()               # undo
+
+search():                                          # permutations
+    if len(path) == n: save a copy of path; return
+    for i in 0 .. n - 1:
+        if used[i]: continue
+        # unique, on sorted items:
+        if i > 0 and items[i] == items[i - 1] and not used[i - 1]: continue
+        used[i] = True; path.append(items[i])      # choose
+        search()                                   # explore
+        path.pop(); used[i] = False                # undo both
+
+next_permutation(items):
+    pivot = the last i with items[i] < items[i + 1]
+    if there is none: reverse items; return False
+    partner = the last j with items[j] > items[pivot]
+    swap items[pivot] and items[partner]
+    reverse items[pivot + 1 ..]
+    return True
+```
+
+## Implementation
+
+Every language provides the same six functions, named in its own style:
+
+- **`subsets(items)`** and **`unique_subsets(items)`**: depth first by start index, so `[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]` for 1, 2, 3.
+- **`combinations(items, k)`**: lexicographic by position. `k = 0` gives one empty result, `k = n` gives one result, and `k > n` gives none.
+- **`permutations(items)`** and **`unique_permutations(items)`**: lexicographic by position, and by value for the unique version.
+- **`next_permutation(items)`**: returns whether there was a later order. After the last one the list is sorted again, as with `std::next_permutation` in C++.
+
+**The order is part of the contract.** "By position" means that `items[0]` comes before `items[1]` whatever their values are, which is the order of Python's `itertools`. The unique versions sort a copy, so their results are in lexicographic order of the values.
+
+**An empty list** has exactly one subset and one order, the empty one, so the result is `[[]]` and not `[]`.
+
+**Errors.** A negative k raises `ValueError` in Python, throws `std::invalid_argument` in C++, and returns an error wrapping `ErrNegativeSize` in Go.
+
+**The same answers.** The C++ and Go tests pin 54 cases computed by the Python code. Every language also checks each list of up to 5 elements over three values, and of 6 over two: Python against `itertools`, C++ against bitmasks and `std::next_permutation`, Go against bitmasks and sorted index lists.
+
+<TopicCode topic="Algorithms/Advanced_Algorithms/Backtracking/Subsets_and_Permutations" />
+
+## Complexity analysis
+
+<ComplexityTable
+  rows={[
+    { case: 'subsets', time: 'O(n * 2^n)', space: 'O(n)', when: '2^n nodes, one per result, and each result is copied.' },
+    { case: 'combinations', time: 'O(k * C(n, k))', space: 'O(k)', when: 'C(n + 1, k) nodes with the cut, at most k + 1 per result.' },
+    { case: 'permutations', time: 'O(n * n!)', space: 'O(n)', when: 'n!/0! + n!/1! + ... + n!/n! nodes, about e * n!, each looking at n marks.' },
+    { case: 'next_permutation, one call', time: 'O(n)', space: 'O(1)', when: 'Worst case: the last order, where the whole list is reversed.' },
+  ]}
+/>
+
+Space is for the path, the marks and the recursion. The stored results take far more: all subsets of n elements hold n * 2<sup>n - 1</sup> elements together.
+
+These node counts come from wrapping the recursive helpers of the Python code:
+
+<DataTable
+  columns={['Call', { label: 'Results', kind: 'num' }, { label: 'Nodes visited', kind: 'num' }, 'Without the rule']}
+  rows={[
+    ['subsets of 10 elements', '1,024', '1,024', 'there is no rule to drop'],
+    ['combinations, 5 of 20', '15,504', '20,349', '21,700 without the cut'],
+    ['combinations, 15 of 20', '15,504', '54,264', '1,042,380 without the cut'],
+    ['permutations of 3 elements', '6', '16', 'there is no rule to drop'],
+    ['permutations of 8 elements', '40,320', '109,601', 'there is no rule to drop'],
+    ['unique permutations of 1, 1, 2, 2', '6', '19', '65 in the plain search'],
+    ['unique permutations of 1, 1, 1, 2, 2, 3', '60', '189', '1,957 in the plain search'],
+  ]}
+/>
+
+The cut hardly matters for 5 of 20 and saves 19 nodes out of 20 for 15 of 20, where most branches run out of elements.
+
+**The next permutation is cheap on average.** Over all 40,320 orders of 8 different elements it makes 62,216 swaps, 1.543 per call, and about 3.08 comparisons per call. Both averages approach a constant as n grows, 1.5431 (the hyperbolic cosine of 1) and 3.0774 (1.5e - 1), so each step costs O(1) amortized. That needs different elements. A list of n - 1 ones and a single 2 has only n orders, and its full cycle takes 5.95 swaps per call for n = 20 and 20.99 for n = 80.
+
+### What is still practical
+
+<DataTable
+  columns={['Task', { label: 'Results', kind: 'num' }, 'Python', 'C++', 'Go']}
+  rows={[
+    ['subsets of 20, stored', '1,048,576', '0.9 s, 170 MB', '0.05 s, 100 MB', '0.1 s, 160 MB'],
+    ['subsets of 22, stored', '4,194,304', '4 s, 680 MB', 'not measured', 'not measured'],
+    ['subsets of 24, stored', '16,777,216', 'not measured', '1.6 s, up to 1.6 GB', '1.4 s, up to 2.3 GB'],
+    ['permutations of 10, stored', '3,628,800', '7 s, 550 MB', '0.3 s, 350 MB', '0.5 s, 620 MB'],
+    ['all orders of 12 with next_permutation', '479,001,600', 'not measured', '1.6 s, 1 MB', '3.2 s, 4 MB'],
+  ]}
+/>
+
+Measured on one busy laptop. Memory ends a stored list first: about 20 elements for the subsets, 9 or 10 for the permutations. Each element more doubles the subsets, and the eleventh element multiplies the permutations by 11.
+
+## Variants and comparisons
+
+<DataTable
+  columns={['Method', 'Lists', 'Order for 1, 2, and notes']}
+  highlight={0}
+  rows={[
+    ['Start index, recursive (this code)', 'subsets, combinations', '`[], [1], [1, 2], [2]`: every node is a result; can skip equal elements and end a branch early'],
+    ['Include or exclude each element', 'subsets', '`[1, 2], [1], [2], []`: results only at the leaves, 2 * 2^n - 1 nodes; natural when each element is a yes or no decision, as in knapsack'],
+    ['Loop over bitmasks', 'subsets', '`[], [1], [2], [1, 2]`: no recursion, one integer per subset; cannot cut a branch, and equal elements need extra work'],
+    ['Used marks, recursive (this code)', 'permutations', '`[1, 2], [2, 1]`: can end a branch as soon as a prefix fails'],
+    ['`next_permutation` (this code)', 'different orders', '`[1, 2], [2, 1]`: O(1) extra memory and no repeats; cannot cut a branch'],
+    ['`itertools` in Python', 'combinations, permutations', 'the same order as here, one result at a time; equal elements count as different'],
+  ]}
+/>
+
+**Recursion or bitmasks?** For every subset of up to about 20 different elements, with no way to rule any out, the loop over the masks is shorter: bit i of the mask says whether element i is in. The recursion wins as soon as a partial subset can tell you to stop, such as a sum that is already too large, because one cut removes the whole branch below it.
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'One template for five tasks; only the allowed choices and the save rule change.',
+    'A check after the choice turns it into a pruned search.',
+    'Equal elements are skipped before the branch is entered, with no set of results to compare against.',
+    'The working memory is one path, and next_permutation needs none.',
+  ]}
+  cons={[
+    'The output itself is exponential or worse: each permutation search is over at about 10 to 12 elements.',
+    'Storing the results runs out of memory before it runs out of time.',
+    'The duplicate rules need sorted input and are easy to get slightly wrong.',
+    'It repeats work when many paths lead to the same subproblem.',
+  ]}
+/>
+
+## Applications
+
+- **Small exact searches.** Split up to 20 weights into two groups as evenly as possible, or try every order of a few stops.
+- **Testing.** A brute force over every subset or order checks a faster solution on small inputs. Many tests in this repository work that way.
+- **Test cases.** Every pair of settings to try together is `combinations(settings, 2)`.
+- **The base of larger searches.** N-Queens chooses one column per row, each at most once: a permutation search with a check on the diagonals.
+
+### When not to enumerate
+
+- **You need the count only.** C(20, 15) is one formula, not 15,504 lists.
+- **Many paths meet in the same state.** A subset sum with small numbers or a shortest round trip has far fewer states than paths. Dynamic programming stores one answer per state.
+- **About 40 elements.** 2<sup>40</sup> is about 10<sup>12</sup> subsets. Meet in the middle lists the 2<sup>20</sup> subsets of each half and combines them.
+- **A greedy choice is provably right.** Then one path is enough.
+
+## Common mistakes
+
+<Callout tone="warning" title="Saving the path instead of a copy">
+`results.append(path)` saves the same list every time, and that list is empty when the search ends. In Python `subsets([1, 2])` then returns `[[], [], [], []]`: the right number of results, all wrong. Save `path[:]`. Go hides the mistake better, because `append` reuses the array behind a slice: without the copy, `Combinations([1 2 3 4], 3)` returns `[1 2 4]` twice and loses `[1 2 3]`. In C++ `push_back(path)` copies by itself.
+</Callout>
+
+- **`i > 0` instead of `i > start`.** On 1, 1, 2 the unique subsets lose `[1, 1]` and `[1, 1, 2]`.
+- **Skipping without sorting.** Equal elements that are not neighbours are not seen. On 2, 1, 2 the rule skips nothing and lists all 8 subsets, `[2]` twice, instead of 6.
+- **The opposite rule for permutations.** Skipping when the equal left neighbour is *used* gives the same results, but it walks into dead ends: eight equal elements take 2,781 nodes instead of 9.
+- **Undoing half of the choice.** A permutation step changes the path and the mark. Restore both.
+- **Passing `start + 1` instead of `i + 1`.** The search then takes an element again: the subsets of 1, 2, 3 would include `[2, 2]`.
+- **An unsigned `n - missing` in C++.** It wraps around when k > n. Write the bound as `i + missing <= n`.
+- **A partner equal to the pivot.** Swapping equal elements does not move the list on. The partner has to be strictly larger.
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why is the empty list a result?">
+    Choosing nothing is one way to choose, and there is one way to arrange nothing. So the subsets of an empty list are `[[]]`, one result, and 2<sup>0</sup> and 0! are both 1.
+  </FaqItem>
+  <FaqItem question="Could I collect the results in a set instead of skipping?">
+    It gives the right results, but only after building every repeat. For 1, 1, 1, 2, 2, 3 the plain search visits 1,957 nodes and builds 720 orders to keep 60; with the skip it visits 189 nodes and builds 60.
+  </FaqItem>
+  <FaqItem question="Is this backtracking if nothing is ever rejected?">
+    Yes. Backtracking is the choose, explore, undo walk over partial solutions. Most uses add a check that ends a branch early, and the cut in combinations is a small one: too few elements left.
+  </FaqItem>
+  <FaqItem question="When should I use next_permutation instead of the recursion?">
+    To visit all orders one at a time without storing them, or to step from one given order to the next. Use the recursion when a bad prefix can be dropped, because it then skips every order that starts with it.
+  </FaqItem>
+  <FaqItem question="Does the recursion get too deep?">
+    Not in practice. The depth is the length of the path, at most n, and the number of results stops you long before that. Only inputs with few results go deep, such as `combinations(items, len(items))`: in Python a path of about 1,000 elements raises `RecursionError`.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+From easy to harder.
+
+<PracticeProblems
+  problems={[
+    { name: 'Subsets', site: 'LeetCode 78', url: 'https://leetcode.com/problems/subsets/', idea: 'The plain search: every node of the tree is a subset.' },
+    { name: 'Creating Strings', site: 'CSES 1622', url: 'https://cses.fi/problemset/task/1622', idea: 'Every different order of up to 8 letters, sorted: unique permutations, or next_permutation from the sorted string.' },
+    { name: 'Apple Division', site: 'CSES 1623', url: 'https://cses.fi/problemset/task/1623', idea: 'Try every subset of up to 20 weights for one group, and keep only the best difference instead of the lists.' },
+    { name: 'Subsets II', site: 'LeetCode 90', url: 'https://leetcode.com/problems/subsets-ii/', idea: 'Equal elements: sort, then skip a value that this node has already tried.' },
+    { name: 'Next Permutation', site: 'LeetCode 31', url: 'https://leetcode.com/problems/next-permutation/', idea: 'Pivot, partner, reverse, in place and with constant extra memory.' },
+  ]}
+/>

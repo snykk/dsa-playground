@@ -160,6 +160,7 @@ A greedy choice needs a proof; when it fails, DP is the usual fallback.
 ### Backtracking
 
 - [Rat in a Maze](Algorithms/Advanced_Algorithms/Backtracking/Rat_in_a_Maze/) (Beginner)
+- [Subsets and Permutations](Algorithms/Advanced_Algorithms/Backtracking/Subsets_and_Permutations/) (Intermediate)
 - [N-Queens Problem](Algorithms/Advanced_Algorithms/Backtracking/N_Queens_Problem/) (Intermediate)
 - [Graph Coloring](Algorithms/Advanced_Algorithms/Backtracking/Graph_Coloring/) (Intermediate)
 - [Sudoku Solver](Algorithms/Advanced_Algorithms/Backtracking/Sudoku_Solver/) (Intermediate)
@@ -298,7 +299,7 @@ Array side first (square root, Mo), then the tree side (lowest common ancestor, 
 
 ### Number theory and matrices
 
-CRT builds on extended Euclid, Euler's totient on the sieve, Miller-Rabin on modular exponentiation, combinatorics takes its one modular inverse from Euler's theorem, matrix exponentiation reuses square and multiply, and Gaussian elimination divides modulo a prime with the same inverse.
+CRT builds on extended Euclid, Euler's totient on the sieve, Miller-Rabin on modular exponentiation, Pollard's rho on gcds and Miller-Rabin, combinatorics takes its one modular inverse from Euler's theorem, matrix exponentiation reuses square and multiply, and Gaussian elimination divides modulo a prime with the same inverse.
 
 - [Euclidean Algorithm](Algorithms/Mathematical_Algorithms/Number_Theory/Euclidean_Algorithm/) (Beginner)
 - [Modular Arithmetic](Algorithms/Mathematical_Algorithms/Number_Theory/Modular_Arithmetic/) (Beginner)
@@ -307,6 +308,7 @@ CRT builds on extended Euclid, Euler's totient on the sieve, Miller-Rabin on mod
 - [Sieve of Eratosthenes](Algorithms/Mathematical_Algorithms/Number_Theory/Sieve_of_Eratosthenes/) (Beginner)
 - [Euler's Totient](Algorithms/Mathematical_Algorithms/Number_Theory/Eulers_Totient/) (Intermediate)
 - [Miller-Rabin Primality Test](Algorithms/Mathematical_Algorithms/Number_Theory/Miller_Rabin_Primality_Test/) (Advanced)
+- [Pollard's Rho](Algorithms/Mathematical_Algorithms/Number_Theory/Pollards_Rho/) (Advanced)
 - [Combinatorics](Algorithms/Mathematical_Algorithms/Advanced_Math/Combinatorics/) (Intermediate)
 - [Matrix Exponentiation](Algorithms/Mathematical_Algorithms/Advanced_Math/Matrix_Exponentiation/) (Intermediate)
 - [Gaussian Elimination](Algorithms/Mathematical_Algorithms/Advanced_Math/Gaussian_Elimination/) (Intermediate)

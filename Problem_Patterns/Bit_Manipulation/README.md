@@ -112,5 +112,6 @@ Use it for flags and small sets that fit in a word, XOR cancellation tricks, par
 ## Related
 
 - [Bitmasking](../../Utilities/Optimization_Techniques/Bitmasking/)
+- [Subsets and Permutations](../../Algorithms/Advanced_Algorithms/Backtracking/Subsets_and_Permutations/)
 - [Inclusion-Exclusion Principle](../Inclusion_Exclusion_Principle/)
 - [Fenwick Tree](../../Data_Structures/Non_Linear/Trees/Fenwick_Tree/)

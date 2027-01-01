@@ -2,7 +2,7 @@
 category: Algorithms/Mathematical_Algorithms
 title: Mathematical Algorithms
 lead: Mathematical algorithms compute with exact integers and structured numbers. Number Theory covers divisors, remainders, powers, primes and Euler's totient. Advanced Math covers binomial coefficients, matrix powers, linear systems, and polynomial products by the Fast Fourier and Number Theoretic Transforms.
-updated: 2026-11-13
+updated: 2027-01-01
 facts:
   - label: gcd
     value: O(log min(a, b))
@@ -18,7 +18,7 @@ facts:
     hint: Fast Fourier Transform, with rounding
 contents:
   - folder: Number_Theory
-    note: Euclid, modular arithmetic and exponentiation, the Chinese Remainder Theorem, the sieve, Euler's totient and Miller-Rabin.
+    note: Euclid, modular arithmetic and exponentiation, the Chinese Remainder Theorem, the sieve, Euler's totient, Miller-Rabin and Pollard's rho.
   - folder: Advanced_Math
     note: Combinatorics, matrix exponentiation for recurrences, Gaussian elimination for linear systems, and the Fast Fourier and Number Theoretic Transforms for polynomial products.
 prerequisites:
@@ -43,7 +43,7 @@ The two meet in modular exponentiation. Square and multiply for numbers is the t
 <DataTable
   columns={['Sub-area', 'Topics', 'Question it answers', { label: 'Typical cost', kind: 'mono' }]}
   rows={[
-    ['Number Theory', "Euclid, Modular Arithmetic, Modular Exponentiation, CRT, Sieve, Euler's Totient, Miller-Rabin", 'divisors, remainders, big powers, primes, counts of coprimes', 'O(log n) to O(n log log n)'],
+    ['Number Theory', "Euclid, Modular Arithmetic, Modular Exponentiation, CRT, Sieve, Euler's Totient, Miller-Rabin, Pollard's Rho", 'divisors, remainders, big powers, primes, counts of coprimes', 'O(log n) to O(n log log n)'],
     ['Advanced Math', 'Combinatorics, Matrix Exponentiation, Gaussian Elimination, FFT, NTT', 'counts, the k-th term of a recurrence, linear systems, products of long polynomials', 'O(1) per C(n, k) after O(n), O(n^3 log k), O(n^3), O(n log n)'],
   ]}
 />
@@ -57,8 +57,8 @@ The two meet in modular exponentiation. Square and multiply for numbers is the t
   <Step title="Modular exponentiation">
     Square and multiply is the idea you will meet again in matrix exponentiation.
   </Step>
-  <Step title="The Chinese Remainder Theorem, the sieve, Euler's totient and Miller-Rabin">
-    CRT builds on the extended Euclid, Euler's totient on the sieve, and Miller-Rabin on modular exponentiation. The sieve needs only the basics.
+  <Step title="The Chinese Remainder Theorem, the sieve, Euler's totient, Miller-Rabin and Pollard's rho">
+    CRT builds on the extended Euclid, Euler's totient on the sieve, Miller-Rabin on modular exponentiation, and Pollard's rho on gcds and Miller-Rabin. The sieve needs only the basics.
   </Step>
   <Step title="Combinatorics, matrices, then the two transforms">
     Combinatorics needs one modular inverse. Matrix exponentiation extends modular exponentiation, and Gaussian elimination works on the same matrices. The Fast Fourier Transform and the Number Theoretic Transform come last: divide and conquer on polynomials.
@@ -73,6 +73,7 @@ The two meet in modular exponentiation. Square and multiply for numbers is the t
     ['gcd, lcm or a modular inverse', 'Number Theory: Euclid', 'a few remainder steps'],
     ['A huge power modulo m', 'Number Theory: Modular Exponentiation', 'O(log e) multiplications'],
     ['Is a large number prime?', 'Number Theory: Miller-Rabin', 'exact for n < 2^64 with 12 fixed bases'],
+    ['What are the prime factors of a large number?', 'Number Theory: Pollard\'s rho', 'about n^(1/4) steps expected, against sqrt(n) for trial division'],
     ['All primes up to n', 'Number Theory: Sieve', 'O(n log log n), O(1) lookups afterwards'],
     ['phi(n), or phi of every number up to n', "Number Theory: Euler's Totient", 'O(sqrt n) by factorization, O(n) with the linear sieve'],
     ['Many C(n, k) modulo a prime', 'Advanced Math: Combinatorics', 'O(1) per query after O(n) factorial tables'],

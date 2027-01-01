@@ -1,0 +1,111 @@
+/* RhoView organisms: one run of Pollard's rho (what the code sees beside what is hidden from it), and the factor tree. */
+.rh-wrap {
+  min-width: 0;
+}
+.rh-panels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px 20px;
+}
+.rh-panel {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--viz-surface);
+}
+/* The dashed frame marks the picture that the algorithm has no access to. */
+.rh-panel.rh-hidden {
+  border: 2px dashed var(--viz-neutral);
+}
+.rh-title {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.rh-sub {
+  margin: 0 0 6px;
+  font: 12px/1.5 var(--font-mono);
+  color: var(--text-2);
+}
+.rh-sub.rh-two {
+  min-height: 3em;
+}
+.rh-scroll {
+  overflow-x: auto;
+}
+
+.rh-verdict {
+  min-height: 1.5em;
+  margin: 6px 0 0;
+  font: 700 13px/1.5 var(--font-mono);
+  color: var(--text);
+}
+.rh-verdict.role-good,
+.rh-verdict.role-bad {
+  color: var(--role-text);
+}
+
+/* The rho. */
+.rh-edge {
+  stroke: var(--axis);
+  stroke-width: 2;
+  fill: none;
+}
+.rh-edge.ahead {
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+.rh-arrow {
+  fill: var(--viz-neutral);
+}
+.rh-node circle {
+  fill: var(--viz-surface);
+  stroke: var(--viz-neutral);
+  stroke-width: 1.5;
+}
+.rh-node.ahead circle {
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.rh-node.role-compare circle,
+.rh-node.role-active circle,
+.rh-node.role-good circle {
+  fill: var(--role);
+  stroke: var(--role);
+}
+.rh-node text {
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.rh-node.role-compare text,
+.rh-node.role-active text,
+.rh-node.role-good text {
+  fill: var(--viz-ink-on-fill);
+  font-weight: 700;
+}
+.nt-svg text.rh-tag {
+  fill: var(--role-text);
+  font: 700 11px var(--font-sans);
+  paint-order: stroke;
+  stroke: var(--viz-surface);
+  stroke-width: 3px;
+}
+
+/* The factor tree. */
+.rh-tree-edge {
+  stroke: var(--axis);
+  stroke-width: 2;
+}
+.nt-svg text.rh-note {
+  fill: var(--text-2);
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--viz-surface);
+  stroke-width: 4px;
+}
