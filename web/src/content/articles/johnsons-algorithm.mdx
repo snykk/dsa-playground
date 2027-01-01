@@ -1,0 +1,336 @@
+---
+topic: Algorithms/Graph_Algorithms/Shortest_Path/Johnsons_Algorithm
+title: Johnson's Algorithm
+lead: Johnson's algorithm finds the shortest path between every pair of vertices of a sparse graph, negative edges allowed. Bellman-Ford gives every vertex a potential, the potentials turn every edge weight non-negative without changing which path is shortest, and Dijkstra runs from each vertex.
+level: Advanced
+updated: 2027-01-01
+facts:
+  - label: Time
+    value: O(V (V + E) log V)
+    hint: V runs of Dijkstra, after O(V E) for the potentials
+  - label: Space
+    value: O(V^2 + E)
+    hint: the matrices and the adjacency lists
+  - label: Result
+    value: All pairs
+    hint: dist[s][t] and the predecessors
+  - label: New weight
+    value: w + h[u] - h[v]
+    hint: never negative, and the order of the paths stays
+  - label: Best on
+    value: Sparse graphs
+    hint: on dense ones prefer Floyd-Warshall
+    tone: warn
+properties:
+  - { label: All pairs, value: true }
+  - { label: Negative weights, value: true }
+  - { label: Detects negative cycles, value: true }
+  - { label: Best on dense graphs, value: false }
+prerequisites:
+  - Algorithms/Graph_Algorithms/Shortest_Path/Dijkstras_Algorithm
+  - Algorithms/Graph_Algorithms/Shortest_Path/Bellman_Ford_Algorithm
+related:
+  - Algorithms/Graph_Algorithms/Shortest_Path/Floyd_Warshall_Algorithm
+  - Algorithms/Graph_Algorithms/Shortest_Path/A_Star_Search_Algorithm
+  - Data_Structures/Linear/Queue/Priority_Queue
+---
+
+## How Johnson's algorithm works
+
+Dijkstra from every vertex gives all pairs, and on a sparse graph it does so cheaply. It only fails on negative edges. Johnson's algorithm removes them first: it gives every vertex `v` a number `h[v]`, its **potential**, and every edge u&rarr;v of weight `w` the weight `w + h[u] - h[v]`.
+
+<Steps>
+  <Step title="Find the potentials">
+    Run Bellman-Ford from an added source that has an edge of weight 0 to every vertex. `h[v]` is the distance it finds. If round V still improves something, there is a negative cycle and no shortest paths exist: stop.
+  </Step>
+  <Step title="Change the weights">
+    Give every edge u&rarr;v the weight `w + h[u] - h[v]`. It is never negative.
+  </Step>
+  <Step title="Run Dijkstra from every vertex">
+    Each run uses the new weights and fills one row of the matrix.
+  </Step>
+  <Step title="Turn the distances back">
+    A distance `d` from s to t under the new weights is the real one plus `h[s] - h[t]`, so the matrix gets `d - h[s] + h[t]`.
+  </Step>
+</Steps>
+
+<Callout title="The added source is never built">
+Its edges say that every vertex can be reached at distance 0, and no edge leads back into it. Starting Bellman-Ford with every distance at 0 says the same. So `h[v]` is the length of the shortest path that ends at `v`, wherever it starts, and it is never above 0. A source is needed because a real vertex may not reach all the others, and a vertex without a distance has no potential.
+</Callout>
+
+## Why not add a constant to every edge?
+
+It is the first idea: if the lowest weight is -4, add 4 everywhere and run Dijkstra. But a path then pays the constant once **per edge**, and a path with more edges pays more. Here are two ways from A to B. The long way costs 3 + 4 - 4 = 3 and the direct edge costs 5.
+
+<GraphDiagram
+  edges="A->D 3, D->C 4, C->B -4, A->B 5"
+  positions={{ A: [6, 15], D: [34, 85], C: [66, 85], B: [94, 15] }}
+  tones={{ A: 'p', B: 'f', C: 'l', D: 'l' }}
+  path="A,D,C,B"
+  legend={{ p: 'start', f: 'end', l: 'on the long way; the highlighted edges are the shortest path' }}
+  caption="Three edges that cost 3, against one edge that costs 5."
+  label="Two paths from A to B, one of three edges and one direct edge"
+/>
+
+<DataTable
+  columns={['Weights', { label: 'A, D, C, B', kind: 'mono' }, { label: 'A, B', kind: 'mono' }, 'The shorter one']}
+  highlight={2}
+  rows={[
+    ['as given', '3 + 4 - 4 = 3', '5', 'A, D, C, B'],
+    ['+ 4 on every edge', '7 + 8 + 0 = 15', '9', 'A, B: the wrong one'],
+    ['w + h[u] - h[v]', '0 + 2 + 0 = 2', '4', 'A, D, C, B'],
+  ]}
+/>
+
+The constant adds 12 to one path and 4 to the other. The potentials change both by the same amount, -1.
+
+### Why potentials keep the order
+
+Write out the new length of the long way, with the potentials of the worked example below:
+
+<Equation label="A, D, C, B" expr="(3 + h[A] - h[D]) + (4 + h[D] - h[C]) + (-4 + h[C] - h[B]) = 3 + h[A] - h[B]" result="3 - 5 + 4 = 2" />
+
+`h[D]` and `h[C]` appear once with each sign and cancel: the sum **telescopes**. That holds for every path, because each vertex between the ends is left as often as it is entered. Only the ends remain, so **every** path from s to t changes by `h[s] - h[t]`. The shortest one stays the shortest.
+
+### Why these potentials make every weight non-negative
+
+`w + h[u] - h[v] >= 0` says the same as `h[v] <= h[u] + w`. Shortest distances always satisfy it: the shortest way to `v` is no longer than the shortest way to `u` followed by the edge. The new weight is 0 exactly when that edge ends a shortest path to `v`.
+
+## See it in action
+
+The run has three parts. First Bellman-Ford lowers the potentials, shown as `h` beside each vertex. Then one edge per step takes its new weight, with the sum in the caption. Then Dijkstra runs from each vertex: the badges show its distances `d'` under the new weights, and every settled vertex adds one entry to the matrix, already turned back.
+
+Load **Negative cycle** to see the run end with the cycle marked and the matrix empty, and **Unreachable vertices** for pairs without a path. Type your own edges with arrows, up to 5 vertices and 10 edges.
+
+<ArticleViz ids={['johnson']} />
+
+## A worked example
+
+Five vertices and eight directed edges, two of them negative. In the code A to E are vertices 0 to 4.
+
+<GraphDiagram
+  edges="A->B 5, A->D 3, B->D 6, B->E 1, C->B -4, D->C 4, D->E 2, E->A -2"
+  positions={{ A: [50, 6], B: [94, 40], C: [78, 94], D: [22, 94], E: [6, 40] }}
+  tones={{ A: 'l', B: 'l', C: 'l', D: 'l', E: 'l' }}
+  legend={{ l: 'vertex' }}
+  caption="The edges C to B and E to A are negative, and no cycle sums below 0."
+  label="Directed graph with five vertices and its edge weights"
+/>
+
+Bellman-Ford relaxes the edges in the order `A->B, A->D, B->D, B->E, C->B, D->C, D->E, E->A`, starting from five zeros:
+
+<DataTable
+  columns={['Round', 'What drops', { label: 'A', kind: 'mono' }, { label: 'B', kind: 'mono' }, { label: 'C', kind: 'mono' }, { label: 'D', kind: 'mono' }, { label: 'E', kind: 'mono' }]}
+  rows={[
+    ['1', 'B through C: 0 - 4; A through E: 0 - 2', '-2', '-4', '0', '0', '0'],
+    ['2', 'E through B: -4 + 1; A through E: -3 - 2', '-5', '-4', '0', '0', '-3'],
+    ['3', 'D through A: -5 + 3', '-5', '-4', '0', '-2', '-3'],
+    ['4', 'nothing, so it stops', '-5', '-4', '0', '-2', '-3'],
+  ]}
+/>
+
+C is the only vertex that no path with a negative length leads to, so its potential stays 0.
+
+Every edge then takes its new weight:
+
+<DataTable
+  columns={['Edge', { label: 'w', kind: 'mono' }, { label: 'w + h[u] - h[v]', kind: 'mono' }, { label: 'New weight', kind: 'mono' }]}
+  rows={[
+    ['A->B', '5', '5 - 5 + 4', '4'],
+    ['A->D', '3', '3 - 5 + 2', '0'],
+    ['B->D', '6', '6 - 4 + 2', '4'],
+    ['B->E', '1', '1 - 4 + 3', '0'],
+    ['C->B', '-4', '-4 + 0 + 4', '0'],
+    ['D->C', '4', '4 - 2 - 0', '2'],
+    ['D->E', '2', '2 - 2 + 3', '3'],
+    ['E->A', '-2', '-2 - 3 + 5', '0'],
+  ]}
+/>
+
+Dijkstra from A settles A and D at 0, then C, B and E at 2. Turned back with `d - h[A] + h[t]`, which is `d + 5 + h[t]`, they become 0, 3, 7, 3 and 4. The five runs fill the matrix. Rows are the start, columns the end:
+
+<GridDiagram
+  corner="dist"
+  rowLabels={['A', 'B', 'C', 'D', 'E']}
+  colLabels={['A', 'B', 'C', 'D', 'E']}
+  rows={[[0, 3, 7, 3, 4], [-1, 0, 6, 2, 1], [-5, -4, 0, -2, -3], [-1, 0, 4, 0, 1], [-2, 1, 5, 1, 0]]}
+  tones={['.f...', '.....', '.....', '.....', '.....']}
+  legend={{ f: 'A to B: 3, along A, D, C, B and not along the direct edge of weight 5' }}
+/>
+
+It is the matrix that `floyd_warshall` returns for the same graph. `reconstruct_path(parent, 0, 1)` gives `[0, 3, 2, 1]`, the path A, D, C, B.
+
+## Pseudocode
+
+```text
+potentials(edges, n):
+    h = [0] * n                     # as from an added source
+    repeat n times:
+        for each edge (u, v, w):
+            if h[u] + w < h[v]: h[v] = h[u] + w
+        if nothing changed: return h
+    return None                     # round n still improved: a negative cycle
+
+johnson(edges, n):
+    h = potentials(edges, n)
+    if h is None: return None
+    for each edge (u, v, w): w = w + h[u] - h[v]
+    for each vertex s:
+        d = dijkstra(edges, s)      # every weight is >= 0
+        for each vertex t:
+            dist[s][t] = d[t] - h[s] + h[t], or UNREACHABLE
+    return dist
+```
+
+`reweight` is the loop over the edges on its own. Keep the two functions apart and any search that needs non-negative weights can use them: compute the potentials once, then run Dijkstra as often as you like.
+
+## Implementation
+
+The input is a list of directed edges `(u, v, weight)` with integer weights and the number of vertices, as in Bellman-Ford here. Self-loops and parallel edges are allowed.
+
+<DataTable
+  columns={['What', 'Python', 'C++', 'Go']}
+  rows={[
+    ['Potentials, new weights', '`potentials`, `reweight`', '`potentials`, `reweight`', '`Potentials`, `Reweight`'],
+    ['Matrix', '`johnson`, `johnson_with_path`', '`johnson`, `johnsonWithPath`', '`Johnson`, `JohnsonWithPath`'],
+    ['Path', '`reconstruct_path`', '`reconstructPath`', '`ReconstructPath`'],
+    ['One negative cycle', '`negative_cycle`', '`negativeCycle`', '`NegativeCycle`'],
+    ['Unreachable pair', '`sys.maxsize`', '`kUnreachable`, 2^63 - 1', '`Unreachable`, 2^63 - 1'],
+    ['Graph with a negative cycle', '`None`', '`std::nullopt`', 'nil and `ErrNegativeCycle`'],
+    ['Bad vertex', '`ValueError`', '`std::invalid_argument`', '`ErrInvalidGraph`'],
+    ['A sum that leaves 64 bits', 'cannot happen', '`std::overflow_error`', '`ErrOverflow`'],
+  ]}
+/>
+
+**Which shortest path.** The heap is ordered by (distance, vertex), so on a tie the lower vertex is settled first, and a predecessor changes only when a distance strictly drops. Python, C++ and Go return the same matrices and predecessors, whatever the order of the edges: the C++ and Go tests check 41 graphs against outputs of the Python code.
+
+**Which negative cycle.** `negative_cycle` takes the first vertex that round V improves and goes back V predecessors, which always ends on a cycle. It lists the cycle from its lowest vertex. With the edge E&rarr;A at -6 the example has the cycle A, D, E with sum 3 + 2 - 6 = -1, and the function returns `[0, 3, 4]`. With several negative cycles, the order of the edges decides which one it finds.
+
+<TopicCode topic="Algorithms/Graph_Algorithms/Shortest_Path/Johnsons_Algorithm" />
+
+**64 bits.** C++ and Go check every sum and report one that leaves the range instead of wrapping. It can happen in the potentials, in the new weights, inside Dijkstra and when the distances are turned back. It cannot while (2V - 1) times the largest absolute weight is below 2<sup>63</sup> - 1 and there is no negative cycle.
+
+## Complexity analysis
+
+The potentials take at most V rounds over the E edges, and one round when no weight is negative. Each of the V runs of Dijkstra reads every edge at most once.
+
+<ComplexityTable
+  rows={[
+    { case: 'Potentials', time: 'O(V E)', space: 'O(V)', when: 'Bellman-Ford with every distance starting at 0; it stops after a round without a change.' },
+    { case: 'New weights', time: 'O(E)', space: 'O(E)', when: 'One sum per edge.' },
+    { case: 'V runs of Dijkstra', time: 'O(V (V + E) log V)', space: 'O(V^2 + E)', when: 'This part dominates. A heap holds one entry per improvement, stale ones included.' },
+  ]}
+/>
+
+<Equation label="Johnson" expr="O(V E) + V x O((V + E) log V)" result="O(V (V + E) log V)" />
+
+### From which density Floyd-Warshall does less
+
+Counted in C++ on seeded random graphs in which about one edge in six is negative. A step is one relaxation or one push or pop of the heap for Johnson, and one of the V<sup>3</sup> cell updates for Floyd-Warshall. The density is E / (V (V - 1)), the share of the possible edges that are there.
+
+<DataTable
+  columns={[{ label: 'V', kind: 'mono' }, { label: 'E', kind: 'mono' }, { label: 'Density', kind: 'mono' }, { label: 'Johnson', kind: 'mono' }, { label: 'Floyd-Warshall', kind: 'mono' }, { label: 'Ratio', kind: 'mono' }]}
+  rows={[
+    ['100', '400', '0.040', '65,403', '1,000,000', '0.065'],
+    ['200', '800', '0.020', '269,534', '8,000,000', '0.034'],
+    ['400', '1,600', '0.010', '1,046,804', '64,000,000', '0.016'],
+    ['800', '3,200', '0.005', '4,261,304', '512,000,000', '0.008'],
+    ['400', '31,920', '0.2', '14,353,926', '64,000,000', '0.224'],
+    ['400', '79,800', '0.5', '34,195,486', '64,000,000', '0.534'],
+    ['400', '143,640', '0.9', '60,578,004', '64,000,000', '0.947'],
+    ['400', '159,600', '1.0', '66,992,872', '64,000,000', '1.047'],
+  ]}
+/>
+
+With four edges per vertex, doubling V multiplies Johnson's steps by about 4 and Floyd-Warshall's by 8. By this count Floyd-Warshall does less only on nearly complete graphs: from a density of about 0.8 at V = 50, and between 0.9 and 1 at V = 200, 400 and 800.
+
+<Callout tone="tip" title="Steps are not seconds">
+Floyd-Warshall's step is a sum and a comparison on neighbouring cells. Johnson's follows a list and may move a heap. In C++ with `-O2` on one machine, Floyd-Warshall was already the faster one at a density of 0.2, for every V from 50 to 800. At V = 800 Johnson took 81 ms against 308 ms with 3,200 edges, and 988 ms against 382 ms on the complete graph. In Python, where the heap is written in C and the inner loop of Floyd-Warshall is interpreted, Johnson was faster at every density measured, for V = 100 and 200.
+</Callout>
+
+## Johnson vs the other ways to get all pairs
+
+<DataTable
+  columns={['Approach', { label: 'Time', kind: 'mono' }, 'Negative edges', { label: 'Steps', kind: 'mono' }, 'Best for']}
+  highlight={0}
+  rows={[
+    ['Johnson', 'O(V (V + E) log V)', 'yes, and detects negative cycles', '1,058,276', 'sparse graphs with negative edges'],
+    ['Dijkstra from every vertex', 'O(V (V + E) log V)', 'no', '1,051,876', 'sparse graphs without negative edges'],
+    ['Bellman-Ford from every vertex', 'O(V^2 E)', 'yes', '5,265,600', 'rarely the best choice'],
+    ['Floyd-Warshall', 'O(V^3)', 'yes, and detects negative cycles', '64,000,000', 'dense or small graphs, short code'],
+  ]}
+/>
+
+The steps are counted in Python on one random graph with V = 400 and E = 1,600. The runs of Dijkstra are Johnson's own, on the new weights, and the runs of Bellman-Ford stop after a round without a change.
+
+**Against V runs of Dijkstra.** The difference is the potentials: 6,400 steps of 1,058,276. That is the whole price of allowing negative edges. Without them every potential is 0 and plain Dijkstra does the job.
+
+**Against V runs of Bellman-Ford.** Johnson runs it once instead of V times, and lets the cheaper Dijkstra do the rest.
+
+**Against Floyd-Warshall.** Prefer Floyd-Warshall when the graph is dense, when V is small, or when three short loops are worth more than speed. Both return the same matrix.
+
+## Advantages and disadvantages
+
+<ProsCons
+  pros={[
+    'All pairs with negative edges, at about the price of V runs of Dijkstra.',
+    'Far less work than V^3 on sparse graphs.',
+    'Finds out whether there is a negative cycle before the expensive part starts.',
+    'The runs of Dijkstra are independent of each other, and the potentials can be used again for later searches.',
+  ]}
+  cons={[
+    'More code than Floyd-Warshall: Bellman-Ford, a heap, and two changes of weights.',
+    'On dense graphs it is slower than Floyd-Warshall in C++.',
+    'One negative cycle anywhere stops it, even for pairs that the cycle does not touch.',
+    'O(V^2) memory for the matrix, like every method that stores all pairs.',
+  ]}
+/>
+
+## Applications
+
+- **All-pairs distances on large sparse graphs** with gains and losses, such as road networks where going downhill gives energy back.
+- **Min-cost flow.** Its residual graph has negative edges. Potentials, kept up to date after every path, let each search be a Dijkstra.
+- **Many searches on one graph.** Compute the potentials once. Each later search is a Dijkstra on the new weights.
+- **A\* search.** With a consistent heuristic it is Dijkstra on weights changed by a potential.
+
+## Common mistakes
+
+<Callout tone="warning" title="Watch out for these">
+- **Adding a constant to every edge.** It favours paths with fewer edges, as the table above shows.
+- **Taking the potentials from a real vertex.** Vertices it does not reach have no distance, so their edges get no new weight. The added source reaches all of them.
+- **Forgetting to turn the distances back.** Dijkstra's numbers belong to the new weights. The real distance is `d - h[s] + h[t]`, with the signs the other way round from the new weight.
+- **Turning back "unreachable".** It is a mark, not a distance. Leave it alone.
+- **Giving an undirected negative edge.** Walking it back and forth is a negative cycle, so the answer is `None`.
+- **Overflow.** A new weight can be larger than any given weight. Use 64-bit sums, and check them when the weights are near the limit.
+</Callout>
+
+## Frequently asked questions
+
+<Faq>
+  <FaqItem question="Why run Bellman-Ford if Dijkstra does all the work afterwards?">
+    Dijkstra needs weights that are not negative, and finding the potentials that give such weights is itself a shortest-path problem with negative edges. Bellman-Ford solves it once, for all the runs.
+  </FaqItem>
+  <FaqItem question="Can the new weights be zero?">
+    Yes, and many are: every edge that ends a shortest path in the Bellman-Ford step gets weight 0. In the worked example four of the eight do. Dijkstra handles zeros.
+  </FaqItem>
+  <FaqItem question="What if only some pairs are affected by a negative cycle?">
+    Then those pairs have no shortest path and the others still do, but the code here returns `None` for the whole graph, like Floyd-Warshall. To get the rest, remove every strongly connected component that contains a negative cycle and run Johnson on what is left: a pair whose path can pass through a removed component has no shortest path.
+  </FaqItem>
+  <FaqItem question="Does it work on undirected graphs?">
+    Give each undirected edge in both directions. That works for non-negative weights, where the potentials are all 0. An undirected negative edge is a negative cycle on its own.
+  </FaqItem>
+  <FaqItem question="Are other potentials possible?">
+    Yes. Any numbers with `h[v] <= h[u] + w` for every edge work, and sometimes the problem gives them: if every cost depends on the heights of its two ends, the heights may already be valid potentials.
+  </FaqItem>
+</Faq>
+
+## Practice problems
+
+<PracticeProblems
+  problems={[
+    { name: 'Find the City With the Smallest Number of Neighbors at a Threshold Distance', site: 'LeetCode 1334', url: 'https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/', idea: 'The second half of Johnson alone: no weight is negative, so run Dijkstra from each of at most 100 cities and count the others within the threshold.' },
+    { name: 'Cycle Finding', site: 'CSES 1197', url: 'https://cses.fi/problemset/task/1197', idea: 'The first half alone: starting every distance at 0 finds a negative cycle wherever it is, and the predecessors print it.' },
+    { name: 'Skiing', site: 'AtCoder ABC 237 E', url: 'https://atcoder.jp/contests/abc237/tasks/abc237_e', idea: 'Skiing down gives happiness back, so some costs are negative. With the heights as potentials, going down costs 0 and going up costs the height difference, and Dijkstra handles 2 * 10^5 squares.' },
+    { name: 'All Pairs Shortest Path', site: 'Kattis allpairspath', url: 'https://open.kattis.com/problems/allpairspath', idea: 'Negative edges and up to 1000 queries per case. A pair that can pass through a negative cycle is -Infinity: take the components with such a cycle out before the potentials.' },
+  ]}
+/>

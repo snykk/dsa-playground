@@ -1,0 +1,87 @@
+/* JohnsonView organism: the graph beside one table of potentials and distances. */
+.jn-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+}
+/* GraphView draws on a canvas of 600 by 380, and the five vertices of a run, on a circle with
+ * their labels, stay within its middle 440 (johnson.test.ts checks that). Showing that part only
+ * keeps the labels readable beside the table and on a phone. */
+.jn-graph {
+  flex: 1 1 300px;
+  min-width: 0;
+  overflow: hidden;
+}
+.jn-graph svg.graph {
+  width: 136.4%;
+  margin-left: -18.2%;
+}
+.jn-side {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.jn-table {
+  border-collapse: separate;
+  border-spacing: 3px;
+  margin: 0 auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.jn-table th {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 6px;
+  color: var(--text-2);
+  font-weight: 600;
+  text-align: center;
+}
+.jn-table td {
+  width: 44px;
+  min-width: 44px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  background: var(--viz-surface);
+  color: var(--text);
+  text-align: center;
+}
+.jn-table td.jn-blank {
+  width: auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+}
+.jn-table td.jn-unknown {
+  color: var(--text-3);
+}
+.jn-table th.jn-title {
+  height: 30px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  vertical-align: bottom;
+}
+.jn-table td.role-compare {
+  border: 2px solid var(--role);
+  background: color-mix(in srgb, var(--role) 16%, var(--viz-surface));
+}
+.jn-table td.role-done {
+  border-color: var(--role);
+  background: color-mix(in srgb, var(--role) 16%, var(--viz-surface));
+}
+.jn-table td.role-active,
+.jn-table th.role-active {
+  border-color: var(--role);
+  background: var(--role);
+  color: var(--viz-ink-on-fill);
+  font-weight: 700;
+}
+.jn-table td.role-active {
+  animation: viz-pop 0.3s ease;
+}

@@ -1,10 +1,12 @@
 import { parseGraph, type Graph } from '../algorithms/graph';
+import { johnson as johnsonTrace, parseJohnsonGraph, type JohnsonGraph } from '../algorithms/johnson';
 import { astar as astarTrace, bellmanFord as bellmanFordTrace, floydWarshall as floydWarshallTrace, parseMap, type AStarMap } from '../algorithms/shortestPaths';
 import { parseZeroOneGraph, zeroOneBfs as zeroOneBfsTrace } from '../algorithms/zeroOneBfs';
 import type { VizSpec } from '../core/types';
 import { GraphView, type GraphState } from '../renderers/GraphView';
 import { Grid, type GridState } from '../renderers/Grid';
 import { GridMap, type GridMapState } from '../renderers/GridMap';
+import { JohnsonView, type JohnsonState } from '../renderers/JohnsonView';
 
 /** Random directed graph on A.. with weights in lo..hi; a spanning chain keeps most vertices reachable. */
 function randomDirected(lo: number, hi: number, nodes: number, extra: number): string {
@@ -86,6 +88,71 @@ export const floydWarshall: VizSpec<Graph, GridState> = {
     { role: 'done', label: 'improved this round' },
   ],
   complexity: { time: 'O(V^3)', space: 'O(V^2)' },
+};
+
+/**
+ * Random directed graph on A.. with negative edges and no negative cycle: the edge u->v weighs
+ * p[v] - p[u] plus 0 to 6 for a hidden p, so every cycle sums to 0 or more. One in five gets
+ * plain weights instead, where a negative cycle may turn up.
+ */
+function randomWithPotentials(): string {
+  const names = 'ABCDE'.slice(0, 4 + Math.floor(Math.random() * 2)).split('');
+  const plain = Math.random() < 0.2;
+  const p = names.map(() => Math.floor(Math.random() * 7));
+  const pairs = new Set<string>();
+  const add = (u: number, v: number) => u !== v && pairs.add(`${u} ${v}`);
+  for (let i = 1; i < names.length; i++) {
+    const other = Math.floor(Math.random() * i);
+    if (Math.random() < 0.6) add(other, i);
+    else add(i, other);
+  }
+  for (let k = 0; k < 5; k++) add(Math.floor(Math.random() * names.length), Math.floor(Math.random() * names.length));
+  return [...pairs]
+    .map((pair) => {
+      const [u, v] = pair.split(' ').map(Number);
+      const extra = Math.floor(Math.random() * 7);
+      return `${names[u]}->${names[v]} ${plain ? extra - 2 : p[v] - p[u] + extra}`;
+    })
+    .join(', ');
+}
+
+export const johnson: VizSpec<JohnsonGraph, JohnsonState> = {
+  id: 'johnson',
+  title: "Johnson's Algorithm",
+  inputKind: 'johnson-graph',
+  inputLabel: 'Directed graph edges (negative weights allowed)',
+  inputHelp:
+    'Edges like "A->B 5" or "C->B -4", separated by commas. Up to 5 vertices and 10 directed edges, weights from -99 to 99. "A-B 3" stands for both directions, and of parallel edges the cheapest is kept. There is no start: every vertex is a source.',
+  examples: [
+    { label: 'Worked example', value: 'A->B 5, A->D 3, B->D 6, B->E 1, C->B -4, D->C 4, D->E 2, E->A -2' },
+    { label: 'Negative cycle', value: 'A->B 2, B->C -4, C->D 1, D->B 2' },
+    { label: 'Unreachable vertices', value: 'A->B 4, B->C -3, A->C 2, D->C 1' },
+  ],
+  randomInput: randomWithPotentials,
+  parse: parseJohnsonGraph,
+  trace: johnsonTrace,
+  render: (state) => <JohnsonView state={state} />,
+  pseudocode: [
+    'h[*] = 0                             // as from an added source',
+    'repeat V times:                      // rounds of Bellman-Ford',
+    '  for each edge (u, v, w): if h[u] + w < h[v]: h[v] = h[u] + w',
+    '  if no h dropped: break',
+    'if round V lowered an h: return None // negative cycle',
+    'for each edge (u, v, w): w = w + h[u] - h[v]   // now w >= 0',
+    "for each vertex s: d'[*] = inf; d'[s] = 0; heap = [(0, s)]",
+    "  while heap: (d, u) = heap.popMin(); skip it if d > d'[u]",
+    '    dist[s][u] = d - h[s] + h[u]     // the real distance',
+    "    for each edge (u, v, w): if d + w < d'[v]:",
+    "      d'[v] = d + w; heap.push((d'[v], v))",
+  ],
+  legend: [
+    { role: 'active', label: 'edge, vertex or number being worked on' },
+    { role: 'compare', label: 'numbers in the sum; reached, not settled yet' },
+    { role: 'done', label: 'final: potential, new weight, settled vertex, tree edge' },
+    { role: 'muted', label: 'edges that change nothing' },
+    { role: 'bad', label: 'on a negative cycle' },
+  ],
+  complexity: { time: 'O(V (V + E) log V), after O(V E) for the potentials', space: 'O(V^2 + E)' },
 };
 
 export const aStar: VizSpec<AStarMap, GridMapState> = {

@@ -29,6 +29,7 @@ related:
   - Algorithms/Graph_Algorithms/Shortest_Path/Bellman_Ford_Algorithm
   - Algorithms/Graph_Algorithms/Shortest_Path/A_Star_Search_Algorithm
   - Algorithms/Graph_Algorithms/Shortest_Path/Floyd_Warshall_Algorithm
+  - Algorithms/Graph_Algorithms/Shortest_Path/Johnsons_Algorithm
   - Algorithms/Graph_Algorithms/Minimum_Spanning_Tree/Prims_Algorithm
 ---
 
@@ -176,7 +177,7 @@ Zero weights are fine. Parallel edges and self-loops are also fine, since only t
   ]}
   cons={[
     'Wrong answers (silently) when any edge weight is negative.',
-    'Computes distances from one source only; all pairs needs V runs or Floyd-Warshall.',
+    "Computes distances from one source only; all pairs needs V runs (with negative edges, Johnson's algorithm) or Floyd-Warshall.",
     'Lazy deletion lets the heap grow to O(E) entries.',
     'Explores in all directions: with a single goal and a good heuristic, A* expands fewer vertices.',
   ]}
@@ -187,7 +188,7 @@ Zero weights are fine. Parallel edges and self-loops are also fine, since only t
 - **Road and route planning**: least travel time or distance between places.
 - **Network routing**: link-state protocols such as OSPF compute shortest paths over weighted links with Dijkstra's algorithm.
 - **Weighted grids and games**: movement with different terrain costs, with A* as the usual speed-up.
-- **A subroutine**: Johnson's algorithm and many "cheapest path" problems with modified weights.
+- **A subroutine**: Johnson's algorithm gives the edges new weights that are not negative, then runs Dijkstra from every vertex. Many other "cheapest path" problems also modify the weights first.
 
 ## Common mistakes
 

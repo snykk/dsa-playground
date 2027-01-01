@@ -104,5 +104,6 @@ Use it for single-source shortest paths with non-negative weights: routes, weigh
 - [Bellman-Ford](../Bellman_Ford_Algorithm/) - negative weights
 - [A* Search](../A_Star_Search_Algorithm/) - Dijkstra with a heuristic
 - [Floyd-Warshall](../Floyd_Warshall_Algorithm/) - all pairs
+- [Johnson's Algorithm](../Johnsons_Algorithm/) - all pairs, by Dijkstra from every vertex on weights made non-negative
 - [BFS](../../Traversal/BFS/) - the unweighted case
 - [Prim's Algorithm](../../Minimum_Spanning_Tree/Prims_Algorithm/) - a similar greedy growth

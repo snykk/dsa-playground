@@ -195,6 +195,7 @@ Dijkstra first; the others each change one assumption.
 - [0-1 BFS](Algorithms/Graph_Algorithms/Shortest_Path/0_1_BFS/) (Intermediate)
 - [Bellman-Ford Algorithm](Algorithms/Graph_Algorithms/Shortest_Path/Bellman_Ford_Algorithm/) (Intermediate)
 - [Floyd-Warshall Algorithm](Algorithms/Graph_Algorithms/Shortest_Path/Floyd_Warshall_Algorithm/) (Intermediate)
+- [Johnson's Algorithm](Algorithms/Graph_Algorithms/Shortest_Path/Johnsons_Algorithm/) (Advanced)
 - [A* Search](Algorithms/Graph_Algorithms/Shortest_Path/A_Star_Search_Algorithm/) (Intermediate)
 - [Kruskal's Algorithm](Algorithms/Graph_Algorithms/Minimum_Spanning_Tree/Kruskals_Algorithm/) (Intermediate)
 - [Prim's Algorithm](Algorithms/Graph_Algorithms/Minimum_Spanning_Tree/Prims_Algorithm/) (Intermediate)
